@@ -1,484 +1,962 @@
-let configPartida = { maxJogadores: 4 };
+'use strict';
+
+// ==========================================
+// CONFIGURAÇÃO E RITMO DA PARTIDA
+// ==========================================
+const CONFIG_PADRAO = {
+    maxJogadores: 4,
+    vidaInicial: 6,
+    dinheiroInicial: 5,
+    tempoTurno: 90,          // segundos (0 = sem cronômetro)
+    autoPassar: false,       // passa a vez sozinho quando o tempo acaba
+    tempestade: true,        // dano automático e crescente em todos
+    tempestadeInicio: 4,     // rodada em que a tempestade começa
+    tempestadeAumento: 3,    // a cada X rodadas o dano sobe +1
+    limiteRodadas: 12        // 0 = sem limite
+};
+
+const PRESETS = {
+    rapido:   { vidaInicial: 5,  dinheiroInicial: 5,  tempoTurno: 60, autoPassar: true,  tempestade: true,  tempestadeInicio: 3, tempestadeAumento: 2, limiteRodadas: 10 },
+    normal:   { vidaInicial: 6,  dinheiroInicial: 5,  tempoTurno: 90, autoPassar: false, tempestade: true,  tempestadeInicio: 4, tempestadeAumento: 3, limiteRodadas: 12 },
+    classico: { vidaInicial: 10, dinheiroInicial: 10, tempoTurno: 0,  autoPassar: false, tempestade: false, tempestadeInicio: 4, tempestadeAumento: 3, limiteRodadas: 0 }
+};
+
+const REGRAS_BASE = [
+    "Ganha quem sobreviver por último.",
+    "Na sua vez: 1 ação OBRIGATÓRIA (Criar algo: casa, item, regra, status ou lembrete) + 1 ação OPCIONAL (Andar 1 casa).",
+    "Todos os jogadores começam na Loja."
+];
+
+const SEGUNDOS_PARA_ANDAR = 20; // depois de criar, o cronômetro cai para isso
+
+// ==========================================
+// ESTADO
+// ==========================================
+let configPartida = { ...CONFIG_PADRAO };
 let jogadores = [];
 let turnoAtualIndex = 0;
 let rodadaGlobal = 1;
 
-let statusGlobais = ["Vida", "Dinheiro"]; 
-let itensCriados = []; 
-let regrasAtivas = ["Todos os jogadores começam na Loja."]; 
-let eventos = []; 
-let dadosCasas = { "Loja": { id: "Loja", conexoes: [], descricao: "Mercado e Ponto Inicial", cooldowns: [] } };
+let statusGlobais = ["Vida", "Dinheiro"];
+let itensCriados = [];
+let regrasAtivas = [...REGRAS_BASE];
+let eventos = [];
+let dadosCasas = novaLoja();
+let historico = [];
+let estadoTurno = { criou: false, moveu: false };
+let jogoAcabou = false;
 
 let sorteiosSalvos = [];
-let mapaNetwork = null; let nodesMap; let edgesMap;
-let canalTwitch = ""; let twitchClient = null; let aceitandoJoins = false; let mensagensNaoLidas = 0;
+let mapaNetwork = null, nodesMap = null, edgesMap = null;
+let canalTwitch = "", twitchClient = null, twitchManterConectado = false;
+let aceitandoJoins = false, mensagensNaoLidas = 0;
+let timer = { restante: 0, pausado: false, id: null, esgotado: false };
 
+function novaLoja() { return { "Loja": { id: "Loja", conexoes: [], descricao: "Mercado e Ponto Inicial", cooldowns: [] } }; }
+
+// ==========================================
+// UTILITÁRIOS
+// ==========================================
+const $ = id => document.getElementById(id);
+function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function jsArg(v) { return esc(JSON.stringify(v)); }               // argumento seguro p/ onclick="f(...)"
+function num(id, padrao) { const v = parseInt($(id).value); return isNaN(v) ? padrao : v; }
+function jogadorDaVez() { return jogadores[turnoAtualIndex]; }
+function vivos() { return jogadores.filter(j => !j.morto); }
+function modalAberto(id) { return $(id) && $(id).style.display === 'flex'; }
+
+let audioCtx = null;
+function bip(freq = 880, dur = 0.15) {
+    try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = freq; o.connect(g); g.connect(audioCtx.destination);
+        g.gain.setValueAtTime(0.15, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch (e) { /* sem áudio, sem problema */ }
+}
+
+function addHistorico(texto) {
+    historico.unshift({ rodada: rodadaGlobal, texto });
+    if (historico.length > 40) historico.length = 40;
+}
+
+// ==========================================
+// SAVE / LOAD
+// ==========================================
 window.onload = () => {
-    if(localStorage.getItem('rpgTwitchSave')) { document.getElementById('btn-continuar-jogo').style.display = 'block'; }
-    if(localStorage.getItem('rpgTwitchMacros')) { sorteiosSalvos = JSON.parse(localStorage.getItem('rpgTwitchMacros')); }
+    if (localStorage.getItem('rpgTwitchSave')) $('btn-continuar-jogo').style.display = 'block';
+    try { sorteiosSalvos = JSON.parse(localStorage.getItem('rpgTwitchMacros')) || []; } catch (e) { sorteiosSalvos = []; }
+    aplicarPreset('normal');
+    $('prompt-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') fecharPrompt($('prompt-input').value);
+        if (e.key === 'Escape') fecharPrompt(null);
+    });
+    $('simulador-nick').addEventListener('keydown', e => { if (e.key === 'Enter') simularJoin(); });
 };
 
 function salvarJogo() {
-    if(!nodesMap) return;
+    if (!nodesMap || !mapaNetwork) return;
     const pos = mapaNetwork.getPositions();
-    const nodesArr = nodesMap.get().map(n => { if(pos[n.id]) { n.x = pos[n.id].x; n.y = pos[n.id].y; } return n; });
-    const saveObj = { configPartida, jogadores, turnoAtualIndex, statusGlobais, itensCriados, regrasAtivas, dadosCasas, rodadaGlobal, eventos, nodes: nodesArr, edges: edgesMap.get() };
-    localStorage.setItem('rpgTwitchSave', JSON.stringify(saveObj));
+    const nodesArr = nodesMap.get().map(n => { if (pos[n.id]) { n.x = pos[n.id].x; n.y = pos[n.id].y; } return n; });
+    const saveObj = {
+        versao: 2, configPartida, jogadores, turnoAtualIndex, statusGlobais, itensCriados, regrasAtivas, dadosCasas,
+        rodadaGlobal, eventos, historico, estadoTurno, canalTwitch, nodes: nodesArr, edges: edgesMap.get()
+    };
+    try { localStorage.setItem('rpgTwitchSave', JSON.stringify(saveObj)); } catch (e) { console.warn('Falha ao salvar', e); }
 }
 
 function carregarJogo() {
-    const save = localStorage.getItem('rpgTwitchSave'); if(!save) return;
-    const data = JSON.parse(save);
-    configPartida = data.configPartida; jogadores = data.jogadores; turnoAtualIndex = data.turnoAtualIndex; statusGlobais = data.statusGlobais;
-    itensCriados = data.itensCriados; regrasAtivas = data.regrasAtivas; dadosCasas = data.dadosCasas; rodadaGlobal = data.rodadaGlobal || 1; eventos = data.eventos || [];
-    
-    // Garante que o array de cooldowns exista em casas antigas carregadas
-    Object.keys(dadosCasas).forEach(k => { if(!dadosCasas[k].cooldowns) dadosCasas[k].cooldowns = []; });
+    let data;
+    try { data = JSON.parse(localStorage.getItem('rpgTwitchSave')); } catch (e) { data = null; }
+    if (!data || !data.jogadores || data.jogadores.length === 0) { mostrarAlerta("O jogo salvo está corrompido ou vazio."); return; }
+
+    // Saves antigos (antes do "ritmo") continuam no modo clássico, sem tempestade/limite.
+    const base = data.versao ? CONFIG_PADRAO : { ...CONFIG_PADRAO, ...PRESETS.classico };
+    configPartida = { ...base, ...data.configPartida };
+    jogadores = data.jogadores; turnoAtualIndex = data.turnoAtualIndex || 0; statusGlobais = data.statusGlobais || ["Vida", "Dinheiro"];
+    itensCriados = data.itensCriados || []; regrasAtivas = data.regrasAtivas || [...REGRAS_BASE]; dadosCasas = data.dadosCasas || novaLoja();
+    rodadaGlobal = data.rodadaGlobal || 1; eventos = data.eventos || []; historico = data.historico || [];
+    estadoTurno = data.estadoTurno || { criou: false, moveu: false };
+    canalTwitch = data.canalTwitch || "";
+    Object.values(dadosCasas).forEach(c => { if (!c.cooldowns) c.cooldowns = []; if (!c.conexoes) c.conexoes = []; });
+    jogadores.forEach(j => { if (!j.inventario) j.inventario = []; if (!j.stats) j.stats = {}; });
 
     mudarTela('container-jogo');
-    nodesMap = new vis.DataSet(data.nodes); edgesMap = new vis.DataSet(data.edges);
-    const container = document.getElementById('tabuleiro-visual');
-    const options = { nodes: { borderWidth: 2, shadow: true, shape: 'box', widthConstraint: { maximum: 220 } }, edges: { width: 3, color: '#cdd6f4', length: 150, smooth: false }, physics: { enabled: true, barnesHut: { gravitationalConstant: -2000, springConstant: 0.04, springLength: 150 } } };
-    mapaNetwork = new vis.Network(container, { nodes: nodesMap, edges: edgesMap }, options);
-    mapaNetwork.on("dragStart", function (params) { if (params.nodes.length > 0) { nodesMap.update({id: params.nodes[0], fixed: false}); } });
-    mapaNetwork.on("dragEnd", function (params) { if (params.nodes.length > 0) { nodesMap.update({id: params.nodes[0], fixed: {x:true, y:true}}); salvarJogo(); } });
-
-    atualizarTudo(); focarNaCasa(jogadores[turnoAtualIndex].local);
+    criarMapa(data.nodes || [], data.edges || []);
+    limparChatDoTurno();
+    reiniciarTimer();
+    if (canalTwitch) conectarTwitchNativo(); else setStatusTwitch('off');
+    atualizarTudo(); focarNaCasa(jogadorDaVez().local);
 }
 
+// ==========================================
+// MODAIS GENÉRICOS (alerta / confirmação / prompt)
+// ==========================================
 let resolveAlerta, resolveConfirmacao, resolvePrompt;
-function mostrarAlerta(msg) { document.getElementById('alerta-msg').innerText = msg; document.getElementById('modal-alerta').style.display = 'flex'; return new Promise(resolve => resolveAlerta = resolve); }
-function fecharAlerta() { document.getElementById('modal-alerta').style.display = 'none'; if(resolveAlerta) resolveAlerta(); }
-function mostrarConfirmacao(msg) { document.getElementById('confirm-msg').innerText = msg; document.getElementById('modal-confirmacao').style.display = 'flex'; return new Promise(resolve => resolveConfirmacao = resolve); }
-function fecharConfirmacao(resultado) { document.getElementById('modal-confirmacao').style.display = 'none'; if(resolveConfirmacao) resolveConfirmacao(resultado); }
-function mostrarPrompt(titulo, valorPadrao = '') { document.getElementById('prompt-titulo').innerText = titulo; document.getElementById('prompt-input').value = valorPadrao; document.getElementById('modal-prompt').style.display = 'flex'; document.getElementById('prompt-input').focus(); return new Promise(resolve => resolvePrompt = resolve); }
-function fecharPrompt(resultado) { document.getElementById('modal-prompt').style.display = 'none'; if(resolvePrompt) resolvePrompt(resultado); }
+function mostrarAlerta(msg) { $('alerta-msg').innerText = msg; $('modal-alerta').style.display = 'flex'; return new Promise(r => resolveAlerta = r); }
+function fecharAlerta() { $('modal-alerta').style.display = 'none'; if (resolveAlerta) resolveAlerta(); }
+function mostrarConfirmacao(msg) { $('confirm-msg').innerText = msg; $('modal-confirmacao').style.display = 'flex'; return new Promise(r => resolveConfirmacao = r); }
+function fecharConfirmacao(resultado) { $('modal-confirmacao').style.display = 'none'; if (resolveConfirmacao) resolveConfirmacao(resultado); }
+function mostrarPrompt(titulo, valorPadrao = '') { $('prompt-titulo').innerText = titulo; $('prompt-input').value = valorPadrao; $('modal-prompt').style.display = 'flex'; $('prompt-input').focus(); return new Promise(r => resolvePrompt = r); }
+function fecharPrompt(resultado) { $('modal-prompt').style.display = 'none'; if (resolvePrompt) resolvePrompt(resultado); }
 
-function mudarTela(idTela) { document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativa')); document.getElementById('container-jogo').style.display = 'none'; if (idTela === 'container-jogo') { document.getElementById('container-jogo').style.display = 'flex'; } else { document.getElementById(idTela).classList.add('ativa'); } }
+function mudarTela(idTela) {
+    document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativa'));
+    $('container-jogo').style.display = 'none';
+    if (idTela === 'container-jogo') $('container-jogo').style.display = 'flex';
+    else $(idTela).classList.add('ativa');
+}
 
+function abrirModal(id) {
+    $(id).style.display = 'flex';
+    if (id === 'modal-editar') renderizarEditor();
+    if (id === 'modal-sorteio') renderizarSorteiosSalvos();
+    if (id === 'modal-criar') { atualizarSelectsDeCasas(); renderizarAvisoCriacao(); }
+}
+function fecharModal(id) { $(id).style.display = 'none'; }
+function abrirModalChat() { abrirModal('modal-chat'); mensagensNaoLidas = 0; $('notificacao-chat').style.display = 'none'; $('chat-jogador-atual').scrollTop = $('chat-jogador-atual').scrollHeight; }
+
+// ==========================================
+// TELA DE CONFIGURAÇÃO
+// ==========================================
+function aplicarPreset(nome) {
+    const p = PRESETS[nome]; if (!p) return;
+    $('config-vida').value = p.vidaInicial;
+    $('config-dinheiro').value = p.dinheiroInicial;
+    $('config-tempo').value = p.tempoTurno;
+    $('config-autopassar').checked = p.autoPassar;
+    $('config-tempestade').checked = p.tempestade;
+    $('config-tempestade-inicio').value = p.tempestadeInicio;
+    $('config-tempestade-aumento').value = p.tempestadeAumento;
+    $('config-limite').value = p.limiteRodadas;
+    document.querySelectorAll('.btn-preset').forEach(b => b.classList.toggle('selecionado', b.dataset.preset === nome));
+    atualizarEstimativa();
+}
+
+function lerConfigDaTela() {
+    return {
+        maxJogadores: Math.min(10, Math.max(2, num('config-max-jogadores', 4))),
+        vidaInicial: Math.max(1, num('config-vida', 6)),
+        dinheiroInicial: Math.max(0, num('config-dinheiro', 5)),
+        tempoTurno: Math.max(0, num('config-tempo', 90)),
+        autoPassar: $('config-autopassar').checked,
+        tempestade: $('config-tempestade').checked,
+        tempestadeInicio: Math.max(1, num('config-tempestade-inicio', 4)),
+        tempestadeAumento: Math.max(1, num('config-tempestade-aumento', 3)),
+        limiteRodadas: Math.max(0, num('config-limite', 12))
+    };
+}
+
+function danoTempestadeCom(cfg, rodada) {
+    if (!cfg.tempestade || rodada < cfg.tempestadeInicio) return 0;
+    return 1 + Math.floor((rodada - cfg.tempestadeInicio) / Math.max(1, cfg.tempestadeAumento));
+}
+function danoTempestade(rodada) { return danoTempestadeCom(configPartida, rodada); }
+
+// Rodada em que a tempestade sozinha zeraria a vida de quem não se curou.
+function rodadaFinalEstimada(cfg) {
+    let fim = cfg.limiteRodadas > 0 ? cfg.limiteRodadas : Infinity;
+    if (cfg.tempestade) {
+        let vida = cfg.vidaInicial, r = 1;
+        while (vida > 0 && r < 200) { r++; vida -= danoTempestadeCom(cfg, r); }
+        fim = Math.min(fim, r);
+    }
+    return fim;
+}
+
+function atualizarEstimativa() {
+    const cfg = lerConfigDaTela();
+    document.querySelectorAll('.cfg-tempestade').forEach(el => el.style.opacity = cfg.tempestade ? 1 : 0.4);
+    const rodadas = rodadaFinalEstimada(cfg);
+    const div = $('estimativa-duracao');
+    if (rodadas === Infinity) { div.innerHTML = '⚠️ Sem tempestade e sem limite: a partida pode durar <strong>horas</strong>.'; div.className = 'estimativa ruim'; return; }
+    const segTurno = cfg.tempoTurno > 0 ? cfg.tempoTurno + 20 : 150; // +20s de "trabalho do Mestre"
+    const minutos = Math.round(rodadas * cfg.maxJogadores * segTurno / 60);
+    div.innerHTML = `⏱️ Duração máxima estimada: <strong>~${minutos} min</strong> (no máx. ${rodadas} rodadas com ${cfg.maxJogadores} jogadores)`;
+    div.className = 'estimativa ' + (minutos <= 60 ? 'boa' : 'media');
+}
+
+// ==========================================
+// LOBBY E TWITCH
+// ==========================================
 function iniciarLobby() {
-    configPartida.maxJogadores = parseInt(document.getElementById('config-max-jogadores').value);
-    let canalInput = document.getElementById('config-twitch-canal').value.trim().toLowerCase();
-    canalTwitch = canalInput.replace('https://www.twitch.tv/', '').replace('https://twitch.tv/', '').replace('@', '');
-    
-    jogadores = []; rodadaGlobal = 1; eventos = []; itensCriados = []; regrasAtivas = ["Todos os jogadores começam na Loja."];
-    dadosCasas = { "Loja": { id: "Loja", conexoes: [], descricao: "Mercado e Ponto Inicial", cooldowns: [] } };
-    
+    configPartida = lerConfigDaTela();
+    canalTwitch = $('config-twitch-canal').value.trim().toLowerCase()
+        .replace(/^https?:\/\/(www\.)?twitch\.tv\//, '').replace('@', '').replace(/\/.*$/, '');
+
+    jogadores = []; rodadaGlobal = 1; eventos = []; itensCriados = []; historico = []; jogoAcabou = false;
+    statusGlobais = ["Vida", "Dinheiro"]; regrasAtivas = [...REGRAS_BASE]; dadosCasas = novaLoja();
+    estadoTurno = { criou: false, moveu: false };
+
     atualizarLobby(); mudarTela('tela-lobby'); aceitandoJoins = true;
-    if(canalTwitch !== "") { conectarTwitchNativo(); } else { document.getElementById('status-twitch').innerText = "⚠️ Twitch não conectada. Use o botão Add manual."; document.getElementById('status-twitch').style.color = "var(--accent)"; }
+    if (canalTwitch !== "") conectarTwitchNativo();
+    else setStatusTwitch('off');
+}
+
+function setStatusTwitch(estado) {
+    const s = $('status-twitch'), dot = $('twitch-dot');
+    const mapa = {
+        conectando: ["⏳ Conectando ao servidor da Twitch...", "yellow"],
+        ok: [`✅ Conectado à Twitch: ${canalTwitch} (Digitem !join)`, "var(--success)"],
+        caiu: ["❌ Conexão caiu. Tentando reconectar...", "var(--accent)"],
+        erro: ["❌ Erro de conexão com a Twitch.", "var(--accent)"],
+        off: ["⚠️ Twitch não conectada. Use o botão Add manual.", "var(--accent)"]
+    };
+    const [txt, cor] = mapa[estado] || mapa.off;
+    s.innerText = txt; s.style.color = cor;
+    if (dot) { dot.className = 'twitch-dot ' + estado; dot.title = txt; }
 }
 
 function conectarTwitchNativo() {
-    if(twitchClient) twitchClient.close();
-    document.getElementById('status-twitch').innerText = "⏳ Conectando ao Servidor da Twitch..."; document.getElementById('status-twitch').style.color = "yellow";
-    let ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
-    ws.onopen = function() { ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan' + Math.floor(Math.random() * 100000)); ws.send('JOIN #' + canalTwitch); document.getElementById('status-twitch').innerText = `✅ Conectado à Twitch: ${canalTwitch} (Digitem !join)`; document.getElementById('status-twitch').style.color = "var(--success)"; };
-    ws.onmessage = function(event) {
-        let messages = event.data.split('\r\n');
-        messages.forEach(msg => {
+    twitchManterConectado = true;
+    if (twitchClient) { twitchClient.onclose = null; twitchClient.close(); }
+    setStatusTwitch('conectando');
+    const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+    ws.onopen = () => {
+        ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE');
+        ws.send('NICK justinfan' + Math.floor(Math.random() * 100000)); ws.send('JOIN #' + canalTwitch);
+        setStatusTwitch('ok');
+    };
+    ws.onmessage = event => {
+        event.data.split('\r\n').forEach(msg => {
             if (!msg) return;
             if (msg.startsWith('PING')) { ws.send('PONG ' + msg.split(' ')[1]); return; }
-            if (msg.includes('PRIVMSG')) {
-                let matchMsg = msg.match(/PRIVMSG #[^ ]+ :(.+)/);
-                if (matchMsg) {
-                    let textoChat = matchMsg[1].trim(); let nick = "";
-                    let matchNome = msg.match(/display-name=([^;]+)/); if (matchNome && matchNome[1]) { nick = matchNome[1]; } else { let matchUser = msg.match(/:([^!]+)!/); if (matchUser && matchUser[1]) nick = matchUser[1]; }
-                    if (aceitandoJoins) { if (textoChat.toLowerCase() === '!join' && nick) { adicionarJogadorGlobal(nick); }
-                    } else {
-                        if (jogadores.length > 0 && !jogadores[turnoAtualIndex].morto) {
-                            if (nick.toLowerCase() === jogadores[turnoAtualIndex].nome.toLowerCase()) {
-                                let chatBox = document.getElementById('chat-jogador-atual');
-                                if (chatBox && chatBox.innerHTML.includes('Aguardando')) { chatBox.innerHTML = ''; }
-                                if (chatBox) { chatBox.innerHTML += `<div class="chat-bolha">${textoChat}</div>`; chatBox.scrollTop = chatBox.scrollHeight; }
-                                let modalChat = document.getElementById('modal-chat');
-                                if(modalChat && modalChat.style.display !== 'flex') { mensagensNaoLidas++; document.getElementById('notificacao-chat').innerText = mensagensNaoLidas; document.getElementById('notificacao-chat').style.display = 'block'; }
-                            }
-                        }
-                    }
-                }
-            }
+            if (!msg.includes('PRIVMSG')) return;
+            const matchMsg = msg.match(/PRIVMSG #[^ ]+ :(.+)/); if (!matchMsg) return;
+            const textoChat = matchMsg[1].trim();
+            let nick = "";
+            const matchNome = msg.match(/display-name=([^;]+)/);
+            if (matchNome && matchNome[1]) nick = matchNome[1];
+            else { const matchUser = msg.match(/:([^!]+)!/); if (matchUser) nick = matchUser[1]; }
+            receberMensagemChat(nick, textoChat);
         });
     };
-    ws.onerror = function() { document.getElementById('status-twitch').innerText = "❌ Erro de conexão com a Twitch."; document.getElementById('status-twitch').style.color = "var(--accent)"; };
-    ws.onclose = function() { if(aceitandoJoins) { document.getElementById('status-twitch').innerText = "❌ Conexão caiu. Reinicie a sala."; document.getElementById('status-twitch').style.color = "var(--accent)"; } };
+    ws.onerror = () => setStatusTwitch('erro');
+    ws.onclose = () => {
+        if (twitchClient !== ws || !twitchManterConectado) return;
+        setStatusTwitch('caiu');
+        setTimeout(() => { if (twitchClient === ws && twitchManterConectado) conectarTwitchNativo(); }, 5000);
+    };
     twitchClient = ws;
 }
 
-function adicionarJogadorGlobal(nick) {
-    if(!aceitandoJoins) return; if(jogadores.length >= configPartida.maxJogadores) return; if(jogadores.some(j => j.nome.toLowerCase() === nick.toLowerCase())) return;
-    let novoJogador = { id: jogadores.length, nome: nick, local: "Loja", inventario: [], stats: {}, morto: false };
-    statusGlobais.forEach(s => novoJogador.stats[s] = 10); jogadores.push(novoJogador); atualizarLobby();
+function receberMensagemChat(nick, texto) {
+    if (!nick) return;
+    if (aceitandoJoins) { if (texto.toLowerCase() === '!join') adicionarJogadorGlobal(nick); return; }
+    const atual = jogadorDaVez();
+    if (!atual || atual.morto || nick.toLowerCase() !== atual.nome.toLowerCase()) return;
+
+    const chatBox = $('chat-jogador-atual');
+    const vazio = chatBox.querySelector('.chat-vazio'); if (vazio) vazio.remove();
+    const bolha = document.createElement('div'); bolha.className = 'chat-bolha'; bolha.textContent = texto; // textContent = sem injeção de HTML
+    chatBox.appendChild(bolha); chatBox.scrollTop = chatBox.scrollHeight;
+
+    // Prévia da última mensagem no painel do Mestre
+    $('ultima-msg-chat').textContent = `💬 ${texto}`; $('ultima-msg-chat').style.display = 'block';
+
+    if (!modalAberto('modal-chat')) { mensagensNaoLidas++; $('notificacao-chat').innerText = mensagensNaoLidas; $('notificacao-chat').style.display = 'block'; }
 }
 
-function simularJoin() { const nick = document.getElementById('simulador-nick').value.trim(); if (nick !== '') { adicionarJogadorGlobal(nick); document.getElementById('simulador-nick').value = ''; } }
+function adicionarJogadorGlobal(nick) {
+    nick = String(nick).trim().slice(0, 25);
+    if (!aceitandoJoins || !nick) return;
+    if (jogadores.length >= configPartida.maxJogadores) return;
+    if (jogadores.some(j => j.nome.toLowerCase() === nick.toLowerCase())) return;
+    const novo = { id: jogadores.length, nome: nick, local: "Loja", inventario: [], stats: {}, morto: false };
+    statusGlobais.forEach(s => novo.stats[s] = s === 'Vida' ? configPartida.vidaInicial : s === 'Dinheiro' ? configPartida.dinheiroInicial : 10);
+    jogadores.push(novo); atualizarLobby();
+}
+
+function simularJoin() { const nick = $('simulador-nick').value.trim(); if (nick) { adicionarJogadorGlobal(nick); $('simulador-nick').value = ''; } }
 function adicionarStreamer() { adicionarJogadorGlobal("Arthur"); }
-function atualizarLobby() { const lista = document.getElementById('lista-lobby'); const btn = document.getElementById('btn-comecar-jogo'); if(!lista || !btn) return; lista.innerHTML = ''; jogadores.forEach(j => { lista.innerHTML += `<li>🎮 ${j.nome} entrou!</li>`; }); document.getElementById('contador-jogadores').innerText = `Jogadores: ${jogadores.length} / ${configPartida.maxJogadores}`; if (jogadores.length >= 2) { btn.disabled = false; btn.innerText = jogadores.length === configPartida.maxJogadores ? "Sala Cheia - Sortear Ordem!" : "Sortear Ordem e Começar"; btn.style.backgroundColor = jogadores.length === configPartida.maxJogadores ? "var(--success)" : "var(--primary)"; } else { btn.disabled = true; } }
+function removerDoLobby(i) { jogadores.splice(i, 1); atualizarLobby(); }
+
+function atualizarLobby() {
+    const lista = $('lista-lobby'), btn = $('btn-comecar-jogo');
+    lista.innerHTML = jogadores.map((j, i) => `<li><span>🎮 ${esc(j.nome)} entrou!</span><button class="btn-remover" title="Remover" onclick="removerDoLobby(${i})">✖</button></li>`).join('');
+    $('contador-jogadores').innerText = `Jogadores: ${jogadores.length} / ${configPartida.maxJogadores}`;
+    if (jogadores.length >= 2) {
+        const cheia = jogadores.length === configPartida.maxJogadores;
+        btn.disabled = false; btn.innerText = cheia ? "Sala Cheia - Sortear Ordem!" : "Sortear Ordem e Começar";
+        btn.style.backgroundColor = cheia ? "var(--success)" : "var(--primary)";
+    } else { btn.disabled = true; btn.innerText = "Começar Jogo (mín. 2 jogadores)"; }
+}
 
 function sortearOrdem() {
     aceitandoJoins = false; mudarTela('tela-sorteio');
-    const roleta = document.getElementById('roleta-nomes'); const listaFinal = document.getElementById('ordem-final-lista');
-    let embaralhados = [...jogadores]; let tempo = 0; roleta.style.display = 'block'; listaFinal.style.display = 'none'; document.getElementById('titulo-sorteio').innerText = "Sorteando a Ordem...";
+    const roleta = $('roleta-nomes'), listaFinal = $('ordem-final-lista');
+    const embaralhados = [...jogadores]; let tempo = 0;
+    roleta.style.display = 'block'; listaFinal.style.display = 'none'; $('titulo-sorteio').innerText = "Sorteando a Ordem...";
     const intervalo = setInterval(() => {
         roleta.innerText = embaralhados[Math.floor(Math.random() * embaralhados.length)].nome; tempo += 100;
-        if (tempo >= 3000) {
-            clearInterval(intervalo); roleta.style.display = 'none';
-            for (let i = embaralhados.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [embaralhados[i], embaralhados[j]] = [embaralhados[j], embaralhados[i]]; }
-            jogadores = embaralhados; document.getElementById('titulo-sorteio').innerText = "Ordem Definida!"; listaFinal.innerHTML = '';
-            embaralhados.forEach((jog, idx) => { listaFinal.innerHTML += `<li><strong>${idx + 1}º</strong> - ${jog.nome}</li>`; }); listaFinal.style.display = 'block';
-            setTimeout(() => { iniciarJogoDeFato(); abrirModal('modal-boas-vindas'); }, 4000);
-        }
+        if (tempo < 3000) return;
+        clearInterval(intervalo); roleta.style.display = 'none';
+        for (let i = embaralhados.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [embaralhados[i], embaralhados[j]] = [embaralhados[j], embaralhados[i]]; }
+        jogadores = embaralhados; jogadores.forEach((j, i) => j.id = i);
+        $('titulo-sorteio').innerText = "Ordem Definida!";
+        listaFinal.innerHTML = jogadores.map((j, i) => `<li><strong>${i + 1}º</strong> - ${esc(j.nome)}</li>`).join('');
+        listaFinal.style.display = 'block';
+        setTimeout(() => { iniciarJogoDeFato(); abrirModal('modal-boas-vindas'); }, 4000);
     }, 100);
 }
 
 function iniciarJogoDeFato() {
-    mudarTela('container-jogo'); turnoAtualIndex = 0; limparChatDoTurno();
-    setTimeout(() => { iniciarMapaMotor(); atualizarTudo(); setTimeout(() => focarNaCasa(jogadores[turnoAtualIndex].local), 500); }, 200); 
+    mudarTela('container-jogo'); turnoAtualIndex = 0; jogoAcabou = false;
+    renderizarBoasVindas();
+    setTimeout(() => {
+        criarMapa([{ id: "Loja", label: "LOJA", shape: "box", color: "#a6e3a1", font: { color: "#111", size: 14, bold: true }, margin: 10 }], []);
+        addHistorico("A partida começou!");
+        iniciarTurno(); atualizarTudo();
+        setTimeout(() => focarNaCasa(jogadorDaVez().local), 500);
+    }, 200);
+}
+
+function renderizarBoasVindas() {
+    const c = configPartida, extras = [];
+    if (c.tempoTurno > 0) extras.push(`⏱️ Cada vez dura <strong>${c.tempoTurno}s</strong>${c.autoPassar ? ' — acabou o tempo, perdeu a vez!' : ''}`);
+    if (c.tempestade) extras.push(`🌪️ A partir da rodada <strong>${c.tempestadeInicio}</strong> a Tempestade tira Vida de todo mundo, e piora com o tempo.`);
+    if (c.limiteRodadas > 0) extras.push(`🏁 Na rodada <strong>${c.limiteRodadas}</strong> o jogo acaba: vence quem tiver mais Vida.`);
+    $('boas-vindas-ritmo').innerHTML = extras.length ? `<h4 style="color: var(--accent);">⚡ Ritmo da partida:</h4><p>${extras.join('<br>')}</p>` : '';
 }
 
 function voltarAoMenu() {
-    fecharModal('modal-vitoria'); localStorage.removeItem('rpgTwitchSave'); mudarTela('tela-menu'); window.location.reload();
+    fecharModal('modal-vitoria'); localStorage.removeItem('rpgTwitchSave'); window.location.reload();
 }
 
-function abrirModal(id) { document.getElementById(id).style.display = 'flex'; if(id === 'modal-editar') renderizarEditor(); if(id === 'modal-sorteio') renderizarSorteiosSalvos(); }
-function fecharModal(id) { document.getElementById(id).style.display = 'none'; }
-function abrirModalChat() { abrirModal('modal-chat'); mensagensNaoLidas = 0; document.getElementById('notificacao-chat').style.display = 'none'; const chatBox = document.getElementById('chat-jogador-atual'); if(chatBox) chatBox.scrollTop = chatBox.scrollHeight; }
+// ==========================================
+// MAPA (vis-network)
+// ==========================================
+function criarMapa(nodes, edges) {
+    nodesMap = new vis.DataSet(nodes); edgesMap = new vis.DataSet(edges);
+    const options = {
+        nodes: { borderWidth: 2, shadow: true, shape: 'box', widthConstraint: { maximum: 220 }, font: { multi: false } },
+        edges: { width: 3, color: '#cdd6f4', length: 150, smooth: false },
+        physics: { enabled: true, barnesHut: { gravitationalConstant: -2000, springConstant: 0.04, springLength: 150 } }
+    };
+    mapaNetwork = new vis.Network($('tabuleiro-visual'), { nodes: nodesMap, edges: edgesMap }, options);
+    mapaNetwork.on("dragStart", p => { if (p.nodes.length > 0) nodesMap.update({ id: p.nodes[0], fixed: false }); });
+    mapaNetwork.on("dragEnd", p => { if (p.nodes.length > 0) { nodesMap.update({ id: p.nodes[0], fixed: { x: true, y: true } }); salvarJogo(); } });
+}
+function focarNaCasa(nodeId) { if (mapaNetwork && nodeId) mapaNetwork.focus(nodeId, { scale: 1.0, animation: { duration: 1000, easingFunction: 'easeInOutQuad' } }); }
+function centralizarMapa() { if (mapaNetwork) mapaNetwork.fit({ animation: { duration: 800 } }); }
+
+function atualizarMarcadoresNoMapa() {
+    if (!nodesMap) return;
+    const atual = jogadorDaVez();
+    const atualizacoes = Object.keys(dadosCasas).map(nomeCasa => {
+        const casa = dadosCasas[nomeCasa];
+        let label = nomeCasa === 'Loja' ? 'LOJA' : nomeCasa;
+        if (casa.descricao) label += `\n(${casa.descricao})`;
+        if (casa.cooldowns.length > 0) label += `\n🔒 Bloqueio (${casa.cooldowns.map(c => `${c.alvo}: ${c.turnos}R`).join(', ')})`;
+        const aqui = jogadores.filter(j => j.local === nomeCasa && !j.morto).map(j => j === atual ? `▶ ${j.nome}` : j.nome);
+        label += aqui.length ? `\n\n[ ${aqui.join(' | ')} ]` : `\n\n[ Vazia ]`;
+        const temJogadorDaVez = atual && !atual.morto && atual.local === nomeCasa;
+        return { id: nomeCasa, label, borderWidth: temJogadorDaVez ? 5 : 2, color: { border: temJogadorDaVez ? '#f9e2af' : '#555', background: nomeCasa === 'Loja' ? '#a6e3a1' : '#cba6f7' } };
+    });
+    nodesMap.update(atualizacoes);
+}
 
 // ==========================================
-// NOVO MODAL: COOLDOWN DAS CASAS
+// TURNOS, CRONÔMETRO E TEMPESTADE
+// ==========================================
+function iniciarTurno() {
+    estadoTurno = { criou: false, moveu: false };
+    $('ultima-msg-chat').style.display = 'none';
+    limparChatDoTurno();
+    reiniciarTimer();
+}
+
+function limparChatDoTurno() {
+    const j = jogadorDaVez(); if (!j) return;
+    $('chat-subtitulo').innerText = `Lendo chat de: ${j.nome}`;
+    $('chat-jogador-atual').innerHTML = `<em class="chat-vazio">Aguardando mensagens de ${esc(j.nome)}...</em>`;
+    mensagensNaoLidas = 0; $('notificacao-chat').style.display = 'none';
+}
+
+async function passarTurno(forcado = false) {
+    if (jogoAcabou || vivos().length <= 1) return;
+    const atual = jogadorDaVez();
+    if (!forcado && !estadoTurno.criou && !atual.morto) {
+        const ok = await mostrarConfirmacao(`${atual.nome} ainda não criou nada (ação obrigatória). Passar a vez mesmo assim?`);
+        if (!ok) return;
+        addHistorico(`${atual.nome} passou a vez sem criar nada.`);
+    }
+
+    let loopGuard = 0, rodadaVirou = false;
+    do {
+        turnoAtualIndex++;
+        if (turnoAtualIndex >= jogadores.length) { turnoAtualIndex = 0; rodadaVirou = true; }
+        loopGuard++;
+    } while (jogadores[turnoAtualIndex].morto && loopGuard <= jogadores.length);
+
+    if (rodadaVirou && novaRodada()) return; // jogo acabou pelo limite
+
+    iniciarTurno();
+    atualizarTudo(); focarNaCasa(jogadorDaVez().local);
+}
+
+// Retorna true se o jogo terminou.
+function novaRodada() {
+    rodadaGlobal++;
+    const msgs = [];
+
+    if (configPartida.limiteRodadas > 0 && rodadaGlobal > configPartida.limiteRodadas) { finalizarPorLimite(); return true; }
+
+    eventos.forEach(e => { if (rodadaGlobal % e.frequencia === 0) msgs.push(`⏰ ${e.mensagem}`); });
+
+    Object.values(dadosCasas).forEach(casa => {
+        casa.cooldowns.forEach(c => c.turnos--);
+        casa.cooldowns = casa.cooldowns.filter(c => c.turnos > 0);
+    });
+
+    const dano = danoTempestade(rodadaGlobal);
+    if (dano > 0 && statusGlobais.includes('Vida')) {
+        vivos().forEach(j => j.stats['Vida'] -= dano);
+        msgs.push(`🌪️ TEMPESTADE! Todos os vivos perderam ${dano} de Vida.`);
+        addHistorico(`🌪️ Tempestade: todos perderam ${dano} de Vida.`);
+    } else if (configPartida.tempestade && rodadaGlobal === configPartida.tempestadeInicio - 1) {
+        msgs.push(`🌪️ A Tempestade chega na PRÓXIMA rodada!`);
+    }
+
+    const semVida = vivos().filter(j => j.stats['Vida'] !== undefined && j.stats['Vida'] <= 0);
+    if (semVida.length > 0 && semVida.length === vivos().length && vivos().length > 1) {
+        finalizarPorPontos("🌪️ A Tempestade derrubou todo mundo! Quem resistiu mais foi...", `Todos caíram juntos na rodada ${rodadaGlobal}.`);
+        return true;
+    }
+    if (semVida.length) msgs.push(`☠️ Sem vida: ${semVida.map(j => j.nome).join(', ')}. O Mestre decide se morrem (um item pode salvar!).`);
+
+    if (configPartida.limiteRodadas > 0 && rodadaGlobal === configPartida.limiteRodadas) msgs.push(`🏁 ÚLTIMA RODADA! No fim dela vence quem tiver mais Vida.`);
+
+    if (msgs.length) { bip(520, 0.3); mostrarAlerta(`RODADA ${rodadaGlobal}\n\n` + msgs.join('\n')); }
+    return false;
+}
+
+function finalizarPorLimite() {
+    rodadaGlobal = configPartida.limiteRodadas;
+    finalizarPorPontos("O tempo acabou! Quem terminou mais vivo foi...", `Fim da rodada ${configPartida.limiteRodadas}.`);
+}
+
+// Vence quem tem mais Vida entre os vivos (desempate: Dinheiro).
+function finalizarPorPontos(sub, rodape) {
+    const ordenados = vivos().sort((a, b) => (b.stats['Vida'] ?? 0) - (a.stats['Vida'] ?? 0) || (b.stats['Dinheiro'] ?? 0) - (a.stats['Dinheiro'] ?? 0));
+    if (ordenados.length === 0) return;
+    const top = ordenados[0];
+    const empatados = ordenados.filter(j => (j.stats['Vida'] ?? 0) === (top.stats['Vida'] ?? 0) && (j.stats['Dinheiro'] ?? 0) === (top.stats['Dinheiro'] ?? 0));
+    atualizarTudo();
+    if (empatados.length > 1) {
+        mostrarVitoria("🤝 EMPATE! 🤝", sub, empatados.map(j => j.nome).join(' & '), `${rodape} Mesma Vida e mesmo Dinheiro: o chat decide o desempate!`);
+    } else {
+        mostrarVitoria("👑 VITÓRIA! 👑", sub, top.nome, `${rodape} Terminou com ${top.stats['Vida'] ?? 0} de Vida.`);
+    }
+}
+
+function mostrarVitoria(titulo, sub, nome, rodape) {
+    jogoAcabou = true; pararTimer();
+    $('vitoria-titulo').innerText = titulo; $('vitoria-sub').innerText = sub;
+    $('vencedor-nome').innerText = nome; $('vitoria-rodape').innerText = rodape;
+    $('modal-vitoria').style.display = 'flex';
+    bip(660, 0.2); setTimeout(() => bip(880, 0.4), 200);
+}
+
+// ---- Cronômetro ----
+function reiniciarTimer() {
+    pararTimer();
+    timer.restante = configPartida.tempoTurno; timer.pausado = false; timer.esgotado = false;
+    if (configPartida.tempoTurno > 0 && !jogoAcabou) timer.id = setInterval(tickTimer, 1000);
+    renderizarTimer();
+}
+function pararTimer() { if (timer.id) clearInterval(timer.id); timer.id = null; }
+function pausarTimer() { if (configPartida.tempoTurno <= 0) return; timer.pausado = !timer.pausado; renderizarTimer(); }
+function adicionarTempo(seg) { if (configPartida.tempoTurno <= 0) return; timer.restante += seg; timer.esgotado = false; renderizarTimer(); }
+
+function tickTimer() {
+    if (timer.pausado || jogoAcabou) return;
+    // Não conta tempo enquanto há avisos na tela
+    if (['modal-alerta', 'modal-confirmacao', 'modal-boas-vindas', 'modal-vitoria'].some(modalAberto)) return;
+
+    if (timer.restante > 0) {
+        timer.restante--;
+        if (timer.restante === 10) bip(700);
+        if (timer.restante > 0 && timer.restante <= 5) bip(900, 0.08);
+        if (timer.restante === 0) { timer.esgotado = true; bip(300, 0.6); }
+    }
+    if (timer.restante === 0 && configPartida.autoPassar) {
+        // Não passa a vez no meio de uma criação/edição do Mestre
+        if (['modal-criar', 'modal-editar', 'modal-sorteio', 'modal-cooldown', 'modal-prompt'].some(modalAberto)) { renderizarTimer(); return; }
+        const j = jogadorDaVez();
+        addHistorico(estadoTurno.criou ? `⏰ Tempo de ${j.nome} acabou.` : `⏰ ${j.nome} perdeu a vez (tempo esgotado).`);
+        passarTurno(true);
+        return;
+    }
+    renderizarTimer();
+}
+
+function renderizarTimer() {
+    const elB = $('banner-timer'), elM = $('timer-master');
+    if (configPartida.tempoTurno <= 0) { elB.style.display = 'none'; $('controles-timer').style.display = 'none'; return; }
+    elB.style.display = ''; $('controles-timer').style.display = 'flex';
+    const m = Math.floor(timer.restante / 60), s = String(timer.restante % 60).padStart(2, '0');
+    const txt = timer.esgotado ? '⏰ TEMPO ESGOTADO!' : `⏱️ ${m}:${s}${timer.pausado ? ' ⏸' : ''}`;
+    const classe = timer.esgotado ? 'timer esgotado' : timer.restante <= 10 ? 'timer alerta' : 'timer';
+    elB.textContent = txt; elB.className = classe;
+    elM.textContent = txt; elM.className = classe;
+    $('btn-pausar').textContent = timer.pausado ? '▶️ Continuar' : '⏸ Pausar';
+}
+
+// ==========================================
+// AÇÕES DO TURNO
+// ==========================================
+async function podeCriar() {
+    if (jogoAcabou) return false;
+    if (!estadoTurno.criou) return true;
+    return await mostrarConfirmacao(`${jogadorDaVez().nome} já criou algo neste turno (só 1 criação por vez). Criar mesmo assim?`);
+}
+
+function registrarCriacao(descricao) {
+    const j = jogadorDaVez();
+    estadoTurno.criou = true;
+    addHistorico(`${j.nome} criou ${descricao}`);
+    if (configPartida.tempoTurno > 0 && !timer.esgotado && timer.restante > SEGUNDOS_PARA_ANDAR) timer.restante = SEGUNDOS_PARA_ANDAR;
+    renderizarTimer();
+}
+
+async function moverJogador(destino) {
+    if (estadoTurno.moveu) { await mostrarAlerta("Este jogador já andou neste turno. (Use 'Mover' no painel do jogador para teleportes de eventos.)"); return; }
+    const j = jogadorDaVez();
+    j.local = destino; estadoTurno.moveu = true;
+    addHistorico(`${j.nome} andou para ${destino}.`);
+    atualizarTudo(); focarNaCasa(destino);
+}
+
+function teleportarJogador(index) {
+    const select = $(`teleport-${index}`); if (!select.value) return;
+    jogadores[index].local = select.value;
+    addHistorico(`🌀 ${jogadores[index].nome} foi movido para ${select.value}.`);
+    atualizarTudo(); if (index === turnoAtualIndex) focarNaCasa(select.value);
+}
+
+async function matarJogador(index) {
+    const sim = await mostrarConfirmacao(`Tem certeza que o jogador ${jogadores[index].nome} MORREU?`);
+    if (!sim) return;
+    jogadores[index].morto = true;
+    addHistorico(`☠️ ${jogadores[index].nome} morreu.`);
+    atualizarTudo();
+    if (index === turnoAtualIndex && !jogoAcabou) passarTurno(true);
+}
+
+async function reviverJogador(index) {
+    const sim = await mostrarConfirmacao(`Reviver ${jogadores[index].nome}?`);
+    if (!sim) return;
+    jogadores[index].morto = false;
+    if (jogadores[index].stats['Vida'] !== undefined && jogadores[index].stats['Vida'] <= 0) jogadores[index].stats['Vida'] = 1;
+    addHistorico(`✨ ${jogadores[index].nome} voltou à vida!`);
+    atualizarTudo();
+}
+
+function alterarStatus(index, atr, val) {
+    if (jogadores[index].morto) return;
+    jogadores[index].stats[atr] += val;
+    atualizarHUD(); salvarJogo();
+}
+
+async function comprarItemDaLoja(itemIndex) {
+    const jogador = jogadorDaVez(), item = itensCriados[itemIndex]; if (!item) return;
+    if (jogador.stats["Dinheiro"] !== undefined) {
+        if (jogador.stats["Dinheiro"] < item.preco) { await mostrarAlerta(`Dinheiro insuficiente! Custa 💰${item.preco}.`); return; }
+        jogador.stats["Dinheiro"] -= item.preco;
+    }
+    jogador.inventario.push({ ...item }); itensCriados.splice(itemIndex, 1);
+    addHistorico(`🛒 ${jogador.nome} comprou ${item.nome}.`);
+    atualizarTudo();
+}
+
+function usarItem(jogadorIndex, itemIndex) {
+    const item = jogadores[jogadorIndex].inventario[itemIndex]; if (!item) return;
+    jogadores[jogadorIndex].inventario.splice(itemIndex, 1);
+    addHistorico(`✨ ${jogadores[jogadorIndex].nome} usou ${item.nome || item}.`);
+    atualizarTudo();
+}
+
+async function transferirItem(deIndex, itemIndex) {
+    const itemObj = jogadores[deIndex].inventario[itemIndex];
+    const lista = jogadores.map((j, i) => `${i + 1}-${j.nome}`).join(', ');
+    const resposta = await mostrarPrompt(`Transferir '${itemObj.nome}' para qual número? (${lista})`);
+    if (!resposta) return;
+    const para = parseInt(resposta) - 1;
+    if (isNaN(para) || para < 0 || para >= jogadores.length) { await mostrarAlerta("Número de jogador inválido."); return; }
+    if (para === deIndex) { await mostrarAlerta("Não pode transferir para si mesmo."); return; }
+    if (jogadores[para].morto) { await mostrarAlerta("Este jogador está morto."); return; }
+    jogadores[deIndex].inventario.splice(itemIndex, 1); jogadores[para].inventario.push(itemObj);
+    addHistorico(`🤝 ${jogadores[deIndex].nome} passou ${itemObj.nome} para ${jogadores[para].nome}.`);
+    atualizarTudo();
+}
+
+function darItem(jogadorIndex) {
+    const idx = parseInt($(`select-item-${jogadorIndex}`).value);
+    if (isNaN(idx) || !itensCriados[idx]) return;
+    const item = itensCriados.splice(idx, 1)[0];
+    jogadores[jogadorIndex].inventario.push(item);
+    addHistorico(`🎁 ${jogadores[jogadorIndex].nome} recebeu ${item.nome}.`);
+    atualizarTudo();
+}
+
+// ==========================================
+// COOLDOWN DAS CASAS
 // ==========================================
 function abrirModalCooldown() {
-    const selCasa = document.getElementById('cooldown-casa'); const selJog = document.getElementById('cooldown-jogador');
-    selCasa.innerHTML = ''; Object.keys(dadosCasas).forEach(casa => { selCasa.innerHTML += `<option value="${casa}">${casa}</option>`; });
-    selJog.innerHTML = '<option value="Todos">Todos os Jogadores</option>'; jogadores.forEach(j => { selJog.innerHTML += `<option value="${j.nome}">${j.nome}</option>`; });
+    $('cooldown-casa').innerHTML = Object.keys(dadosCasas).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    $('cooldown-jogador').innerHTML = '<option value="Todos">Todos os Jogadores</option>' + jogadores.map(j => `<option value="${esc(j.nome)}">${esc(j.nome)}</option>`).join('');
     abrirModal('modal-cooldown');
 }
 
 function aplicarCooldown() {
-    const casa = document.getElementById('cooldown-casa').value; const alvo = document.getElementById('cooldown-jogador').value; const turnos = parseInt(document.getElementById('cooldown-turnos').value);
-    if(!casa || isNaN(turnos) || turnos < 1) return;
-    if(!dadosCasas[casa].cooldowns) dadosCasas[casa].cooldowns = [];
-    
-    // Sobrescreve cooldown anterior se o mesmo alvo for escolhido
+    const casa = $('cooldown-casa').value, alvo = $('cooldown-jogador').value, turnos = parseInt($('cooldown-turnos').value);
+    if (!casa || !dadosCasas[casa] || isNaN(turnos) || turnos < 1) return;
     dadosCasas[casa].cooldowns = dadosCasas[casa].cooldowns.filter(c => c.alvo !== alvo);
-    dadosCasas[casa].cooldowns.push({ alvo: alvo, turnos: turnos });
-
+    dadosCasas[casa].cooldowns.push({ alvo, turnos });
+    addHistorico(`🔒 ${casa} bloqueada para ${alvo} por ${turnos} rodada(s).`);
     fecharModal('modal-cooldown'); atualizarTudo();
-    mostrarAlerta(`🚫 A casa '${casa}' foi bloqueada para '${alvo}' por ${turnos} rodada(s)!`);
 }
 
-function limparChatDoTurno() {
-    const chatBox = document.getElementById('chat-jogador-atual'); const chatSub = document.getElementById('chat-subtitulo');
-    if(chatBox && chatSub && jogadores[turnoAtualIndex]) {
-        chatSub.innerText = `Lendo chat de: ${jogadores[turnoAtualIndex].nome}`;
-        chatBox.innerHTML = `<em style="color: #aaa; font-size: 1.2em; text-align: center; width: 100%; display: block; margin-top: 5px;">Aguardando mensagens de ${jogadores[turnoAtualIndex].nome}...</em>`;
-    }
-    mensagensNaoLidas = 0; document.getElementById('notificacao-chat').style.display = 'none';
-}
-
-function iniciarMapaMotor() {
-    nodesMap = new vis.DataSet([{ id: "Loja", label: "LOJA\n(Mercado e Ponto Inicial)\n\n[ Todos Aqui ]", shape: "box", color: "#a6e3a1", font: { color: "#111", size: 14, bold: true }, margin: 10 }]);
-    edgesMap = new vis.DataSet([]);
-    const container = document.getElementById('tabuleiro-visual');
-    const options = { nodes: { borderWidth: 2, shadow: true, shape: 'box', widthConstraint: { maximum: 220 } }, edges: { width: 3, color: '#cdd6f4', length: 150, smooth: false }, physics: { enabled: true, barnesHut: { gravitationalConstant: -2000, springConstant: 0.04, springLength: 150 } } };
-    mapaNetwork = new vis.Network(container, { nodes: nodesMap, edges: edgesMap }, options);
-    mapaNetwork.on("dragStart", function (params) { if (params.nodes.length > 0) { nodesMap.update({id: params.nodes[0], fixed: false}); } });
-    mapaNetwork.on("dragEnd", function (params) { if (params.nodes.length > 0) { nodesMap.update({id: params.nodes[0], fixed: {x:true, y:true}}); salvarJogo(); } }); 
-}
-function focarNaCasa(nodeId) { if(mapaNetwork) { mapaNetwork.focus(nodeId, { scale: 1.0, animation: { duration: 1000, easingFunction: 'easeInOutQuad' } }); } }
-
-function atualizarTudo() {
-    atualizarHUD(); atualizarTurnoUI(); atualizarMarcadoresNoMapa(); renderizarRegrasLive();
-    document.getElementById('banner-turno').innerText = `RODADA ${rodadaGlobal} | Vez de: ${jogadores[turnoAtualIndex].nome}`;
-    salvarJogo(); 
-
-    let vivos = jogadores.filter(j => !j.morto);
-    if (jogadores.length > 1 && vivos.length === 1) { document.getElementById('vencedor-nome').innerText = vivos[0].nome; document.getElementById('modal-vitoria').style.display = 'flex'; }
-}
-
-function passarTurno() {
-    let vivos = jogadores.filter(j => !j.morto);
-    if(vivos.length <= 1) return; 
-
-    let loopGuard = 0; let rodadaVirou = false;
-    do {
-        turnoAtualIndex++; 
-        if(turnoAtualIndex >= jogadores.length) { turnoAtualIndex = 0; rodadaVirou = true; }
-        loopGuard++;
-    } while (jogadores[turnoAtualIndex].morto && loopGuard <= jogadores.length);
-    
-    limparChatDoTurno(); 
-
-    if(rodadaVirou) {
-        rodadaGlobal++; let msgs = [];
-        eventos.forEach(e => { if(rodadaGlobal % e.frequencia === 0) msgs.push(`- ${e.mensagem}`); });
-        
-        // DECREMENTA COOLDOWNS DAS CASAS A CADA RODADA
-        for (let cNome in dadosCasas) {
-            if (dadosCasas[cNome].cooldowns) {
-                dadosCasas[cNome].cooldowns.forEach(c => c.turnos--);
-                dadosCasas[cNome].cooldowns = dadosCasas[cNome].cooldowns.filter(c => c.turnos > 0);
-            }
-        }
-
-        if(msgs.length > 0) { mostrarAlerta(`⏰ ATENÇÃO! EVENTOS DA RODADA ${rodadaGlobal}:\n\n` + msgs.join('\n')); }
-        document.getElementById('banner-turno').innerText = `RODADA ${rodadaGlobal} | Vez de: ${jogadores[turnoAtualIndex].nome}`;
-    }
-
-    atualizarTudo(); focarNaCasa(jogadores[turnoAtualIndex].local);
-}
-
-async function matarJogador(index) { const sim = await mostrarConfirmacao(`Tem certeza que o jogador ${jogadores[index].nome} MORREU?`); if(sim) { jogadores[index].morto = true; atualizarTudo(); if(index === turnoAtualIndex) passarTurno(); } }
-function moverJogador(destino) { jogadores[turnoAtualIndex].local = destino; atualizarTudo(); focarNaCasa(destino); }
-function teleportarJogador(index) { const select = document.getElementById(`teleport-${index}`); if (select.value) { jogadores[index].local = select.value; atualizarTudo(); if(index === turnoAtualIndex) focarNaCasa(select.value); } }
-
-function atualizarTurnoUI() {
-    const jogadorDaVez = jogadores[turnoAtualIndex];
-    document.getElementById('info-turno-master').innerText = `Vez de: ${jogadorDaVez.nome} (${jogadorDaVez.local})`;
-    
-    const avisoLoja = document.getElementById('aviso-loja');
-    if (jogadorDaVez.local === 'Loja') {
-        let lojaHtml = `<div style="color: var(--success); font-weight: bold; font-size: 1.1em; margin-bottom: 5px;">🛒 Vitrine da Loja:</div>`;
-        if (itensCriados.length > 0) {
-            itensCriados.forEach((item, idx) => { lojaHtml += `<button class="btn-padrao" style="background-color: var(--success); color: #111; padding: 8px; margin: 2px 0;" onclick="comprarItemDaLoja(${idx})">Comprar ${item.nome} (💰${item.preco})</button>`; });
-        } else { lojaHtml += `<div style="font-size: 0.85em; color: #aaa;"><em>Sem estoque.</em></div>`; }
-        avisoLoja.innerHTML = lojaHtml; avisoLoja.style.display = 'block';
-    } else { avisoLoja.style.display = 'none'; }
-    
-    const divOpcoes = document.getElementById('opcoes-movimento');
-    const locaisConectados = dadosCasas[jogadorDaVez.local].conexoes;
-    divOpcoes.innerHTML = '<p style="font-size: 0.85em; margin: 0 0 5px 0; font-weight: bold; color: #ccc;">Andar para:</p>';
-    if (locaisConectados.length === 0) { divOpcoes.innerHTML += `<em>Nenhum caminho!</em>`; } 
-    else { 
-        locaisConectados.forEach(destino => { 
-            // VERIFICA SE O CAMINHO ESTÁ BLOQUEADO POR COOLDOWN
-            let bloqueado = false;
-            let msgBloqueio = "";
-            if (dadosCasas[destino] && dadosCasas[destino].cooldowns) {
-                for (let c of dadosCasas[destino].cooldowns) {
-                    if (c.alvo === "Todos" || c.alvo === jogadorDaVez.nome) {
-                        bloqueado = true; msgBloqueio = `Bloqueado (${c.turnos} rod)`; break;
-                    }
-                }
-            }
-
-            if (bloqueado) {
-                divOpcoes.innerHTML += `<button class="btn-padrao" style="background-color: #555; color: #888; cursor: not-allowed; padding: 6px; margin: 2px 0;" disabled>🔒 ${destino} [${msgBloqueio}]</button>`;
-            } else {
-                divOpcoes.innerHTML += `<button class="btn-padrao" style="background-color: #89b4fa; padding: 6px; margin: 2px 0;" onclick="moverJogador('${destino}')">Ir para: ${destino}</button>`; 
-            }
-        }); 
-    }
-}
-
-async function comprarItemDaLoja(itemIndex) {
-    const jogador = jogadores[turnoAtualIndex]; const item = itensCriados[itemIndex];
-    if (jogador.stats["Dinheiro"] !== undefined) {
-        if (jogador.stats["Dinheiro"] >= item.preco) { jogador.stats["Dinheiro"] -= item.preco; } else { await mostrarAlerta(`Dinheiro insuficiente! Custa 💰${item.preco}.`); return; }
-    }
-    jogador.inventario.push({...item}); itensCriados.splice(itemIndex, 1); atualizarTudo();
-}
-
-function usarItem(jogadorIndex, itemIndex) { jogadores[jogadorIndex].inventario.splice(itemIndex, 1); atualizarTudo(); }
-async function transferirItem(deJogadorIndex, itemIndex) {
-    const itemObj = jogadores[deJogadorIndex].inventario[itemIndex];
-    const resposta = await mostrarPrompt(`Transferir '${itemObj.nome}' para o jogador número (1 a ${jogadores.length}):`);
-    if (resposta) {
-        const numJogador = parseInt(resposta);
-        if (isNaN(numJogador) || numJogador < 1 || numJogador > jogadores.length) { await mostrarAlerta("Número de jogador inválido."); return; }
-        const paraJogadorIndex = numJogador - 1;
-        if (paraJogadorIndex === deJogadorIndex) { await mostrarAlerta("Não pode transferir para si mesmo."); return; }
-        if (jogadores[paraJogadorIndex].morto) { await mostrarAlerta("Este jogador está morto."); return; }
-        jogadores[deJogadorIndex].inventario.splice(itemIndex, 1); jogadores[paraJogadorIndex].inventario.push(itemObj);
-        atualizarTudo(); await mostrarAlerta(`Item transferido para ${jogadores[paraJogadorIndex].nome}!`);
-    }
-}
-function darItem(jogadorIndex) {
-    const select = document.getElementById(`select-item-${jogadorIndex}`); const itemNome = select.value;
-    if (itemNome) { 
-        const itemIdxNaLoja = itensCriados.findIndex(i => i.nome === itemNome);
-        let itemParaDar = { nome: itemNome, preco: 0, efeito: "Sem efeito" };
-        if(itemIdxNaLoja > -1) { itemParaDar = {...itensCriados[itemIdxNaLoja]}; itensCriados.splice(itemIdxNaLoja, 1); }
-        jogadores[jogadorIndex].inventario.push(itemParaDar); atualizarTudo(); 
-    }
-}
-
-// MACROS ETERNOS
+// ==========================================
+// SORTEADOR
+// ==========================================
 function salvarSorteioAtual() {
-    const input = document.getElementById('input-sorteio-custom').value.trim();
-    if(!input) { mostrarAlerta("Digite algo na caixa de texto para salvar!"); return; }
-    if(!sorteiosSalvos.includes(input)) {
-        sorteiosSalvos.push(input); localStorage.setItem('rpgTwitchMacros', JSON.stringify(sorteiosSalvos)); renderizarSorteiosSalvos();
-    } else { mostrarAlerta("Este sorteio já está salvo na lista."); }
+    const input = $('input-sorteio-custom').value.trim();
+    if (!input) { mostrarAlerta("Digite algo na caixa de texto para salvar!"); return; }
+    if (sorteiosSalvos.includes(input)) { mostrarAlerta("Este sorteio já está salvo na lista."); return; }
+    sorteiosSalvos.push(input); localStorage.setItem('rpgTwitchMacros', JSON.stringify(sorteiosSalvos)); renderizarSorteiosSalvos();
 }
 
 function renderizarSorteiosSalvos() {
-    const container = document.getElementById('lista-sorteios-salvos'); if(!container) return; container.innerHTML = '';
-    if(sorteiosSalvos.length === 0) { container.innerHTML = '<em style="color: #666; font-size: 0.85em;">Nenhum sorteio salvo.</em>'; return; }
-    sorteiosSalvos.forEach((s, i) => {
-        container.innerHTML += `<div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); padding: 5px 10px; border-radius: 6px; border: 1px solid #444; gap: 10px;"><button class="btn-padrao" style="flex: 1; margin: 0; padding: 5px; font-size: 0.9em; text-align: left; background: transparent; color: var(--text); border: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" onclick="rodarSorteioSalvo(${i})">▶️ ${s}</button><button class="btn-padrao" style="background-color: var(--accent); color: #111; margin: 0; padding: 5px 10px; width: auto;" onclick="excluirSorteioSalvo(${i})">🗑️</button></div>`;
-    });
+    const container = $('lista-sorteios-salvos');
+    if (sorteiosSalvos.length === 0) { container.innerHTML = '<em style="color: #666; font-size: 0.85em;">Nenhum sorteio salvo.</em>'; return; }
+    container.innerHTML = sorteiosSalvos.map((s, i) => `<div class="sorteio-salvo"><button class="btn-sorteio-salvo" onclick="rodarSorteioSalvo(${i})">▶️ ${esc(s)}</button><button class="btn-padrao" style="background-color: var(--accent); color: #111; margin: 0; padding: 5px 10px; width: auto;" onclick="excluirSorteioSalvo(${i})">🗑️</button></div>`).join('');
 }
-function rodarSorteioSalvo(index) { document.getElementById('input-sorteio-custom').value = sorteiosSalvos[index]; sortear('custom'); }
-function excluirSorteioSalvo(index) { sorteiosSalvos.splice(index, 1); localStorage.setItem('rpgTwitchMacros', JSON.stringify(sorteiosSalvos)); renderizarSorteiosSalvos(); }
+function rodarSorteioSalvo(i) { $('input-sorteio-custom').value = sorteiosSalvos[i]; sortear('custom'); }
+function excluirSorteioSalvo(i) { sorteiosSalvos.splice(i, 1); localStorage.setItem('rpgTwitchMacros', JSON.stringify(sorteiosSalvos)); renderizarSorteiosSalvos(); }
 
-function animarRoleta(opcoesArray, emojiBase) {
-    if(!opcoesArray || opcoesArray.length === 0) return;
-    const divRes = document.getElementById('resultado-sorteio'); let tempo = 0; divRes.innerHTML = `<em>Girando...</em>`; divRes.style.color = "var(--text)";
-    document.getElementById('input-sorteio-custom').disabled = true;
+let roletaGirando = false;
+function animarRoleta(opcoes, emoji) {
+    if (!opcoes || opcoes.length === 0 || roletaGirando) return;
+    roletaGirando = true;
+    const divRes = $('resultado-sorteio'); let tempo = 0;
+    divRes.innerHTML = `<em>Girando...</em>`;
+    $('input-sorteio-custom').disabled = true;
     const intervalo = setInterval(() => {
-        divRes.innerHTML = `${emojiBase} <strong>${opcoesArray[Math.floor(Math.random() * opcoesArray.length)]}</strong>`; tempo += 100;
-        if (tempo >= 2000) { 
-            clearInterval(intervalo); divRes.innerHTML = `${emojiBase} <strong style="color: var(--success); font-size: 1.1em;">${opcoesArray[Math.floor(Math.random() * opcoesArray.length)]}</strong>`;
-            document.getElementById('input-sorteio-custom').disabled = false;
+        const escolha = opcoes[Math.floor(Math.random() * opcoes.length)];
+        divRes.innerHTML = `${emoji} <strong>${esc(escolha)}</strong>`; tempo += 100;
+        if (tempo >= 2000) {
+            clearInterval(intervalo); roletaGirando = false;
+            divRes.innerHTML = `${emoji} <strong style="color: var(--success); font-size: 1.1em;">${esc(escolha)}</strong>`;
+            $('input-sorteio-custom').disabled = false; bip(780, 0.2);
         }
     }, 100);
 }
 
 function sortear(tipo) {
-    if (tipo === 'casa') { const casas = Object.keys(dadosCasas); if(casas.length>0) animarRoleta(casas, '🏠'); } 
-    else if (tipo === 'item') { if(itensCriados.length>0) animarRoleta(itensCriados.map(i => i.nome), '📦'); } 
-    else if (tipo === 'custom') { 
-        const inputTexto = document.getElementById('input-sorteio-custom').value; if(inputTexto.trim() === '') return;
-        const opcoesStr = inputTexto.split(','); let arrayFinal = [];
-        if (inputTexto.includes('%')) {
-            opcoesStr.forEach(op => { let match = op.trim().match(/(.*?)\s+(\d+(?:\.\d+)?)%$/);
-                if (match) { let nome = match[1].trim(); let peso = Math.round(parseFloat(match[2])); for(let i=0; i<peso; i++) arrayFinal.push(nome);
-                } else { arrayFinal.push(op.trim()); }
-            });
-        } else { arrayFinal = opcoesStr.map(op => op.trim()).filter(op => op !== ''); }
-        if(arrayFinal.length === 0) return; animarRoleta(arrayFinal, '🎯');
+    if (tipo === 'casa') animarRoleta(Object.keys(dadosCasas), '🏠');
+    else if (tipo === 'item') { if (itensCriados.length === 0) { mostrarAlerta("A loja está vazia."); return; } animarRoleta(itensCriados.map(i => i.nome), '📦'); }
+    else if (tipo === 'jogador') animarRoleta(vivos().map(j => j.nome), '🎮');
+    else if (tipo === 'custom') {
+        const texto = $('input-sorteio-custom').value; if (texto.trim() === '') return;
+        let final = [];
+        texto.split(',').forEach(op => {
+            const m = op.trim().match(/(.*?)\s+(\d+(?:\.\d+)?)%$/);
+            if (m) { const peso = Math.round(parseFloat(m[2])); for (let i = 0; i < peso; i++) final.push(m[1].trim()); }
+            else if (op.trim() !== '') final.push(op.trim());
+        });
+        animarRoleta(final, '🎯');
     }
 }
 
-// FUNÇÕES DE CRIAÇÃO QUE AGORA LIMPAM OS INPUTS APÓS O SUCESSO!
-function criarNovoStatus() { 
-    const nome = document.getElementById('novo-status-nome').value.trim(); const valorInicial = parseInt(document.getElementById('novo-status-valor').value) || 0; 
-    if (!nome || statusGlobais.includes(nome)) { mostrarAlerta("Preencha o nome do status."); return; }
-    statusGlobais.push(nome); jogadores.forEach(j => { j.stats[nome] = valorInicial; }); 
-    
-    document.getElementById('novo-status-nome').value = ''; document.getElementById('novo-status-valor').value = ''; // LIMPA
-    fecharModal('modal-criar'); atualizarTudo(); 
+// ==========================================
+// CRIAÇÃO (a ação obrigatória do turno)
+// ==========================================
+function renderizarAvisoCriacao() {
+    const j = jogadorDaVez(); const div = $('aviso-criacao'); if (!j) return;
+    div.innerHTML = estadoTurno.criou
+        ? `⚠️ <strong>${esc(j.nome)}</strong> já criou algo neste turno.`
+        : `Criando para <strong>${esc(j.nome)}</strong> — conta como a ação obrigatória do turno.`;
+    div.className = 'aviso-criacao' + (estadoTurno.criou ? ' ja-criou' : '');
 }
 
-function criarRegra() { 
-    const i = document.getElementById('regra-texto'); if(i.value.trim() === '') { mostrarAlerta("A regra não pode ser vazia."); return; }
-    regrasAtivas.push(i.value.trim()); 
-    
-    i.value = ''; // LIMPA
-    fecharModal('modal-criar'); atualizarTudo(); 
-}
-
-function renderizarRegrasLive() { const lista = document.getElementById('regras-lista'); lista.innerHTML = ''; regrasAtivas.forEach((r, index) => { lista.innerHTML += `<div class="regra-card"><strong>Regra ${index + 1}:</strong>${r}</div>`; }); }
-
-function criarItem() { 
-    const n = document.getElementById('item-nome').value.trim(); const e = document.getElementById('item-efeito').value.trim(); 
-    let pStr = document.getElementById('item-preco').value.trim();
-    if(!n) { mostrarAlerta("Dê um nome para o item!"); return; }
-    let precoF = pStr === '' ? 0 : parseInt(pStr);
-    itensCriados.push({ nome: n, efeito: e || "Nenhum", preco: precoF }); 
-    
-    document.getElementById('item-nome').value = ''; document.getElementById('item-efeito').value = ''; document.getElementById('item-preco').value = ''; // LIMPA
-    fecharModal('modal-criar'); atualizarTudo(); 
-}
-
-function criarCasa() {
-    const nome = document.getElementById('casa-nome').value.trim(); const descricao = document.getElementById('casa-efeito-master').value.trim();
-    if(!nome) { mostrarAlerta("Dê um nome para a casa!"); return; } if(dadosCasas[nome]) { mostrarAlerta("Esta casa já existe!"); return; }
-    const con1 = document.getElementById('casa-conexao1').value; const con2 = document.getElementById('casa-conexao2').value;
-
-    dadosCasas[nome] = { id: nome, conexoes: [], descricao: descricao || "Sem descrição", cooldowns: [] };
-    nodesMap.add({ id: nome, label: `${nome}\n(${dadosCasas[nome].descricao})\n\n[ Vazia ]`, shape: 'box', color: '#cba6f7', font: { color: "#111", size: 14 }, margin: 10 });
-    if(con1) { edgesMap.add({ from: con1, to: nome }); dadosCasas[nome].conexoes.push(con1); dadosCasas[con1].conexoes.push(nome); }
-    if(con2 && con2 !== con1) { edgesMap.add({ from: con2, to: nome }); dadosCasas[nome].conexoes.push(con2); dadosCasas[con2].conexoes.push(nome); }
-
-    atualizarSelectsDeCasas(); 
-    
-    document.getElementById('casa-nome').value = ''; document.getElementById('casa-efeito-master').value = ''; document.getElementById('casa-conexao2').value = ''; // LIMPA
+async function criarNovoStatus() {
+    const nome = $('novo-status-nome').value.trim(), valorInicial = parseInt($('novo-status-valor').value) || 0;
+    if (!nome) { mostrarAlerta("Preencha o nome do status."); return; }
+    if (statusGlobais.includes(nome)) { mostrarAlerta("Esse status já existe."); return; }
+    if (!(await podeCriar())) return;
+    statusGlobais.push(nome); jogadores.forEach(j => j.stats[nome] = valorInicial);
+    registrarCriacao(`o status "${nome}"`);
+    $('novo-status-nome').value = ''; $('novo-status-valor').value = '';
     fecharModal('modal-criar'); atualizarTudo();
 }
 
-function criarEvento() {
-    const msg = document.getElementById('evento-msg').value.trim(); const turnos = parseInt(document.getElementById('evento-turnos').value);
-    if(!msg || !turnos) { mostrarAlerta("Preencha a mensagem e de quantas em quantas rodadas deve avisar."); return; }
+async function criarRegra() {
+    const i = $('regra-texto'); if (i.value.trim() === '') { mostrarAlerta("A regra não pode ser vazia."); return; }
+    if (!(await podeCriar())) return;
+    regrasAtivas.push(i.value.trim());
+    registrarCriacao(`a regra ${regrasAtivas.length}`);
+    i.value = ''; fecharModal('modal-criar'); atualizarTudo();
+}
+
+async function criarItem() {
+    const n = $('item-nome').value.trim(), e = $('item-efeito').value.trim(), pStr = $('item-preco').value.trim();
+    if (!n) { mostrarAlerta("Dê um nome para o item!"); return; }
+    if (!(await podeCriar())) return;
+    itensCriados.push({ nome: n, efeito: e || "Nenhum", preco: Math.max(0, parseInt(pStr) || 0) });
+    registrarCriacao(`o item "${n}"`);
+    $('item-nome').value = ''; $('item-efeito').value = ''; $('item-preco').value = '';
+    fecharModal('modal-criar'); atualizarTudo();
+}
+
+async function criarCasa() {
+    const nome = $('casa-nome').value.trim(), descricao = $('casa-efeito-master').value.trim();
+    if (!nome) { mostrarAlerta("Dê um nome para a casa!"); return; }
+    if (dadosCasas[nome]) { mostrarAlerta("Esta casa já existe!"); return; }
+    const con1 = $('casa-conexao1').value, con2 = $('casa-conexao2').value;
+    if (!(await podeCriar())) return;
+
+    dadosCasas[nome] = { id: nome, conexoes: [], descricao: descricao || "Sem descrição", cooldowns: [] };
+    nodesMap.add({ id: nome, label: nome, shape: 'box', color: '#cba6f7', font: { color: "#111", size: 14 }, margin: 10 });
+    [con1, con2].filter((c, i, arr) => c && dadosCasas[c] && arr.indexOf(c) === i).forEach(c => {
+        edgesMap.add({ from: c, to: nome }); dadosCasas[nome].conexoes.push(c); dadosCasas[c].conexoes.push(nome);
+    });
+    registrarCriacao(`a casa "${nome}"`);
+    $('casa-nome').value = ''; $('casa-efeito-master').value = ''; $('casa-conexao2').value = '';
+    fecharModal('modal-criar'); atualizarTudo();
+}
+
+async function criarEvento() {
+    const msg = $('evento-msg').value.trim(), turnos = parseInt($('evento-turnos').value);
+    if (!msg || !turnos || turnos < 1) { mostrarAlerta("Preencha a mensagem e de quantas em quantas rodadas deve avisar."); return; }
+    if (!(await podeCriar())) return;
     eventos.push({ mensagem: msg, frequencia: turnos });
-    
-    document.getElementById('evento-msg').value = ''; document.getElementById('evento-turnos').value = ''; // LIMPA
+    registrarCriacao(`um lembrete (a cada ${turnos} rodadas)`);
+    $('evento-msg').value = ''; $('evento-turnos').value = '';
     fecharModal('modal-criar'); atualizarTudo();
 }
 
 function atualizarSelectsDeCasas() {
-    const sel1 = document.getElementById('casa-conexao1'); const sel2 = document.getElementById('casa-conexao2');
-    sel1.innerHTML = ''; sel2.innerHTML = '<option value="">Conexão 2 (Opcional)</option>';
-    Object.keys(dadosCasas).forEach(nomeCasa => { sel1.innerHTML += `<option value="${nomeCasa}">Ligar à: ${nomeCasa}</option>`; sel2.innerHTML += `<option value="${nomeCasa}">Ligar à: ${nomeCasa}</option>`; });
+    const opts = Object.keys(dadosCasas).map(c => `<option value="${esc(c)}">Ligar à: ${esc(c)}</option>`).join('');
+    const local = jogadorDaVez() ? jogadorDaVez().local : 'Loja';
+    $('casa-conexao1').innerHTML = opts; $('casa-conexao1').value = dadosCasas[local] ? local : 'Loja';
+    $('casa-conexao2').innerHTML = '<option value="">Conexão 2 (Opcional)</option>' + opts;
 }
 
-function atualizarMarcadoresNoMapa() {
-    const atualizacoes = [];
-    for (let nomeCasa in dadosCasas) {
-        let labelLive = `${nomeCasa}`;
-        if (dadosCasas[nomeCasa].descricao) { labelLive += `\n(${dadosCasas[nomeCasa].descricao})`; }
-        
-        // ADICIONA CADEADO NO MAPA SE TIVER COOLDOWN
-        if(dadosCasas[nomeCasa].cooldowns && dadosCasas[nomeCasa].cooldowns.length > 0) {
-            let locks = dadosCasas[nomeCasa].cooldowns.map(c => `${c.alvo}: ${c.turnos}R`);
-            labelLive += `\n🔒 Bloqueio (${locks.join(', ')})`;
-        }
+// ==========================================
+// RENDERIZAÇÃO / HUD
+// ==========================================
+function atualizarTudo() {
+    if (jogadores.length === 0) return;
+    atualizarBanner(); atualizarHUD(); atualizarTurnoUI(); atualizarMarcadoresNoMapa(); renderizarRegrasLive(); renderizarHistorico(); renderizarTimer();
+    salvarJogo();
 
-        let jogadoresAqui = jogadores.filter(j => j.local === nomeCasa && !j.morto).map(j => j.nome);
-        if (jogadoresAqui.length > 0) { labelLive += `\n\n[ ${jogadoresAqui.join(' | ')} ]`; } else if (nomeCasa !== 'Loja') { labelLive += `\n\n[ Vazia ]`; }
-        atualizacoes.push({ id: nomeCasa, label: labelLive });
-    }
-    nodesMap.update(atualizacoes);
+    if (jogoAcabou) return;
+    const v = vivos();
+    if (jogadores.length > 1 && v.length === 1) mostrarVitoria("👑 VITÓRIA! 👑", "O único sobrevivente do tabuleiro é...", v[0].nome, "O jogo acabou. Todos os outros pereceram.");
 }
 
-function alterarStatus(index, atr, val) { if(jogadores[index].morto) return; jogadores[index].stats[atr] += val; atualizarHUD(); }
+function atualizarBanner() {
+    const j = jogadorDaVez();
+    const lim = configPartida.limiteRodadas > 0 ? `/${configPartida.limiteRodadas}` : '';
+    $('banner-rodada').textContent = `RODADA ${rodadaGlobal}${lim}`;
+    $('banner-vez').innerHTML = `VEZ DE: <strong>${esc(j.nome)}</strong>
+        <span class="chip ${estadoTurno.criou ? 'ok' : ''}">${estadoTurno.criou ? '✅' : '⬜'} Criar</span>
+        <span class="chip opcional ${estadoTurno.moveu ? 'ok' : ''}">${estadoTurno.moveu ? '✅' : '⬜'} Andar</span>`;
+
+    const t = $('banner-tempestade');
+    if (!configPartida.tempestade) { t.style.display = 'none'; return; }
+    t.style.display = '';
+    const danoAgora = danoTempestade(rodadaGlobal), danoProx = danoTempestade(rodadaGlobal + 1);
+    if (danoAgora > 0) { t.textContent = `🌪️ -${danoAgora} Vida/rodada` + (danoProx > danoAgora ? ` (próx: -${danoProx})` : ''); t.className = 'tempestade ativa'; }
+    else { const faltam = configPartida.tempestadeInicio - rodadaGlobal; t.textContent = `🌪️ Tempestade em ${faltam} rodada${faltam > 1 ? 's' : ''}`; t.className = 'tempestade'; }
+}
+
+function atualizarTurnoUI() {
+    const j = jogadorDaVez();
+    $('info-turno-master').textContent = `Vez de: ${j.nome} (${j.local})`;
+    $('checklist-turno').innerHTML = `
+        <div class="check ${estadoTurno.criou ? 'ok' : ''}">${estadoTurno.criou ? '✅' : '⬜'} Criar algo <small>(obrigatório)</small></div>
+        <div class="check ${estadoTurno.moveu ? 'ok' : ''}">${estadoTurno.moveu ? '✅' : '⬜'} Andar 1 casa <small>(opcional)</small></div>`;
+
+    const avisoLoja = $('aviso-loja');
+    if (j.local === 'Loja') {
+        let html = `<div style="color: var(--success); font-weight: bold; margin-bottom: 5px;">🛒 Vitrine da Loja:</div>`;
+        html += itensCriados.length
+            ? itensCriados.map((item, idx) => `<button class="btn-padrao btn-compra" onclick="comprarItemDaLoja(${idx})">Comprar ${esc(item.nome)} (💰${item.preco})</button>`).join('')
+            : `<div style="font-size: 0.85em; color: #aaa;"><em>Sem estoque.</em></div>`;
+        avisoLoja.innerHTML = html; avisoLoja.style.display = 'block';
+    } else avisoLoja.style.display = 'none';
+
+    const div = $('opcoes-movimento');
+    const conectados = (dadosCasas[j.local] || { conexoes: [] }).conexoes;
+    let html = `<p class="rotulo-mov">Andar para:${estadoTurno.moveu ? ' <span style="color: var(--success);">(já andou)</span>' : ''}</p>`;
+    if (conectados.length === 0) html += `<em style="color:#aaa;">Nenhum caminho!</em>`;
+    conectados.forEach(destino => {
+        const bloqueio = (dadosCasas[destino]?.cooldowns || []).find(c => c.alvo === "Todos" || c.alvo === j.nome);
+        if (bloqueio) html += `<button class="btn-padrao btn-mov" disabled>🔒 ${esc(destino)} [Bloqueado ${bloqueio.turnos} rod]</button>`;
+        else html += `<button class="btn-padrao btn-mov" ${estadoTurno.moveu ? 'disabled' : ''} onclick="moverJogador(${jsArg(destino)})">Ir para: ${esc(destino)}</button>`;
+    });
+    div.innerHTML = html;
+}
+
+function barraVida(jog) {
+    const vida = jog.stats['Vida']; if (vida === undefined) return '';
+    const max = Math.max(configPartida.vidaInicial, vida, 1);
+    const pct = Math.max(0, Math.min(100, vida / max * 100));
+    const cor = pct > 60 ? 'var(--success)' : pct > 30 ? 'var(--turn-color)' : 'var(--accent)';
+    return `<div class="barra-vida"><div class="barra-vida-fill" style="width:${pct}%; background:${cor};"></div><span>❤️ ${vida}</span></div>`;
+}
 
 function atualizarHUD() {
-    const listaLive = document.getElementById('jogadores-lista-live'); const listaMaster = document.getElementById('controles-master-jogadores');
-    if(!listaLive || !listaMaster) return; listaLive.innerHTML = ''; listaMaster.innerHTML = '';
-    const lojaLive = document.getElementById('itens-lista'); lojaLive.innerHTML = '';
-    if (itensCriados.length === 0) { lojaLive.innerHTML = `<div style="color:#aaa; font-style:italic; padding-left: 10px;">Vazia</div>`; } 
-    else { itensCriados.forEach(item => { lojaLive.innerHTML += `<div class="item-loja-card"><strong style="font-size: 1.1em; color: var(--success);">${item.nome}</strong> (💰${item.preco})<br><small style="color: #ccc;">Efeito: ${item.efeito || "Nenhum"}</small></div>`; }); }
+    const listaLive = $('jogadores-lista-live'), listaMaster = $('controles-master-jogadores');
 
-    let optionsCasas = `<option value="">Teleportar p/...</option>`; Object.keys(dadosCasas).forEach(casa => { optionsCasas += `<option value="${casa}">${casa}</option>`; });
-    let optionsItens = `<option value="">Dar item...</option>`; itensCriados.forEach(item => { optionsItens += `<option value="${item.nome}">${item.nome}</option>`; });
+    $('itens-lista').innerHTML = itensCriados.length === 0
+        ? `<div style="color:#aaa; font-style:italic; padding-left: 10px;">Vazia</div>`
+        : itensCriados.map(item => `<div class="item-loja-card"><strong style="font-size: 1.1em; color: var(--success);">${esc(item.nome)}</strong> (💰${item.preco})<br><small style="color: #ccc;">Efeito: ${esc(item.efeito || "Nenhum")}</small></div>`).join('');
 
+    const optionsCasas = `<option value="">Teleportar p/...</option>` + Object.keys(dadosCasas).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    const optionsItens = `<option value="">Dar item da loja...</option>` + itensCriados.map((it, i) => `<option value="${i}">${esc(it.nome)}</option>`).join('');
+
+    let htmlLive = '', htmlMaster = '';
     jogadores.forEach((jog, index) => {
-        const classeAtiva = (index === turnoAtualIndex && !jog.morto) ? 'jogador-ativo' : ''; const classeMorto = jog.morto ? 'jogador-morto' : ''; const classeMortoMaster = jog.morto ? 'morto-master' : '';
-        
-        let htmlStatusLive = ''; for (let stat in jog.stats) { htmlStatusLive += `<span class="status-item">${stat}: ${jog.stats[stat]}</span>`; }
-        let htmlInventario = '🎒 Itens: ';
-        if (jog.inventario.length > 0) { htmlInventario += jog.inventario.map(it => { let nomeIt = it.nome || it; let efIt = it.efeito || 'Sem efeito.'; return `<span class="tooltip-item" data-efeito="${efIt}">${nomeIt}</span>`; }).join(', '); } else { htmlInventario += 'Nenhum'; }
-        listaLive.innerHTML += `<div class="jogador-card ${classeAtiva} ${classeMorto}"><strong>${index + 1}. ${jog.nome}</strong> (Em: ${jog.local})<div class="status-bar">${htmlStatusLive}</div><div class="inventario-box">${htmlInventario}</div></div>`;
+        const ativo = index === turnoAtualIndex && !jog.morto;
+        const outrosStats = Object.keys(jog.stats).filter(s => s !== 'Vida').map(s => `<span class="status-item">${esc(s)}: ${jog.stats[s]}</span>`).join('');
+        const inv = jog.inventario.length
+            ? jog.inventario.map(it => `<span class="tooltip-item" data-efeito="${esc(it.efeito || 'Sem efeito.')}">${esc(it.nome || it)}</span>`).join(', ')
+            : 'Nenhum';
+        htmlLive += `<div class="jogador-card ${ativo ? 'jogador-ativo' : ''} ${jog.morto ? 'jogador-morto' : ''}">
+            <div class="jogador-topo"><strong>${index + 1}. ${esc(jog.nome)}</strong><small>📍 ${esc(jog.local)}</small></div>
+            ${barraVida(jog)}
+            <div class="status-bar">${outrosStats}</div>
+            <div class="inventario-box">🎒 ${inv}</div></div>`;
 
-        let htmlStatusMaster = ''; for (let stat in jog.stats) { htmlStatusMaster += `<div class="status-control-box"><button class="btn-pequeno" onclick="alterarStatus(${index}, '${stat}', -1)">-</button><span>${stat}: ${jog.stats[stat]}</span><button class="btn-pequeno" onclick="alterarStatus(${index}, '${stat}', 1)">+</button></div>`; }
-        let htmlMochilaMaster = '';
+        const statsMaster = Object.keys(jog.stats).map(s => `<div class="status-control-box ${s === 'Vida' && jog.stats[s] <= 0 ? 'zerado' : ''}"><button class="btn-pequeno" onclick="alterarStatus(${index}, ${jsArg(s)}, -1)">-</button><span>${esc(s)}: ${jog.stats[s]}</span><button class="btn-pequeno" onclick="alterarStatus(${index}, ${jsArg(s)}, 1)">+</button></div>`).join('');
+        let mochila = '';
         if (jog.inventario.length > 0 && !jog.morto) {
-            htmlMochilaMaster += `<div style="margin-top: 8px; border-top: 1px solid #555; padding-top: 8px; font-size: 0.85em; color: #ccc;"><strong>Mochila:</strong>`;
-            jog.inventario.forEach((itemObj, itemIdx) => { let nomeIt = itemObj.nome || itemObj; htmlMochilaMaster += `<div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); padding: 4px 8px; margin-top: 4px; border-radius: 4px;"><span style="color: white; font-weight: bold; flex: 1;">${nomeIt}</span><button class="btn-padrao" style="background-color: var(--primary); color: #111; padding: 2px 8px; width: auto; font-size: 0.85em; margin: 0 4px;" onclick="transferirItem(${index}, ${itemIdx})">Passar</button><button class="btn-padrao" style="background-color: var(--accent); color: #111; padding: 2px 8px; width: auto; font-size: 0.85em; margin: 0;" onclick="usarItem(${index}, ${itemIdx})">Usar</button></div>`; }); htmlMochilaMaster += `</div>`;
+            mochila = `<div class="mochila-master"><strong>Mochila:</strong>` + jog.inventario.map((it, ii) => `<div class="mochila-item"><span title="${esc(it.efeito || '')}">${esc(it.nome || it)}</span><button class="btn-padrao btn-mini" style="background-color: var(--primary);" onclick="transferirItem(${index}, ${ii})">Passar</button><button class="btn-padrao btn-mini" style="background-color: var(--accent);" onclick="usarItem(${index}, ${ii})">Usar</button></div>`).join('') + `</div>`;
         }
-        let botaoMorte = ''; if(jog.stats['Vida'] !== undefined && jog.stats['Vida'] <= 0 && !jog.morto) { botaoMorte = `<button class="btn-padrao" style="background-color: var(--accent); margin-top: 10px;" onclick="matarJogador(${index})">☠️ Declarar Morto!</button>`; }
+        let botaoMorte = '';
+        if (jog.morto) botaoMorte = `<button class="btn-padrao" style="background-color: #555; margin-top: 4px;" onclick="reviverJogador(${index})">✨ Reviver</button>`;
+        else if (jog.stats['Vida'] !== undefined && jog.stats['Vida'] <= 0) botaoMorte = `<button class="btn-padrao pulsando" style="background-color: var(--accent); margin-top: 4px;" onclick="matarJogador(${index})">☠️ Declarar Morto!</button>`;
 
-        listaMaster.innerHTML += `<div class="controles-jogador-master ${classeMortoMaster}"><div class="nome-master">${index + 1}. ${jog.nome}</div><div class="status-grid-master">${htmlStatusMaster}</div><div class="acoes-extras-master"><select id="select-item-${index}">${optionsItens}</select><button class="btn-padrao" style="background-color: var(--success); color: #111; width: auto; padding: 6px 10px; margin: 0;" onclick="darItem(${index})" ${jog.morto?'disabled':''}>Dar</button></div><div class="acoes-extras-master"><select id="teleport-${index}">${optionsCasas}</select><button class="btn-padrao" style="background-color: #89b4fa; color: #111; width: auto; padding: 6px 10px; margin: 0;" onclick="teleportarJogador(${index})" ${jog.morto?'disabled':''}>Mover</button></div>${htmlMochilaMaster}${botaoMorte}</div>`;
+        htmlMaster += `<div class="controles-jogador-master ${jog.morto ? 'morto-master' : ''} ${ativo ? 'ativo-master' : ''}">
+            <div class="nome-master">${index + 1}. ${esc(jog.nome)} ${ativo ? '<span class="tag-vez">VEZ</span>' : ''}${jog.morto ? ' ☠️' : ''}<small>📍 ${esc(jog.local)}</small></div>
+            <div class="status-grid-master">${statsMaster}</div>
+            ${jog.morto ? '' : `<div class="acoes-extras-master"><select id="select-item-${index}">${optionsItens}</select><button class="btn-padrao btn-acao" style="background-color: var(--success);" onclick="darItem(${index})">Dar</button></div>
+            <div class="acoes-extras-master"><select id="teleport-${index}">${optionsCasas}</select><button class="btn-padrao btn-acao" style="background-color: #89b4fa;" onclick="teleportarJogador(${index})">Mover</button></div>`}
+            ${mochila}${botaoMorte}</div>`;
     });
+    listaLive.innerHTML = htmlLive; listaMaster.innerHTML = htmlMaster;
 }
 
-async function renderizarEditor() {
-    const div = document.getElementById('listas-edicao'); div.innerHTML = '';
-    let htmlRegras = `<div class="caixa-interna"><h4>Regras</h4>`; regrasAtivas.forEach((r, i) => { htmlRegras += `<div class="item-edicao"><span>Regra ${i+1}</span> <div><button class="btn-padrao btn-edicao" onclick="editarTexto('regra', ${i})">✏️</button><button class="btn-padrao btn-edicao" style="background:var(--accent);" onclick="excluir('regra', ${i})">🗑️</button></div></div>`; }); htmlRegras += `</div>`;
-    let htmlItens = `<div class="caixa-interna"><h4>Itens</h4>`; itensCriados.forEach((it, i) => { htmlItens += `<div class="item-edicao"><span>${it.nome}</span> <div><button class="btn-padrao btn-edicao" onclick="editarTexto('item', ${i})">✏️</button><button class="btn-padrao btn-edicao" style="background:var(--accent);" onclick="excluir('item', ${i})">🗑️</button></div></div>`; }); htmlItens += `</div>`;
-    let htmlCasas = `<div class="caixa-interna"><h4>Casas (Descrições)</h4>`; Object.keys(dadosCasas).forEach((nomeCasa) => { htmlCasas += `<div class="item-edicao"><span>${nomeCasa}</span> <div><button class="btn-padrao btn-edicao" onclick="editarTexto('casa', '${nomeCasa}')">✏️</button></div></div>`; }); htmlCasas += `</div>`;
-    let htmlEventos = `<div class="caixa-interna"><h4>Lembretes (A cada X turnos)</h4>`; eventos.forEach((ev, i) => { htmlEventos += `<div class="item-edicao"><span>${ev.mensagem}</span> <div><button class="btn-padrao btn-edicao" style="background:var(--accent);" onclick="excluir('evento', ${i})">🗑️</button></div></div>`; }); htmlEventos += `</div>`;
-    div.innerHTML = htmlRegras + htmlItens + htmlCasas + htmlEventos;
+function renderizarRegrasLive() {
+    let html = regrasAtivas.map((r, i) => `<div class="regra-card"><strong>Regra ${i + 1}:</strong>${esc(r)}</div>`).join('');
+    const c = configPartida, ritmo = [];
+    if (c.tempestade) ritmo.push(`🌪️ Tempestade a partir da rodada ${c.tempestadeInicio}: todos perdem Vida, +1 de dano a cada ${c.tempestadeAumento} rodada(s).`);
+    if (c.limiteRodadas > 0) ritmo.push(`🏁 Fim na rodada ${c.limiteRodadas}: vence quem tiver mais Vida.`);
+    if (c.tempoTurno > 0) ritmo.push(`⏱️ ${c.tempoTurno}s por vez${c.autoPassar ? ' (acabou, perdeu a vez)' : ''}.`);
+    if (ritmo.length) html += `<div class="regra-card ritmo"><strong>⚡ Ritmo:</strong>${ritmo.map(esc).join('<br>')}</div>`;
+    $('regras-lista').innerHTML = html;
+}
+
+function renderizarHistorico() {
+    $('historico-lista').innerHTML = historico.length
+        ? historico.slice(0, 15).map(h => `<div class="historico-item"><span class="hist-rodada">R${h.rodada}</span>${esc(h.texto)}</div>`).join('')
+        : `<div style="color:#aaa; font-style:italic;">Nada ainda.</div>`;
+}
+
+// ==========================================
+// EDITOR EM TEMPO REAL
+// ==========================================
+function renderizarEditor() {
+    const linha = (rotulo, botoes) => `<div class="item-edicao"><span>${rotulo}</span><div>${botoes}</div></div>`;
+    const bEdit = (t, id) => `<button class="btn-padrao btn-edicao" onclick="editarTexto(${jsArg(t)}, ${jsArg(id)})">✏️</button>`;
+    const bDel = (t, id) => `<button class="btn-padrao btn-edicao" style="background:var(--accent);" onclick="excluir(${jsArg(t)}, ${jsArg(id)})">🗑️</button>`;
+
+    const regras = regrasAtivas.map((r, i) => linha(`Regra ${i + 1}: ${esc(r.length > 30 ? r.slice(0, 30) + '…' : r)}`, bEdit('regra', i) + bDel('regra', i))).join('');
+    const itens = itensCriados.map((it, i) => linha(esc(it.nome), bEdit('item', i) + bDel('item', i))).join('');
+    const casas = Object.keys(dadosCasas).map(c => linha(esc(c), bEdit('casa', c) + (c === 'Loja' ? '' : bDel('casa', c)))).join('');
+    const evs = eventos.map((ev, i) => linha(`${esc(ev.mensagem)} <small>(a cada ${ev.frequencia})</small>`, bDel('evento', i))).join('');
+    const stats = statusGlobais.map(s => linha(esc(s), (s === 'Vida' ? '' : bDel('status', s)))).join('');
+    const vazio = '<em style="color:#666; font-size:0.85em;">Nada aqui.</em>';
+
+    $('listas-edicao').innerHTML =
+        `<div class="caixa-interna"><h4>Regras</h4>${regras || vazio}</div>` +
+        `<div class="caixa-interna"><h4>Itens da Loja</h4>${itens || vazio}</div>` +
+        `<div class="caixa-interna"><h4>Casas</h4>${casas}</div>` +
+        `<div class="caixa-interna"><h4>Lembretes</h4>${evs || vazio}</div>` +
+        `<div class="caixa-interna"><h4>Status</h4>${stats}</div>`;
 }
 
 async function editarTexto(tipo, id) {
-    if(tipo === 'regra') { let novo = await mostrarPrompt("Editar Regra:", regrasAtivas[id]); if(novo) { regrasAtivas[id] = novo; atualizarTudo(); renderizarEditor(); } } 
-    else if (tipo === 'item') { let novoNome = await mostrarPrompt("Editar Nome do Item:", itensCriados[id].nome); if(novoNome) { itensCriados[id].nome = novoNome; atualizarTudo(); renderizarEditor(); } } 
-    else if (tipo === 'casa') { let novaDesc = await mostrarPrompt(`Editar descrição da casa [${id}]:`, dadosCasas[id].descricao); if(novaDesc !== null) { dadosCasas[id].descricao = novaDesc; atualizarMarcadoresNoMapa(); renderizarEditor(); } }
+    if (tipo === 'regra') {
+        const novo = await mostrarPrompt("Editar Regra:", regrasAtivas[id]); if (novo) regrasAtivas[id] = novo;
+    } else if (tipo === 'item') {
+        const novoNome = await mostrarPrompt("Nome do Item:", itensCriados[id].nome); if (novoNome) itensCriados[id].nome = novoNome;
+        const novoEf = await mostrarPrompt("Efeito do Item:", itensCriados[id].efeito); if (novoEf !== null) itensCriados[id].efeito = novoEf || "Nenhum";
+        const novoPreco = await mostrarPrompt("Preço do Item:", itensCriados[id].preco); if (novoPreco !== null && !isNaN(parseInt(novoPreco))) itensCriados[id].preco = Math.max(0, parseInt(novoPreco));
+    } else if (tipo === 'casa') {
+        const novaDesc = await mostrarPrompt(`Descrição da casa [${id}]:`, dadosCasas[id].descricao); if (novaDesc !== null) dadosCasas[id].descricao = novaDesc;
+    }
+    atualizarTudo(); renderizarEditor();
 }
 
 async function excluir(tipo, id) {
-    const sim = await mostrarConfirmacao("Tem certeza que quer excluir?");
-    if(sim) { if(tipo === 'regra') { regrasAtivas.splice(id, 1); } else if (tipo === 'item') { itensCriados.splice(id, 1); } else if (tipo === 'evento') { eventos.splice(id, 1); } atualizarTudo(); renderizarEditor(); }
+    const sim = await mostrarConfirmacao("Tem certeza que quer excluir?"); if (!sim) return;
+    if (tipo === 'regra') regrasAtivas.splice(id, 1);
+    else if (tipo === 'item') itensCriados.splice(id, 1);
+    else if (tipo === 'evento') eventos.splice(id, 1);
+    else if (tipo === 'status') { statusGlobais = statusGlobais.filter(s => s !== id); jogadores.forEach(j => delete j.stats[id]); }
+    else if (tipo === 'casa' && id !== 'Loja' && dadosCasas[id]) {
+        dadosCasas[id].conexoes.forEach(c => { if (dadosCasas[c]) dadosCasas[c].conexoes = dadosCasas[c].conexoes.filter(x => x !== id); });
+        delete dadosCasas[id];
+        edgesMap.remove(edgesMap.get({ filter: e => e.from === id || e.to === id }).map(e => e.id));
+        nodesMap.remove(id);
+        jogadores.forEach(j => { if (j.local === id) j.local = 'Loja'; });
+        addHistorico(`💥 A casa ${id} foi destruída! Quem estava lá voltou para a Loja.`);
+    }
+    atualizarTudo(); renderizarEditor();
 }

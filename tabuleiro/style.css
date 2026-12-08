@@ -125,3 +125,103 @@ input, select { width: 100%; padding: 10px; margin: 4px 0; border: 1px solid #55
     pointer-events: none;
     text-shadow: none;
 }
+/* ==========================================
+   v2 — RITMO DA PARTIDA E HUD
+   ========================================== */
+input[type="checkbox"] { width: auto; margin: 0 8px 0 0; accent-color: var(--primary); transform: scale(1.2); }
+small { font-weight: normal; opacity: 0.75; }
+code { background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 4px; color: var(--turn-color); }
+
+/* Tela de configuração */
+.caixa-config { width: 640px; padding: 30px; text-align: left; max-height: 85vh; overflow-y: auto; }
+.rotulo { display: block; font-weight: bold; margin: 8px 0 2px; font-size: 0.9em; }
+.grade-config { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 15px; align-items: end; }
+.linha-check { grid-column: 1 / -1; display: flex; align-items: center; margin-top: 10px; cursor: pointer; font-size: 0.95em; }
+.cfg-tempestade { transition: opacity 0.2s; }
+.titulo-secao { color: var(--turn-color); margin: 22px 0 10px; border-bottom: 1px solid #555; padding-bottom: 5px; }
+.presets { display: flex; gap: 8px; margin-bottom: 5px; }
+.btn-preset { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px; border-radius: 8px; border: 2px solid #555; background: #181825; color: var(--text); font-weight: bold; font-size: 1em; cursor: pointer; transition: 0.2s; }
+.btn-preset:hover { border-color: var(--primary); }
+.btn-preset.selecionado { border-color: var(--primary); background: rgba(203,166,247,0.15); }
+.estimativa { margin-top: 15px; padding: 10px 12px; border-radius: 8px; font-size: 0.95em; border-left: 4px solid; }
+.estimativa.boa { background: rgba(166,227,161,0.12); border-color: var(--success); }
+.estimativa.media { background: rgba(249,226,175,0.12); border-color: var(--turn-color); }
+.estimativa.ruim { background: rgba(243,139,168,0.12); border-color: var(--accent); }
+
+/* Lobby */
+#lista-lobby li { display: flex; justify-content: space-between; align-items: center; }
+.btn-remover { background: transparent; border: none; color: #888; cursor: pointer; font-size: 1em; }
+.btn-remover:hover { color: var(--accent); }
+
+/* Banner */
+#banner-turno { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 15px; padding: 8px 20px; font-size: 1.3em; }
+#banner-rodada { text-align: left; }
+#banner-vez { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+#banner-vez .chip { font-size: 0.6em; padding: 3px 8px; border-radius: 12px; background: rgba(0,0,0,0.15); letter-spacing: 1px; }
+#banner-vez .chip.ok { background: rgba(0,0,0,0.75); color: var(--success); }
+.banner-direita { display: flex; justify-content: flex-end; align-items: center; gap: 10px; font-size: 0.75em; }
+.tempestade { padding: 4px 10px; border-radius: 6px; background: rgba(0,0,0,0.15); letter-spacing: 1px; }
+.tempestade.ativa { background: #11111b; color: var(--accent); }
+.timer { padding: 4px 10px; border-radius: 6px; background: #11111b; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+.timer.alerta { color: var(--accent); animation: pulsar 1s infinite; }
+.timer.esgotado { background: var(--accent); color: #111; animation: pulsar 0.6s infinite; }
+.twitch-dot { width: 14px; height: 14px; border-radius: 50%; background: #777; border: 2px solid #11111b; flex-shrink: 0; }
+.twitch-dot.ok { background: #a6e3a1; }
+.twitch-dot.conectando { background: #f9e2af; animation: pulsar 1s infinite; }
+.twitch-dot.caiu, .twitch-dot.erro { background: #f38ba8; animation: pulsar 1s infinite; }
+@keyframes pulsar { 50% { opacity: 0.45; } }
+
+/* Ações do turno */
+.checklist { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.check { padding: 6px 10px; border-radius: 6px; background: rgba(0,0,0,0.35); font-weight: bold; border: 1px solid #444; }
+.check.ok { border-color: var(--success); color: var(--success); }
+.controles-timer { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+.controles-timer .timer { font-weight: bold; font-size: 1.1em; }
+.controles-timer .btn-ferramenta { flex: 0 0 auto; padding: 6px 10px; }
+.ultima-msg { background: var(--primary); color: #111; font-weight: bold; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; word-break: break-word; max-height: 80px; overflow: hidden; }
+.rotulo-mov { font-size: 0.85em; margin: 0 0 5px 0; font-weight: bold; color: #ccc; }
+.btn-mov { background-color: #89b4fa; padding: 6px; margin: 2px 0; }
+.btn-compra { background-color: var(--success); color: #111; padding: 8px; margin: 2px 0; }
+
+/* Painel de jogadores */
+.jogador-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.barra-vida { position: relative; height: 22px; background: rgba(0,0,0,0.6); border-radius: 6px; margin-top: 8px; overflow: hidden; border: 1px solid #555; }
+.barra-vida-fill { height: 100%; transition: width 0.5s, background 0.5s; }
+.barra-vida span { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 8px; font-weight: bold; font-size: 0.9em; color: white; text-shadow: 1px 1px 2px #000; }
+.status-bar:empty { display: none; }
+.nome-master { display: flex; align-items: center; gap: 8px; }
+.nome-master small { margin-left: auto; font-size: 0.75em; color: #ccc; }
+.tag-vez { background: var(--turn-color); color: #111; font-size: 0.65em; padding: 2px 6px; border-radius: 4px; }
+.controles-jogador-master.ativo-master { border-color: var(--turn-color); box-shadow: 0 0 10px rgba(249,226,175,0.25); }
+.status-control-box.zerado { border-color: var(--accent); background: rgba(243,139,168,0.2); }
+.btn-acao { color: #111; width: auto; padding: 6px 10px; margin: 0; }
+.mochila-master { border-top: 1px solid #555; padding-top: 8px; font-size: 0.85em; color: #ccc; }
+.mochila-item { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); padding: 4px 8px; margin-top: 4px; border-radius: 4px; gap: 4px; }
+.mochila-item span { color: white; font-weight: bold; flex: 1; }
+.btn-mini { color: #111; padding: 2px 8px; width: auto; font-size: 0.85em; margin: 0; }
+.pulsando { animation: pulsar 1s infinite; }
+
+/* Mapa */
+.titulo-mapa { text-shadow: 2px 2px 4px #000; color: white; border: none; margin-bottom: 6px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+.btn-centralizar { flex: 0 0 auto; font-size: 0.65em; padding: 4px 10px; }
+
+/* Regras / histórico / criação */
+.regra-card.ritmo { border-color: var(--turn-color); background: rgba(249,226,175,0.08); }
+.regra-card.ritmo strong { color: var(--turn-color); }
+.historico-item { font-size: 0.85em; padding: 5px 8px; background: rgba(255,255,255,0.05); border-radius: 6px; }
+.hist-rodada { display: inline-block; min-width: 30px; color: var(--turn-color); font-weight: bold; margin-right: 4px; }
+.aviso-criacao { margin: -5px 0 15px; padding: 8px 12px; border-radius: 6px; background: rgba(166,227,161,0.12); border-left: 4px solid var(--success); }
+.aviso-criacao.ja-criou { background: rgba(243,139,168,0.12); border-color: var(--accent); }
+.chat-vazio { color: #aaa; font-size: 1.2em; text-align: center; width: 100%; display: block; margin-top: 5px; }
+.sorteio-salvo { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); padding: 5px 10px; border-radius: 6px; border: 1px solid #444; gap: 10px; }
+.btn-sorteio-salvo { flex: 1; margin: 0; padding: 5px; font-size: 0.9em; text-align: left; background: transparent; color: var(--text); border: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: bold; }
+
+/* Telas menores */
+@media (max-width: 1400px) {
+    #tela-jogo-grade { grid-template-columns: 330px 1fr 290px; gap: 10px; padding: 10px; }
+    #banner-turno { font-size: 1.1em; }
+}
+@media (max-width: 700px) {
+    .grade-config { grid-template-columns: 1fr; }
+    .presets { flex-direction: column; }
+}

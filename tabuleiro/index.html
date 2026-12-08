@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>O Tabuleiro - Edição Profissional</title>
+    <title>O Tabuleiro</title>
     
     <link rel="icon" href="Icon.png" type="image/png">
     <link rel="stylesheet" href="style.css">
     
-    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <script type="text/javascript" src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
 </head>
 <body>
 
@@ -17,21 +17,45 @@
         <div class="caixa-menu">
             <button id="btn-continuar-jogo" class="btn-padrao" style="display: none; background-color: var(--success); color: #111; margin-bottom: 15px; font-size: 1.2em;" onclick="carregarJogo()">💾 Continuar Jogo Salvo</button>
             <button class="btn-padrao" onclick="mudarTela('tela-config')">Novo Jogo</button>
-            <button class="btn-padrao" onclick="mostrarAlerta('Configurações em breve!')">Configurações</button>
+            <button class="btn-padrao" style="background-color: #555; color: var(--text);" onclick="abrirModal('modal-como-jogar')">📜 Como Jogar</button>
         </div>
     </div>
 
     <div id="tela-config" class="tela">
         <h1 class="titulo-jogo">Configurar Partida</h1>
-        <div class="caixa-menu">
-            <label style="display:block; text-align:left; font-weight:bold; margin-bottom:5px;">Seu Canal da Twitch:</label>
-            <input type="text" id="config-twitch-canal" placeholder="Ex: seu_nome_na_twitch">
+        <div class="caixa-menu caixa-config">
+            <div class="grade-config">
+                <div>
+                    <label class="rotulo">Seu Canal da Twitch:</label>
+                    <input type="text" id="config-twitch-canal" placeholder="Ex: seu_nome_na_twitch">
+                </div>
+                <div>
+                    <label class="rotulo">Máximo de Jogadores:</label>
+                    <input type="number" id="config-max-jogadores" value="4" min="2" max="10" oninput="atualizarEstimativa()">
+                </div>
+            </div>
 
-            <label style="display:block; text-align:left; font-weight:bold; margin-bottom:5px; margin-top: 15px;">Máximo de Jogadores:</label>
-            <input type="number" id="config-max-jogadores" value="4" min="2" max="10">
-            
+            <h3 class="titulo-secao">⚡ Ritmo da Partida</h3>
+            <div class="presets">
+                <button class="btn-preset" data-preset="rapido" onclick="aplicarPreset('rapido')">🔥 Rápido<small>~30 min</small></button>
+                <button class="btn-preset" data-preset="normal" onclick="aplicarPreset('normal')">⚖️ Normal<small>~45-60 min</small></button>
+                <button class="btn-preset" data-preset="classico" onclick="aplicarPreset('classico')">♾️ Clássico<small>sem limite</small></button>
+            </div>
+
+            <div class="grade-config" oninput="atualizarEstimativa()" onchange="atualizarEstimativa()">
+                <div><label class="rotulo">❤️ Vida inicial</label><input type="number" id="config-vida" min="1"></div>
+                <div><label class="rotulo">💰 Dinheiro inicial</label><input type="number" id="config-dinheiro" min="0"></div>
+                <div><label class="rotulo">⏱️ Segundos por vez <small>(0 = sem)</small></label><input type="number" id="config-tempo" min="0" step="15"></div>
+                <div><label class="rotulo">🏁 Limite de rodadas <small>(0 = sem)</small></label><input type="number" id="config-limite" min="0"></div>
+                <label class="linha-check"><input type="checkbox" id="config-autopassar"> Passar a vez sozinho quando o tempo acabar</label>
+                <label class="linha-check"><input type="checkbox" id="config-tempestade"> 🌪️ Tempestade (dano em todos, cada vez maior)</label>
+                <div class="cfg-tempestade"><label class="rotulo">Tempestade começa na rodada</label><input type="number" id="config-tempestade-inicio" min="1"></div>
+                <div class="cfg-tempestade"><label class="rotulo">Dano +1 a cada X rodadas</label><input type="number" id="config-tempestade-aumento" min="1"></div>
+            </div>
+            <div id="estimativa-duracao" class="estimativa"></div>
+
             <button class="btn-padrao" style="margin-top: 20px;" onclick="iniciarLobby()">Criar Sala</button>
-            <button class="btn-padrao" style="background-color: #555;" onclick="mudarTela('tela-menu')">Voltar</button>
+            <button class="btn-padrao" style="background-color: #555; color: var(--text);" onclick="mudarTela('tela-menu')">Voltar</button>
         </div>
     </div>
 
@@ -64,7 +88,15 @@
     </div>
 
     <div id="container-jogo">
-        <div id="banner-turno">RODADA 1 | Aguardando Início...</div>
+        <div id="banner-turno">
+            <div id="banner-rodada">RODADA 1</div>
+            <div id="banner-vez">Aguardando Início...</div>
+            <div class="banner-direita">
+                <span id="banner-tempestade" class="tempestade" style="display:none;"></span>
+                <span id="banner-timer" class="timer" style="display:none;"></span>
+                <span id="twitch-dot" class="twitch-dot off" title="Twitch"></span>
+            </div>
+        </div>
 
         <div id="tela-jogo-grade">
             <div class="painel-lateral painel-mestre">
@@ -83,10 +115,17 @@
                 
                 <div class="caixa-interna" style="border: 2px solid var(--turn-color); margin-bottom: 15px;">
                     <h4 class="subtitulo">Ação (Turno Atual)</h4>
-                    <div id="info-turno-master" style="color: var(--turn-color); font-weight: bold; margin-bottom: 10px; font-size: 1.1em;">Vez de: ???</div>
+                    <div id="info-turno-master" style="color: var(--turn-color); font-weight: bold; margin-bottom: 8px; font-size: 1.1em;">Vez de: ???</div>
+                    <div id="ultima-msg-chat" class="ultima-msg" style="display:none;" onclick="abrirModalChat()"></div>
+                    <div id="checklist-turno" class="checklist"></div>
+                    <div id="controles-timer" class="controles-timer" style="display:none;">
+                        <span id="timer-master" class="timer"></span>
+                        <button id="btn-pausar" class="btn-ferramenta" onclick="pausarTimer()">⏸ Pausar</button>
+                        <button class="btn-ferramenta" onclick="adicionarTempo(30)">+30s</button>
+                    </div>
                     <div id="aviso-loja" style="display: none; margin-bottom: 10px;">🛒 Vitrine:</div>
                     <div id="opcoes-movimento" style="margin-bottom: 10px; display: flex; flex-direction: column; gap: 5px; max-height: 150px; overflow-y: auto;"></div>
-                    <button class="btn-padrao" style="background-color: var(--accent);" onclick="passarTurno()">Concluir Turno</button>
+                    <button class="btn-padrao" style="background-color: var(--accent);" onclick="passarTurno()">Concluir Turno ➜</button>
                 </div>
                 
                 <h4 class="subtitulo">Painel de Jogadores</h4>
@@ -94,30 +133,33 @@
             </div>
 
             <div class="painel-lateral" style="background-color: transparent; padding: 0;">
-                <h3 class="titulo-painel" style="text-shadow: 2px 2px 4px #000; color: white; border: none; margin-bottom: 0;">O Mapa</h3>
+                <h3 class="titulo-painel titulo-mapa">O Mapa <button class="btn-ferramenta btn-centralizar" onclick="centralizarMapa()" title="Ver o mapa inteiro">🔍 Ver tudo</button></h3>
                 <div id="tabuleiro-visual"></div>
             </div>
 
             <div class="painel-lateral painel-live">
                 <h3 class="titulo-painel">LIVE</h3>
                 <h4 class="subtitulo">Status dos Jogadores</h4>
-                <div id="jogadores-lista-live" style="flex:1; overflow-y: auto;"></div>
+                <div id="jogadores-lista-live" style="flex:1; min-height: 220px; overflow-y: auto;"></div>
                 
                 <h4 class="subtitulo" style="margin-top: 15px;">Loja (Itens)</h4>
                 <div id="itens-lista" class="lista-cards" style="max-height: 150px; overflow-y: auto;"></div>
                 
                 <h4 class="subtitulo" style="margin-top: 15px;">Regras Ativas</h4>
-                <div id="regras-lista" class="lista-cards" style="max-height: 150px; overflow-y: auto;"></div>
+                <div id="regras-lista" class="lista-cards" style="max-height: 180px; overflow-y: auto;"></div>
+
+                <h4 class="subtitulo" style="margin-top: 15px;">Histórico</h4>
+                <div id="historico-lista" class="lista-cards" style="max-height: 150px; overflow-y: auto;"></div>
             </div>
         </div>
     </div>
 
     <div id="modal-vitoria" class="modal-overlay" style="z-index: 3000; backdrop-filter: blur(10px);">
         <div class="modal-content" style="max-width: 650px; text-align: center; border: 4px solid var(--turn-color); background: rgba(30, 30, 46, 0.95); padding: 50px;">
-            <h1 style="color: var(--turn-color); font-size: 4em; margin-top: 0; margin-bottom: 10px; text-shadow: 0 0 20px rgba(249, 226, 175, 0.5);">👑 VITÓRIA! 👑</h1>
-            <p style="font-size: 1.5em; color: #ccc; margin: 0;">O único sobrevivente do tabuleiro é...</p>
+            <h1 id="vitoria-titulo" style="color: var(--turn-color); font-size: 4em; margin-top: 0; margin-bottom: 10px; text-shadow: 0 0 20px rgba(249, 226, 175, 0.5);">👑 VITÓRIA! 👑</h1>
+            <p id="vitoria-sub" style="font-size: 1.5em; color: #ccc; margin: 0;">O único sobrevivente do tabuleiro é...</p>
             <h2 id="vencedor-nome" style="color: white; font-size: 4em; margin: 20px 0; text-transform: uppercase; letter-spacing: 2px;">NOME</h2>
-            <p style="font-size: 1.2em; color: var(--success); margin-bottom: 30px;">O jogo acabou. Todos os outros pereceram.</p>
+            <p id="vitoria-rodape" style="font-size: 1.2em; color: var(--success); margin-bottom: 30px;">O jogo acabou. Todos os outros pereceram.</p>
             <button class="btn-padrao" style="font-size: 1.5em; padding: 15px;" onclick="voltarAoMenu()">Voltar ao Menu Principal</button>
         </div>
     </div>
@@ -128,9 +170,10 @@
             <p style="font-size: 1.2em; color: #ccc;">Bem-vindos ao Tabuleiro Interativo!</p>
             <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 8px; text-align: left; margin-bottom: 20px;">
                 <h4 style="color: var(--primary); margin-top: 0;">📜 O Objetivo:</h4>
-                <p>Sobreviva aos eventos criados pelo próprio chat! Seja o último jogador vivo e acumule riquezas.</p>
-                <h4 style="color: var(--primary);">🎮 Como jogar:</h4>
-                <p>Durante a live, o chat poderá inventar novas casas, regras malucas e itens. O Mestre irá aplicar tudo em tempo real!</p>
+                <p>Ganha quem sobreviver por último!</p>
+                <h4 style="color: var(--primary);">🎮 Na sua vez:</h4>
+                <p>✅ <strong>Obrigatório:</strong> criar algo (uma casa, item, regra, status ou lembrete).<br>➕ <strong>Opcional:</strong> andar 1 casa no mapa.<br>Fale no chat o que quer fazer, o Mestre aplica!</p>
+                <div id="boas-vindas-ritmo"></div>
             </div>
             <button class="btn-padrao" style="font-size: 1.2em; padding: 15px;" onclick="fecharModal('modal-boas-vindas')">Entendido! Vamos Jogar!</button>
         </div>
@@ -170,11 +213,12 @@
         <div class="modal-content">
             <span class="fechar-modal" onclick="fecharModal('modal-criar')">&times;</span>
             <h2 style="color: var(--primary); margin-top: 0;">➕ Central de Criação</h2>
+            <div id="aviso-criacao" class="aviso-criacao"></div>
             <div class="grade-modal">
                 <div class="caixa-interna">
                     <h4>Casa no Mapa</h4>
                     <input type="text" id="casa-nome" placeholder="Nome da Casa">
-                    <input type="text" id="casa-efeito-master" placeholder="Descrição para a Live">
+                    <input type="text" id="casa-efeito-master" placeholder="Efeito (ex: -2 Vida ao entrar)">
                     <select id="casa-conexao1"><option value="Loja">Ligar à: Loja</option></select>
                     <select id="casa-conexao2"><option value="">Conexão 2 (Op)</option></select>
                     <button class="btn-padrao" id="btn-add-casa" onclick="criarCasa()">Adicionar ao Mapa</button>
@@ -237,6 +281,7 @@
             <div style="display: flex; gap: 10px; margin-bottom: 15px;">
                 <button class="btn-padrao" onclick="sortear('casa')">Sortear Casa</button>
                 <button class="btn-padrao" onclick="sortear('item')">Sortear Item</button>
+                <button class="btn-padrao" onclick="sortear('jogador')">Sortear Jogador</button>
             </div>
             
             <input type="text" id="input-sorteio-custom" placeholder="Ex: Ficar 25%, Morrer 75%">
@@ -268,6 +313,29 @@
         </div>
     </div>
 
+    <div id="modal-como-jogar" class="modal-overlay">
+        <div class="modal-content" style="max-width: 600px;">
+            <span class="fechar-modal" onclick="fecharModal('modal-como-jogar')">&times;</span>
+            <h2 style="color: var(--primary); margin-top: 0;">📜 Como Jogar</h2>
+            <p><strong>O Tabuleiro</strong> é um jogo para lives em que <strong>os próprios jogadores criam o mapa, as regras e os itens</strong>. O streamer é o Mestre e aplica tudo pelo painel.</p>
+            <h4 style="color: var(--turn-color);">As duas regras iniciais</h4>
+            <ol>
+                <li>Ganha quem sobreviver por último.</li>
+                <li>Na sua vez: <strong>1 ação obrigatória</strong> (Criar algo) e <strong>1 opcional</strong> (Andar 1 casa).</li>
+            </ol>
+            <h4 style="color: var(--turn-color);">⚡ Ritmo (para não durar horas)</h4>
+            <ul>
+                <li>⏱️ <strong>Cronômetro por vez:</strong> depois de criar, sobram só 20s para andar.</li>
+                <li>🌪️ <strong>Tempestade:</strong> a partir de certa rodada todos perdem Vida, e o dano cresce. Curar vira estratégia!</li>
+                <li>🏁 <strong>Limite de rodadas:</strong> chegou no fim, vence quem tiver mais Vida.</li>
+            </ul>
+            <p style="color:#aaa; font-size: 0.9em;">Tudo isso é configurável ao criar a sala (o modo ♾️ Clássico desliga tudo).</p>
+            <h4 style="color: var(--turn-color);">Entrar</h4>
+            <p>No chat da Twitch, digite <code>!join</code> enquanto a sala está aberta.</p>
+            <button class="btn-padrao" onclick="fecharModal('modal-como-jogar')">Entendi!</button>
+        </div>
+    </div>
+
     <div id="modal-chat" class="modal-overlay">
         <div class="modal-content" style="max-width: 800px; border-color: var(--turn-color);">
             <span class="fechar-modal" onclick="fecharModal('modal-chat')">&times;</span>
@@ -275,7 +343,7 @@
             <p id="chat-subtitulo" style="font-size: 1.2em; color: #ccc; margin-top: -15px; margin-bottom: 20px;">Lendo mensagens de: ...</p>
             
             <div id="chat-jogador-atual" style="background-color: rgba(0,0,0,0.5); padding: 20px; border-radius: 8px; height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; border: 1px solid #444;">
-                <em style="color: #aaa; font-size: 1.2em; text-align: center; width: 100%; display: block; margin-top: 5px;">Aguardando mensagens...</em>
+                <em class="chat-vazio">Aguardando mensagens...</em>
             </div>
         </div>
     </div>
