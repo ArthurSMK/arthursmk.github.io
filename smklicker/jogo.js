@@ -121,6 +121,7 @@ function melhoriaDisponivel(m) {
     if (E.melhorias.has(m.id)) return false;
     if (m.reqUpg && !E.melhorias.has(m.reqUpg)) return false;
     if (m.tipo === 'estrutura') return E.qtd[m.alvo] >= (m.reqQtd || 1);
+    if (m.tipo === 'sinergia') return E.qtd[m.alvo] >= (m.reqQtd || 1) && E.qtd[m.fonte] >= (m.reqQtd || 1);
     if (m.reqTotal && E.totalSessao < m.reqTotal) return false;
     if (m.reqCliques && E.cliques < m.reqCliques) return false;
     if (m.reqCliqueGanhos && E.ganhosClique < m.reqCliqueGanhos) return false;
