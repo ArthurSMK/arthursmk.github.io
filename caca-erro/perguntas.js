@@ -1,1104 +1,235 @@
-// Arquivo: perguntas.js
+// Caça-Erro · banco de perguntas
+// Cada pergunta tem 4 alternativas: 3 verdadeiras e 1 FALSA (a "falsa" é a resposta certa do jogo).
+// As alternativas são embaralhadas a cada partida, então a letra aqui não importa.
+// bonus: true = pergunta bônus sobre o canal (vale o dobro).
 
-// --- PERGUNTAS NORMAIS (Gerais) ---
-const bancoDePerguntas = [
-    { 
-        texto: "Qual destas mecânicas NÃO existia no Minecraft Alpha/Beta?", 
-        opcoes: {
-            A: "Mineração de Diamante",
-            B: "Criação de Camas",
-            C: "Barra de Fome",
-            D: "Circuitos de Redstone" }, 
-        impostora: "C",
-        justificativa: "A barra de fome só foi adicionada na versão Beta 1.8 (Adventure Update). Antes disso, a comida recuperava vida diretamente e não existia o conceito de 'fome'."
-    },
-    { 
-        texto: "Qual destes modos NÃO está presente no EA FC 26?", 
-        opcoes: {
-            A: "Ultimate Team",
-            B: "A Jornada",
-            C: "Modo Carreira",
-            D: "Treinamento" }, 
-        impostora: "B",
-        justificativa: "O modo 'A Jornada' (The Journey), protagonizado por Alex Hunter, foi uma trilogia que aconteceu apenas entre o FIFA 17 e o FIFA 19, não retornando nos títulos recentes da EA Sports."
-    },
-    { 
-        texto: "Sobre a franquia Super Mario, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "O nome original do Mario era Jumpman",
-            B: "O Luigi é o irmão mais novo do Mario",
-            C: "O Mario é um encanador italiano que vive no Brooklyn",
-            D: "O Bowser é o pai biológico do Wario" }, 
-        impostora: "D",
-        justificativa: "O Bowser não possui qualquer parentesco biológico com o Wario. O Wario foi criado para ser um rival/antagonista que espelha o Mario, sem ligação familiar com o vilão Bowser."
-    },
-    { 
-        texto: "No jogo Minecraft, qual destas ações NÃO gera um item ou bloco?", 
-        opcoes: {
-            A: "Cavar terra com a mão",
-            B: "Explodir uma TNT perto de pedras",
-            C: "Bater em um Creeper com uma flor",
-            D: "Tosquiar uma ovelha" }, 
-        impostora: "C",
-        justificativa: "Bater em um Creeper com uma flor não gera nenhum item ou bloco. E na opção está escrito apenas bater e não matar, que ai sim droparia polvora."
-    },
-    { 
-        texto: "Sobre o console PlayStation 2, qual destas informações está ERRADA?", 
-        opcoes: {
-            A: "É o console mais vendido de todos os tempos",
-            B: "Ele possuía retrocompatibilidade com jogos de PS1",
-            C: "Foi lançado originalmente pela Microsoft",
-            D: "Podia ser usado para assistir filmes em DVD" }, 
-        impostora: "C",
-        justificativa: "O playstation sempre foi pertecente a Sony. A microsoft lançou apenas o Xbox."
-    },
-    { 
-        texto: "No jogo 'The Legend of Zelda: Breath of the Wild', qual destas interações com o mundo NÃO é possível?", 
-        opcoes: {
-            A: "Cozinhar alimentos apenas segurando-os e jogando-os em áreas de calor extremo",
-            B: "Usar um baú de metal como arma magnética para causar dano por esmagamento",
-            C: "Atravessar superfícies de água profundas usando o fôlego para mergulhar",
-            D: "Surfar no escudo para descer montanhas (Shield Surfing)" }, 
-        impostora: "C",
-        justificativa: "Mergulhar é uma mecânica comum em muitos jogos, mas especificamente no Breath of the Wild o Link apenas bóia (o mergulho só foi adicionado na sequência)."
-    },
-    { 
-        texto: "Sobre o desenvolvimento e a história do primeiro 'Resident Evil' (1996), qual destas afirmações é FALSA?", 
-        opcoes: { 
-            A: "O jogo foi planejado como remake de 'Sweet Home'", 
-            B: "A câmera fixa foi escolha artística desde o primeiro dia", 
-            C: "Havia um personagem chamado Gelzer que foi cortado", 
-            D: "O jogo quase foi um FPS (Primeira Pessoa)" 
-        }, 
-        impostora: "B",
-        justificativa: "A câmera fixa foi uma solução técnica por limitações do hardware da época, não uma escolha artística inicial."
-    },
-    { 
-        texto: "Em 'Dark Souls', qual destes itens ou mecânicas NÃO funciona da maneira descrita?", 
-        opcoes: {
-            A: "O 'Pendant' (Pingente) serve para abrir um atalho secreto nas Catacumbas",
-            B: "O 'Poise' determina quanta resistência você tem antes de ser interrompido por um golpe",
-            C: "Atacar um baú revela se ele é um Mímico antes de você tentar abri-lo",
-            D: "Queimar uma 'Humanidade' na fogueira aumenta a quantidade de Estus Flasks recuperados" }, 
-        impostora: "A",
-        justificativa: "O Pendant é famoso por ser um item que o criador do jogo disse que não servia para nada, apenas para brincar com a mente dos jogadores."
-    },
-    { 
-        texto: "Qual destas curiosidades sobre 'Minecraft' é MENTIRA?", 
-        opcoes: {
-            A: "O som que o Ghast faz foi gravado do gato do produtor de som enquanto ele dormia",
-            B: "É impossível colocar camas no Nether",
-            C: "O Creepers surgiram de um erro de código ao tentar criar o modelo de um porco",
-            D: "Originalmente, o jogo se chamaria 'Cave Game' e o mundo seria finito" }, 
-        impostora: "B",
-        justificativa: "A impostora é sutil — as camas explodem no Nether, mas o texto diz que é impossível colocá-las. Na verdade, você consegue colocá-las, o problema é clicar nelas."
-    },
-    { 
-        texto: "No competitivo de 'League of Legends', qual destas regras ou situações NÃO existe?", 
-        opcoes: {
-            A: "Um jogador pode ser punido por 'taunting' excessivo ou comportamento antidesportivo no chat",
-            B: "O item 'Inibidor' regenera-se após alguns minutos de ter sido destruído",
-            C: "É permitido trocar de campeão com um colega de time após a fase de Picks e Bans",
-            D: "O Barão Nashor surge exatamente aos 15 minutos de partida em todos os mapas" }, 
-        impostora: "D",
-        justificativa: "O tempo de spawn do Barão é 20 minutos, não 15."
-    },
-    { 
-        texto: "No jogo 'Minecraft', qual destes itens é impossível de se obter no modo Sobrevivência (Survival) sem o uso de cheats ou comandos?", 
-        opcoes: {
-            A: "Maçã Dourada Encantada (Notch Apple)",
-            B: "Ovo de Dragão",
-            C: "Bloco de Barreira (Invisível)",
-            D: "Sela (Saddle)" }, 
-        impostora: "C",
-        justificativa: "Enquanto a Notch Apple pode ser achada em baús, o Ovo de Dragão é um troféu e a Sela pode ser pescada, trocada ou craftada, o Bloco de Barreira só pode ser obtido através do comando /give."
-    },
-    { 
-        texto: "Qual destas afirmações sobre o jogo 'Spider-Man Remastered' é FALSA?", 
-        opcoes: {
-            A: "O rosto do Peter Parker foi alterado em relação à versão original de PS4",
-            B: "É possível visitar a Torre dos Vingadores no mapa de Manhattan",
-            C: "O jogo permite jogar missões cooperativas online com o Miles Morales",
-            D: "Existem diversos trajes baseados nos filmes do herói, incluindo os de Tom Holland" }, 
-        impostora: "C",
-        justificativa: "Spider-Man Remastered é uma experiência exclusivamente single-player. O modo cooperativo só foi introduzido como conceito narrativo (mas não de gameplay online) na sequência direta, Spider-Man 2."
-    },
-    { 
-        texto: "No jogo 'Planet Coaster', qual destes fatores NÃO influencia diretamente a satisfação dos visitantes?", 
-        opcoes: {
-            A: "O preço da entrada do parque",
-            B: "A quantidade de lixeiras espalhadas pelos caminhos",
-            C: "A cor das paredes das lojas de comida",
-            D: "O tempo de espera nas filas das montanhas-russas" }, 
-        impostora: "C",
-        justificativa: "Embora a decoração e o cenário (scenery rating) ao redor das lojas influenciem a satisfação, a cor específica das paredes não possui um valor numérico que altera o humor dos visitantes no código do jogo."
-    },
-    { 
-        texto: "Sobre a história do Minecraft, qual destas opções era uma característica real das versões 'Infdev'?", 
-        opcoes: {
-            A: "O mapa era totalmente infinito e sem bordas reais",
-            B: "Existiam casas de tijolos que geravam naturalmente no mapa",
-            C: "No começo haviam steves que ficavam andando por aí",
-            D: "Já existia o bioma de Selva (Jungle) com jaguatiricas" }, 
-        impostora: "B",
-        justificativa: "Nas versões Infdev, o jogo gerava aleatoriamente pequenas casas feitas de tijolos (Brick Pyramids ou Brick Houses) para testar a geração de estruturas. O Herobrine nunca existiu oficialmente e as selvas vieram muito depois."
-    },
-    { 
-        texto: "No Minecraft (Java Edition), qual destes métodos NÃO é uma forma válida de impedir que um Enderman se teletransporte?", 
-        opcoes: {
-            A: "Colocar o Enderman dentro de um barco ou carrinho de mina",
-            B: "Bater nas pernas do Enderman em vez do corpo ou cabeça",
-            C: "Fazer o Enderman pisar em uma placa de pressão de ouro",
-            D: "Cobrir toda a área ao redor com lajes (slabs) duplas ou botões" }, 
-        impostora: "C",
-        justificativa: "Placas de pressão não têm efeito sobre a capacidade de teletransporte. Já barcos/carrinhos travam a entidade, bater nas pernas impede a IA de reagir com teletransporte em algumas versões, e a falta de blocos válidos (como botões ocupando o espaço) anula o destino do pulo."
-    },
-    { 
-        texto: "Sobre o desenvolvimento de 'Grand Theft Auto V', qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "O mapa de Los Santos é maior do que os mapas de GTA IV, San Andreas e Red Dead Redemption combinados",
-            B: "A Rockstar contratou membros de gangues reais para dublar figurantes e dar autenticidade ao roteiro",
-            C: "O personagem Trevor Philips foi inspirado em um perfil real de um ex-agente da CIA que enlouqueceu",
-            D: "Originalmente, o jogo teria um sistema de 'cooperação' onde um segundo jogador controlaria o cachorro Chop" }, 
-        impostora: "C",
-        justificativa: "Embora o ator Steven Ogg tenha trazido muita personalidade ao Trevor, o personagem foi concebido para representar a personificação do jogador que causa o caos no GTA, e não baseado em um agente real da CIA."
-    },
-    { 
-        texto: "No jogo 'Elden Ring', qual destas mecânicas de combate NÃO existe?", 
-        opcoes: {
-            A: "Quebra de postura (Stance Break) após sucessivos ataques pesados",
-            B: "Contra-ataque de guarda (Guard Counter) imediatamente após bloquear um golpe",
-            C: "Cancelamento de animação de ataque (Animation Cancel) usando o botão de pulo",
-            D: "Dano bônus por ataque crítico ao golpear um inimigo por trás (Backstab)" }, 
-        impostora: "C",
-        justificativa: "Diferente de jogos de luta ou hack'n slash mais frenéticos, as animações de ataque em Elden Ring (e na série Souls) são 'compromissadas', o que significa que você não pode cancelá-las no meio da execução para pular ou esquivar."
-    },
-    { 
-        texto: "No modo Carreira do 'EA FC' (antigo FIFA), qual destas ações é IMPOSSÍVEL de realizar?", 
-        opcoes: {
-            A: "Treinar um lateral-direito para se tornar um centroavante",
-            B: "Oferecer um jogador da base como parte do pagamento por uma transferência",
-            C: "Pagar a multa rescisória de um jogador sem precisar negociar com o clube detentor",
-            D: "Criar um clube novo e começar diretamente na primeira divisão de qualquer liga" }, 
-        impostora: "B",
-        justificativa: "É possivel oferecer jogadores como moeda de troca para comprar jogadores, mas não jogadores da base, somente jogadores do plantel principal."
-    },
-    { 
-        texto: "Sobre o jogo 'The Witcher 3: Wild Hunt', qual destas interações NÃO é possível no mundo aberto?", 
-        opcoes: {
-            A: "Matar guardas de cidades e saquear seus equipamentos de alto nível",
-            B: "Usar o sinal Aard para derrubar ninhos de monstros em árvores",
-            C: "Negociar o valor da recompensa de um contrato antes de aceitá-lo",
-            D: "Barbear o Geralt, mas ver a barba crescer em tempo real conforme os dias passam" }, 
-        impostora: "A",
-        justificativa: "Você até pode lutar e derrubar guardas, mas o jogo não permite que você os saqueie (loot). Isso foi feito para evitar que o jogador conseguisse equipamentos extremamente fortes muito cedo no jogo apenas explorando falhas de IA."
-    },
-    // --- PERGUNTAS SOBRE CIENCIA ---
-    { 
-        texto: "Sobre o Sistema Solar, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "Vênus é o planeta mais quente, mesmo não sendo o mais próximo do Sol",
-            B: "O Sol representa mais de 99% de toda a massa do Sistema Solar",
-            C: "A Lua tem um lado que nunca recebe a luz do Sol (o 'Lado Escuro')",
-            D: "Saturno não é o único planeta que possui anéis" }, 
-        impostora: "C",
-        justificativa: "Não existe um lado 'escuro' permanente. A Lua tem um lado que nunca está voltado para a Terra, mas todos os lados da Lua recebem luz solar conforme ela orbita o nosso planeta."
-    },
-    { 
-        texto: "Na Biologia Humana, qual destas funções NÃO é realizada pelo fígado?", 
-        opcoes: {
-            A: "Produção de bile para ajudar na digestão de gorduras",
-            B: "Armazenamento de glicose na forma de glicogênio",
-            C: "Desintoxicação de substâncias como o álcool",
-            D: "Produção de insulina para controlar o açúcar no sangue" }, 
-        impostora: "D",
-        justificativa: "A insulina é produzida exclusivamente pelo pâncreas. O fígado apenas responde à insulina para armazenar ou liberar açúcar."
-    },
-    { 
-        texto: "Sobre a tabela periódica e os elementos, qual destas opções está ERRADA?", 
-        opcoes: {
-            A: "O Mercúrio é o único metal que é líquido em temperatura ambiente",
-            B: "Ouro e Cobre são os únicos metais que não têm cor prateada/cinza",
-            C: "O Diamante e o Grafite são feitos exatamente do mesmo elemento químico",
-            D: "O Oxigênio é o elemento mais abundante em todo o Universo" }, 
-        impostora: "D",
-        justificativa: "O elemento mais abundante no Universo é o Hidrogênio (cerca de 75%), seguido pelo Hélio. O Oxigênio é comum na Terra, mas não no cosmos como um todo."
-    },
-    { 
-        texto: "Qual destes fenômenos físicos NÃO funciona da forma descrita?", 
-        opcoes: {
-            A: "O som viaja mais rápido na água do que no ar",
-            B: "O arco-íris é formado pela refração e reflexão da luz nas gotas de chuva",
-            C: "Objetos mais pesados caem mais rápido no vácuo do que objetos leves",
-            D: "A luz leva cerca de 8 minutos para viajar do Sol até a Terra" }, 
-        impostora: "C",
-        justificativa: "No vácuo (sem resistência do ar), todos os objetos caem exatamente na mesma velocidade, independentemente do peso, como demonstrado pelo experimento da pena e do martelo na Lua."
-    },
-    { 
-        texto: "Sobre o corpo humano e os sentidos, qual destas afirmações é MENTIRA?", 
-        opcoes: {
-            A: "A língua humana é dividida em zonas específicas para doce, salgado, azedo e amargo",
-            B: "Nós temos muito mais do que apenas cinco sentidos (como equilíbrio e termocpção)",
-            C: "O maior órgão do corpo humano é a pele",
-            D: "O sangue humano nunca é azul, mesmo quando está dentro das veias" }, 
-        impostora: "A",
-        justificativa: "O 'mapa da língua' é um mito científico antigo. Todas as partes da língua que possuem papilas gustativas podem sentir todos os sabores básicos simultaneamente."
-    },
-    { 
-        texto: "Sobre o espaço sideral e a vida fora da Terra, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "O som não se propaga no vácuo do espaço",
-            B: "Buracos negros sugam tudo ao seu redor como se fossem aspiradores de pó gigantes",
-            C: "Um ano em Plutão dura cerca de 248 anos terrestres",
-            D: "Existem estrelas que são menores do que alguns planetas do nosso sistema solar" }, 
-        impostora: "B",
-        justificativa: "Buracos negros não 'sugam' ativamente. Eles possuem gravidade como qualquer outro objeto massivo. Se o Sol fosse substituído por um buraco negro de mesma massa, a Terra continuaria orbitando-o normalmente, sem ser puxada para dentro."
-    },
-    { 
-        texto: "Na área da genética e evolução, qual destas ideias está ERRADA?", 
-        opcoes: {
-            A: "Os seres humanos evoluíram diretamente dos chimpanzés modernos",
-            B: "DNA e RNA são tipos diferentes de ácidos nucleicos",
-            C: "Mutações genéticas podem ser benéficas, neutras ou prejudiciais",
-            D: "Mais de 98% do DNA humano é idêntico ao dos chimpanzés" }, 
-        impostora: "A",
-        justificativa: "A evolução não diz que viemos dos chimpanzés, mas sim que humanos e chimpanzés compartilham um **ancestral comum** que viveu há milhões de anos. Somos 'primos' evolutivos, não descendentes diretos deles."
-    },
-    { 
-        texto: "Sobre fenômenos da Terra e Geologia, qual destas opções NÃO é verdadeira?", 
-        opcoes: {
-            A: "O núcleo da Terra é tão quente quanto a superfície do Sol",
-            B: "O Monte Everest é o ponto mais alto da Terra em relação ao nível do mar",
-            C: "O diamante é o material mais duro e indestrutível que existe na natureza",
-            D: "As placas tectônicas se movem aproximadamente na mesma velocidade que nossas unhas crescem" }, 
-        impostora: "C",
-        justificativa: "Embora o diamante seja o material natural mais **duro** (resistente a riscos), ele é quebradiço. Se você der uma martelada em um diamante, ele irá estilhaçar. Além disso, existem materiais sintéticos e compostos espaciais mais resistentes."
-    },
-    { 
-        texto: "Sobre a água e suas propriedades químicas, qual destas afirmações é MENTIRA?", 
-        opcoes: {
-            A: "A água pura (destilada) não conduz eletricidade",
-            B: "A água é a única substância que se expande ao congelar",
-            C: "O som viaja cerca de 4 vezes mais rápido na água do que no ar",
-            D: "A água quente pode congelar mais rápido do que a água fria em certas condições" }, 
-        impostora: "B",
-        justificativa: "Embora seja uma propriedade rara e famosa da água, ela não é a única. Elementos como o Antimônio, Bismuto e Gálio também se expandem ao passar do estado líquido para o sólido."
-    },
-    { 
-        texto: "Sobre o cérebro humano, qual destas informações é FALSA?", 
-        opcoes: {
-            A: "Nós usamos apenas 10% da nossa capacidade cerebral",
-            B: "O cérebro consome cerca de 20% da energia total do corpo",
-            C: "Neurônios podem ser criados mesmo na fase adulta (neurogênese)",
-            D: "O cérebro não possui receptores de dor próprios" }, 
-        impostora: "A",
-        justificativa: "O mito dos 10% é uma das maiores mentiras da neurociência. Imagens de ressonância mostram que usamos praticamente todas as partes do cérebro ao longo do dia, mesmo para tarefas simples ou durante o sono."
-    },
-    { 
-        texto: "Sobre a Biologia e o Reino Animal, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "Os tubarões são peixes e não possuem ossos, seu esqueleto é de cartilagem",
-            B: "O sangue das lulas e polvos é azul devido à presença de cobre",
-            C: "Os morcegos são cegos e dependem exclusivamente do eco para se guiar",
-            D: "As girafas têm o mesmo número de vértebras no pescoço que os seres humanos" }, 
-        impostora: "C",
-        justificativa: "É um mito que morcegos são cegos. Eles enxergam muito bem (algumas espécies até melhor que humanos em certas condições), mas usam a ecolocalização como uma ferramenta extra para caçar insetos no escuro total."
-    },
-    { 
-        texto: "Sobre o Planeta Terra e sua atmosfera, qual destas opções está ERRADA?", 
-        opcoes: {
-            A: "O gás mais abundante na nossa atmosfera é o Oxigênio",
-            B: "A Grande Muralha da China não é visível do espaço a olho nu",
-            C: "O lugar mais seco do mundo é o Deserto do Atacama (ou partes da Antártida)",
-            D: "Relâmpagos podem atingir o mesmo lugar duas vezes (e frequentemente o fazem)" }, 
-        impostora: "A",
-        justificativa: "O gás mais abundante é o Nitrogênio (cerca de 78%). O Oxigênio é o segundo, compondo apenas cerca de 21% da nossa atmosfera."
-    },
-    { 
-        texto: "Na Física e Química, qual destes conceitos NÃO funciona como descrito?", 
-        opcoes: {
-            A: "O vidro é um sólido amorfo, não um líquido que escorre muito devagar",
-            B: "Átomos são compostos majoritariamente por espaço vazio",
-            C: "O fogo é um estado da matéria chamado plasma em todas as suas formas",
-            D: "É impossível alcançar a temperatura do Zero Absoluto (0 Kelvin)" }, 
-        impostora: "C",
-        justificativa: "O fogo comum (de uma vela ou fogueira) é geralmente um gás incandescente. Ele só se torna plasma se atingir temperaturas extremamente altas, onde os elétrons são arrancados dos átomos, o que não ocorre em chamas comuns."
-    },
-    { 
-        texto: "Sobre o Espaço e a exploração espacial, qual destas afirmações é MENTIRA?", 
-        opcoes: {
-            A: "Se você fosse exposto ao vácuo do espaço sem traje, seu corpo explodiria instantaneamente",
-            B: "Não existe gravidade zero real no espaço; os astronautas flutuam porque estão em queda livre",
-            C: "Júpiter é tão grande que todos os outros planetas do sistema solar caberiam dentro dele",
-            D: "A luz de algumas estrelas que vemos hoje pode ter vindo de estrelas que já morreram" }, 
-        impostora: "A",
-        justificativa: "O corpo humano não explode no vácuo. A pele e o sistema circulatório são fortes o suficiente para manter a pressão interna. Você morreria por falta de oxigênio (asfixia) em cerca de 1 a 2 minutos, mas não explodiria."
-    },
-    { 
-        texto: "Sobre a Saúde e o Corpo Humano, qual destas ideias é FALSA?", 
-        opcoes: {
-            A: "Tomar vitamina C não impede você de pegar um resfriado comum",
-            B: "O suor humano tem um cheiro forte naturalmente para espantar predadores",
-            C: "Nós perdemos calor por qualquer parte do corpo que esteja exposta, não só pela cabeça",
-            D: "Antibióticos servem apenas para matar bactérias e não funcionam contra vírus" }, 
-        impostora: "B",
-        justificativa: "O suor é praticamente inodoro (composto de água e sais). O cheiro ruim ocorre quando as bactérias que vivem na nossa pele quebram as proteínas presentes no suor de certas glândulas. O suor em si não tem cheiro."
-    },
-    // --- PERGUNTAS SOBRE MATEMATICA ---
-    { 
-        texto: "Sobre os números e suas classificações, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "O número 1 é o menor número primo que existe",
-            B: "O número 2 é o único número primo que também é par",
-            C: "O número 0 é considerado um número par",
-            D: "Números irracionais não podem ser escritos como uma fração de dois inteiros" }, 
-        impostora: "A",
-        justificativa: "Por definição matemática, números primos devem ser maiores que 1 e ter exatamente dois divisores (1 e ele mesmo). O número 1 tem apenas um divisor, portanto, o menor número primo é o 2."
-    },
-    { 
-        texto: "Qual destas propriedades geométricas sobre triângulos está ERRADA?", 
-        opcoes: {
-            A: "A soma dos ângulos internos de qualquer triângulo no plano é sempre 180°",
-            B: "Um triângulo equilátero possui todos os lados e ângulos iguais",
-            C: "É possível construir um triângulo com lados medindo 2cm, 3cm e 10cm",
-            D: "O Teorema de Pitágoras só se aplica a triângulos retângulos" }, 
-        impostora: "C",
-        justificativa: "Pela 'Desigualdade Triangular', a soma de dois lados de um triângulo deve ser sempre maior que o terceiro lado. No caso (2+3), a soma é 5, que é menor que 10, logo os lados não conseguem se fechar para formar um triângulo."
-    },
-    { 
-        texto: "Sobre o número Pi ($\pi$), qual destas informações é MENTIRA?", 
-        opcoes: {
-            A: "Ele representa a razão entre o perímetro e o diâmetro de um círculo",
-            B: "O valor exato de Pi é 3,14159, e as casas decimais param por aí",
-            C: "Ele é um número irracional e transcendente",
-            D: "O recorde mundial de memorização de casas decimais do Pi passa de 70.000 dígitos" }, 
-        impostora: "B",
-        justificativa: "Pi é um número infinito e não periódico. O valor 3,14159 é apenas uma aproximação; suas casas decimais continuam para sempre sem nunca entrar em uma sequência repetitiva finita."
-    },
-    { 
-        texto: "Na lógica das operações matemáticas, qual destas afirmações NÃO é verdadeira?", 
-        opcoes: {
-            A: "Qualquer número (exceto o zero) elevado a zero é igual a 1",
-            B: "A divisão de qualquer número por zero resulta em infinito",
-            C: "A ordem das parcelas não altera a soma na adição",
-            D: "Multiplicar dois números negativos resulta em um número positivo" }, 
-        impostora: "B",
-        justificativa: "A divisão por zero não é 'infinito', ela é considerada uma **indeterminação** ou 'não definida' na matemática convencional. Não existe um número que, multiplicado por zero, resulte em algo diferente de zero."
-    },
-    { 
-        texto: "Sobre os polígonos, qual destas opções é a FALSA?", 
-        opcoes: {
-            A: "Um hexágono possui exatamente 6 lados",
-            B: "Um quadrado é tecnicamente um tipo de retângulo",
-            C: "A soma dos ângulos externos de qualquer polígono convexo é sempre 360°",
-            D: "Um círculo é considerado um polígono de infinitos lados na geometria euclidiana" }, 
-        impostora: "D",
-        justificativa: "Embora possamos aproximar um círculo usando polígonos com muitos lados (limites), por definição, um polígono deve ter lados retos. O círculo é uma curva fechada e não se encaixa na definição estrita de polígono."
-    },
-    { 
-        texto: "Sobre a lógica das operações e sinais, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "Subtrair um número negativo de outro número é o mesmo que somar o valor absoluto dele",
-            B: "O produto de três números negativos será sempre um número negativo",
-            C: "Dividir um número por 0,5 é o mesmo que multiplicar esse número por 2",
-            D: "O quadrado de qualquer número real (positivo ou negativo) é sempre um número positivo" }, 
-        impostora: "D",
-        justificativa: "A regra diz que o quadrado de um número real não é negativo, mas existe uma exceção: o zero ($0^2 = 0$). Como o zero não é positivo nem negativo (é neutro), a afirmação de que o resultado é 'sempre positivo' torna-se falsa."
-    },
-    { 
-        texto: "Qual destas afirmações sobre probabilidade e estatística está ERRADA?", 
-        opcoes: {
-            A: "Se você jogar uma moeda 10 vezes e der 'Cara' em todas, a chance de dar 'Coroa' na próxima é maior que 50%",
-            B: "A média aritmética de um conjunto de dados pode ser um valor que não existe no conjunto",
-            C: "A probabilidade de um evento impossível ocorrer é representada pelo número 0",
-            D: "Em um lançamento de um dado comum de 6 faces, a chance de sair um número par é de 1/2" }, 
-        impostora: "A",
-        justificativa: "Isso é conhecido como a 'Falácia do Apostador'. Cada lançamento de moeda é um evento independente. A moeda não tem memória, então a chance continua sendo exatamente 50% para cada lado, não importa o que aconteceu antes."
-    },
-    { 
-        texto: "Sobre unidades de medida e geometria, qual destas opções NÃO é verdadeira?", 
-        opcoes: {
-            A: "Um litro de água ocupa exatamente o volume de um decímetro cúbico ($1 dm^3$)",
-            B: "Um hectare é uma unidade de área que equivale a 10.000 metros quadrados",
-            C: "Em um relógio analógico, o ângulo formado entre os ponteiros às 3:00 é de exatamente 90°",
-            D: "Um quilômetro quadrado ($1 km^2$) equivale a 1.000 metros quadrados" }, 
-        impostora: "D",
-        justificativa: "Um quilômetro quadrado equivale a $1.000m \times 1.000m$, o que resulta em 1.000.000 (um milhão) de metros quadrados. Muita gente confunde a conversão linear (1km = 1000m) com a de área."
-    },
-    { 
-        texto: "Na teoria dos conjuntos e números, qual destas classificações está INCORRETA?", 
-        opcoes: {
-            A: "Todo número inteiro é também um número racional",
-            B: "O conjunto dos números naturais inclui todos os números negativos",
-            C: "Dízimas periódicas (como 0,333...) são consideradas números racionais",
-            D: "A raiz quadrada de 2 ($\sqrt{2}$) é um exemplo clássico de número irracional" }, 
-        impostora: "B",
-        justificativa: "O conjunto dos números naturais ($\mathbb{N}$) compreende apenas os números inteiros não-negativos ($0, 1, 2, 3...$). Os números negativos pertencem ao conjunto dos Números Inteiros ($\mathbb{Z}$)."
-    },
-    { 
-        texto: "Sobre o conceito de infinito e limites, qual destas ideias é MENTIRA?", 
-        opcoes: {
-            A: "Existem infinitos números entre o 0 e o 1",
-            B: "O infinito não é um número, mas sim um conceito de algo sem fim",
-            C: "Alguns infinitos são maiores do que outros (como o conjunto dos reais vs. naturais)",
-            D: "Ao somar 1 a um número infinito, o resultado será um 'infinito maior'" }, 
-        impostora: "D",
-        justificativa: "Na matemática dos números transfinitos, somar 1 ao infinito (denotado como $\aleph_0$) não cria um infinito maior; o resultado continua sendo o mesmo nível de infinito. Para obter um infinito de ordem superior, seriam necessárias outras operações, como o conjunto das partes."
-    },
-    { 
-        texto: "Sobre a geometria de sólidos (3D), qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "Um cubo possui exatamente 12 arestas",
-            B: "Uma esfera não possui nenhuma face plana, vértice ou aresta",
-            C: "Um cilindro é considerado um poliedro",
-            D: "Um cone possui apenas um vértice (o ápice)" }, 
-        impostora: "C",
-        justificativa: "Poliedros são sólidos cujas faces são todas polígonos (planas e retas). Como o cilindro tem superfícies curvas, ele pertence ao grupo dos 'corpos redondos' e não dos poliedros."
-    },
-    { 
-        texto: "Na aritmética e propriedades dos números, qual destas regras está ERRADA?", 
-        opcoes: {
-            A: "Um número é divisível por 3 se a soma de seus algarismos for divisível por 3",
-            B: "Todo número terminado em 0 é divisível por 2, 5 e 10",
-            C: "O número 1 é o elemento neutro da multiplicação",
-            D: "A raiz quadrada de um número negativo resulta sempre em 0" }, 
-        impostora: "D",
-        justificativa: "No conjunto dos Números Reais ($\mathbb{R}$), não existe raiz quadrada de número negativo. No conjunto dos Números Complexos ($\mathbb{C}$), o resultado envolve a unidade imaginária ($i$). Nunca resulta em 0."
-    },
-    { 
-        texto: "Sobre ângulos e trigonometria, qual destas afirmações é MENTIRA?", 
-        opcoes: {
-            A: "Ângulos suplementares são dois ângulos que somados resultam em 180°",
-            B: "O seno de um ângulo de 90° é igual a 0",
-            C: "Um ângulo reto mede exatamente 90 graus",
-            D: "O cosseno de 0° é igual a 1" }, 
-        impostora: "B",
-        justificativa: "O seno de 90° é igual a 1. Quem é igual a 0 nesse ângulo é o cosseno ($\cos 90° = 0$). É uma confusão clássica nas tabelas trigonométricas."
-    },
-    { 
-        texto: "Qual destas afirmações sobre lógica e conjuntos é a FALSA?", 
-        opcoes: {
-            A: "A intersecção de dois conjuntos são os elementos que aparecem em ambos ao mesmo tempo",
-            B: "Um conjunto vazio é um subconjunto de qualquer outro conjunto",
-            C: "A negação de 'Todos os alunos passaram' é 'Nenhum aluno passou'",
-            D: "Se A está contido em B, e B está contido em C, então A está contido em C" }, 
-        impostora: "C",
-        justificativa: "Na lógica matemática, a negação de 'Todos' não é 'Nenhum', mas sim 'Pelo menos um não'. Para provar que a frase é falsa, basta encontrar um único aluno que não passou, e não necessariamente todos."
-    },
-    { 
-        texto: "Sobre o sistema de numeração e bases, qual destas opções NÃO é verdadeira?", 
-        opcoes: {
-            A: "O sistema binário utiliza apenas os algarismos 0 e 1",
-            B: "No sistema hexadecimal, a letra 'A' representa o número 10",
-            C: "O número romano 'LL' representa o número 100",
-            D: "Nosso sistema decimal é posicional, ou seja, o valor do algarismo depende de onde ele está" }, 
-        impostora: "C",
-        justificativa: "Nos números romanos, os símbolos V, L e D nunca podem ser repetidos para formar um número. O número 100 é representado apenas pela letra 'C'. Escrever 'LL' é gramaticalmente incorreto no sistema romano."
-    },
-    // --- PERGUNTAS SOBRE ATUALIDADE ---
-    { 
-        texto: "Sobre a história do Cinema e o Oscar, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "O filme 'Parasita' foi o primeiro longa de língua não inglesa a vencer a categoria de Melhor Filme",
-            B: "Walt Disney é a pessoa que detém o recorde de maior número de estatuetas do Oscar na história",
-            C: "O filme 'Titanic' detém sozinho o recorde de maior vencedor de Oscars de todos os tempos",
-            D: "Meryl Streep é a atriz com o maior número de indicações ao Oscar até hoje" }, 
-        impostora: "C",
-        justificativa: "Titanic não detém o recorde sozinho. Ele divide o posto de maior vencedor (11 estatuetas) com 'Ben-Hur' (1959) e 'O Senhor dos Anéis: O Retorno do Rei' (2003)."
-    },
-    { 
-        texto: "Na História da Arte e seus grandes mestres, qual destas opções está ERRADA?", 
-        opcoes: {
-            A: "Vincent van Gogh vendeu apenas um quadro (ou muito poucos) enquanto estava vivo",
-            B: "Leonardo da Vinci levou mais de 10 anos para terminar a pintura da Monalisa",
-            C: "Pablo Picasso é o principal expoente do movimento artístico conhecido como Surrealismo",
-            D: "Michelangelo pintou o teto da Capela Sistina deitado de costas em andaimes" }, 
-        impostora: "C",
-        justificativa: "Embora Picasso tenha tido fases variadas, ele é o pai e principal expoente do **Cubismo**. O maior nome do Surrealismo é Salvador Dalí."
-    },
-    { 
-        texto: "Sobre Atualidades e Geografia Política, qual destas afirmações é MENTIRA?", 
-        opcoes: {
-            A: "A Organização das Nações Unidas (ONU) tem sua sede principal localizada em Genebra, na Suíça",
-            B: "A Índia superou a China e se tornou o país mais populoso do mundo recentemente",
-            C: "O Reino Unido não faz mais parte da União Europeia após o processo do Brexit",
-            D: "A OTAN é uma aliança militar que conta com países da América do Norte e da Europa" }, 
-        impostora: "A",
-        justificativa: "A sede principal da ONU fica em **Nova York**, nos Estados Unidos. Genebra abriga uma importante sede europeia, mas a sede mundial oficial é em território americano."
-    },
-    { 
-        texto: "Sobre grandes franquias do Cinema, qual destas informações NÃO é verdadeira?", 
-        opcoes: {
-            A: "Em 'Star Wars', a famosa frase 'Luke, eu sou seu pai' nunca foi dita exatamente assim no filme original",
-            B: "O personagem James Bond (007) já foi interpretado por mais de 5 atores diferentes no cinema oficial",
-            C: "A Marvel Studios pertence à Disney, enquanto os direitos cinematográficos do Homem-Aranha pertencem à Sony",
-            D: "O primeiro filme da saga Harry Potter foi dirigido por Steven Spielberg" }, 
-        impostora: "D",
-        justificativa: "Steven Spielberg chegou a ser convidado, mas recusou. O diretor do primeiro filme (A Pedra Filosofal) foi Chris Columbus."
-    },
-    { 
-        texto: "Sobre Redes Sociais e Tecnologia atual, qual destas opções é a FALSA?", 
-        opcoes: {
-            A: "O YouTube foi criado originalmente por ex-funcionários do PayPal",
-            B: "A rede social TikTok pertence a uma empresa chinesa chamada ByteDance",
-            C: "O Instagram pertencia ao Google antes de ser comprado pelo Facebook (Meta)",
-            D: "O Twitter mudou oficialmente seu nome e marca para 'X' sob o comando de Elon Musk" }, 
-        impostora: "C",
-        justificativa: "O Instagram nunca pertenceu ao Google. Ele era uma startup independente fundada por Kevin Systrom e Mike Krieger até ser comprada diretamente pelo Facebook em 2012."
-    },
-    { 
-        texto: "Sobre a premiação do Oscar e recordes individuais, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "O ator Jack Nicholson é o homem com o maior número de indicações ao Oscar na história",
-            B: "Fernanda Montenegro foi a primeira atriz latino-americana indicada ao Oscar de Melhor Atriz",
-            C: "Anthony Hopkins é o ator mais velho a vencer um Oscar de atuação",
-            D: "Katherine Hepburn é a recordista absoluta de estatuetas de Melhor Atriz (venceu 4 vezes)" }, 
-        impostora: "B",
-        justificativa: "Embora Fernanda Montenegro tenha sido a primeira brasileira (e única até hoje) indicada, a primeira latino-americana a concorrer na categoria de Melhor Atriz foi a mexicana **Salma Hayek** (por Frida), ou tecnicamente, se considerarmos coadjuvantes e outras categorias, nomes como Katy Jurado vieram antes."
-    },
-    { 
-        texto: "Na história da Música e Bandas Icônicas, qual destas opções está ERRADA?", 
-        opcoes: {
-            A: "A banda Queen se apresentou no primeiro Rock in Rio, em 1985",
-            B: "Os Beatles detêm o recorde de maior número de álbuns no topo das paradas da Billboard",
-            C: "Michael Jackson compôs a música 'We Are the World' sozinho em uma única noite",
-            D: "A banda Nirvana é considerada a principal precursora do movimento Grunge de Seattle" }, 
-        impostora: "C",
-        justificativa: "Michael Jackson não escreveu 'We Are the World' sozinho. A música foi composta em parceria com **Lionel Richie**. Eles trabalharam juntos na composição para o projeto USA for Africa."
-    },
-    { 
-        texto: "Sobre a Arte Renascentista e seus segredos, qual destas afirmações é MENTIRA?", 
-        opcoes: {
-            A: "A estátua 'Davi', de Michelangelo, foi esculpida em um bloco de mármore que outros artistas haviam rejeitado",
-            B: "Leonardo da Vinci escrevia suas notas de forma invertida (escrita em espelho)",
-            C: "A pintura 'A Última Ceia' foi feita usando uma técnica de afresco tradicional que dura séculos intacta",
-            D: "O nascimento de Vênus, de Botticelli, foi uma das primeiras obras pintadas em tela (canvas) na Toscana" }, 
-        impostora: "C",
-        justificativa: "Leonardo da Vinci **não** usou o afresco tradicional (que envolve pintar sobre o reboco úmido). Ele experimentou uma técnica de têmpera e óleo sobre a parede seca. Por causa disso, a obra começou a se deteriorar apenas alguns anos depois de pronta."
-    },
-    { 
-        texto: "Sobre o Universo Cinematográfico (MCU e outros), qual destas informações NÃO é verdadeira?", 
-        opcoes: {
-            A: "O primeiro filme lançado oficialmente no MCU foi 'Homem de Ferro' (2008)",
-            B: "O ator Hugh Jackman detém o recorde mundial pelo tempo mais longo interpretando um super-herói da Marvel nos cinemas",
-            C: "O vilão Thanos foi criado por Stan Lee e Jack Kirby nos quadrinhos da década de 60",
-            D: "O filme 'Vingadores: Ultimato' foi, por um tempo, a maior bilheteria da história do cinema" }, 
-        impostora: "C",
-        justificativa: "Thanos não foi criado pela dupla Stan Lee e Jack Kirby. Ele foi criado por **Jim Starlin**, aparecendo pela primeira vez em 1973 (na revista Iron Man #55)."
-    },
-    { 
-        texto: "Sobre Atualidades e Tecnologia de Inteligência Artificial, qual destas opções é a FALSA?", 
-        opcoes: {
-            A: "O ChatGPT foi desenvolvido pela empresa OpenAI, que tem a Microsoft como uma de suas maiores investidoras",
-            B: "A Deep Blue, da IBM, foi a primeira IA a vencer um campeão mundial de xadrez (Garry Kasparov)",
-            C: "O termo 'Inteligência Artificial' foi cunhado pela primeira vez no ano de 2010 com o surgimento do iPhone",
-            D: "Modelos de linguagem como o GPT-4 são treinados com trilhões de parâmetros e dados da internet" }, 
-        impostora: "C",
-        justificativa: "O termo 'Inteligência Artificial' é muito mais antigo. Ele foi cunhado por **John McCarthy em 1956**, durante a famosa Conferência de Dartmouth. A área já existia décadas antes dos smartphones."
-    },
-    { 
-        texto: "Sobre a história da Disney e suas animações, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "O filme 'Branca de Neve e os Sete Anões' foi o primeiro longa-metragem de animação da história",
-            B: "Mickey Mouse não foi o primeiro personagem criado por Walt Disney; antes dele existia o Coelho Oswald",
-            C: "A animação 'O Rei Leão' foi acusada de plagiar uma série japonesa chamada 'Kimba, o Leão Branco'",
-            D: "O personagem Pateta foi criado originalmente com o nome de 'Dippy Dawg'" }, 
-        impostora: "A",
-        justificativa: "Embora seja o mais famoso e o primeiro da Disney, 'Branca de Neve' (1937) não foi o primeiro do mundo. Esse título pertence ao filme argentino 'El Apóstol' (1917), de Quirino Cristiani, feito com recortes de papel."
-    },
-    { 
-        texto: "Na história do Rock e da Música Pop, qual destas opções está ERRADA?", 
-        opcoes: {
-            A: "Freddie Mercury, vocalista do Queen, nasceu em Zanzibar (na atual Tanzânia)",
-            B: "A música 'Yesterday', dos Beatles, é uma das canções com mais versões cover na história",
-            C: "O álbum 'Thriller', de Michael Jackson, é o disco mais vendido de todos os tempos",
-            D: "Elvis Presley escreveu a maioria de seus grandes sucessos, como 'Hound Dog' e 'Suspicious Minds'" }, 
-        impostora: "D",
-        justificativa: "Elvis Presley raramente escrevia suas próprias músicas. Ele era um intérprete extraordinário, mas a maioria de seus sucessos foi escrita por compositores contratados, como a dupla Jerry Leiber e Mike Stoller."
-    },
-    { 
-        texto: "Sobre a Arte Contemporânea e Museus, qual destas afirmações é MENTIRA?", 
-        opcoes: {
-            A: "O Museu do Louvre, em Paris, já foi originalmente uma fortaleza militar",
-            B: "A obra 'A Fonte' (um mictório assinado como R. Mutt) foi criada por Andy Warhol",
-            C: "O MASP, em São Paulo, possui a maior coleção de arte europeia do Hemisfério Sul",
-            D: "Banksy é um artista de rua britânico cuja verdadeira identidade permanece anônima" }, 
-        impostora: "B",
-        justificativa: "A obra 'A Fonte' é de **Marcel Duchamp**, um dos principais nomes do movimento Dadaísta. Andy Warhol é o ícone da Pop Art, famoso pelas latas de sopa Campbell e retratos da Marilyn Monroe."
-    },
-    { 
-        texto: "Sobre a franquia 'Harry Potter', qual destas informações NÃO é verdadeira?", 
-        opcoes: {
-            A: "J.K. Rowling teve a ideia da história enquanto estava em um trem parado",
-            B: "A autora exigiu que o elenco dos filmes fosse composto majoritariamente por atores britânicos",
-            C: "O ator que interpretou Alvo Dumbledore foi o mesmo nos oito filmes da saga",
-            D: "O título original do primeiro livro no Reino Unido é 'Harry Potter and the Philosopher's Stone'" }, 
-        impostora: "C",
-        justificativa: "O ator original, Richard Harris, faleceu após o segundo filme (*A Câmara Secreta*). Ele foi substituído por Michael Gambon a partir de *O Prisioneiro de Azkaban* até o final da série."
-    },
-    { 
-        texto: "Sobre Cinema e Efeitos Especiais, qual destas opções é a FALSA?", 
-        opcoes: {
-            A: "O filme 'Jurassic Park' (1993) usa mais animatrônicos (robôs) do que computação gráfica (CGI)",
-            B: "O primeiro filme a usar CGI de forma extensa para criar um personagem principal foi 'Toy Story'",
-            C: "A trilogia 'O Senhor dos Anéis' foi filmada inteiramente na Austrália devido às paisagens exóticas",
-            D: "Alfred Hitchcock nunca venceu um Oscar de Melhor Diretor, apesar de ter sido indicado cinco vezes" }, 
-        impostora: "C",
-        justificativa: "A trilogia foi filmada inteiramente na **Nova Zelândia**, terra natal do diretor Peter Jackson. A Austrália é um país vizinho, mas não foi o local das filmagens da Terra-Média."
-    },
-    { 
-        texto: "Sobre a história da Disney e suas animações, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "O filme 'Branca de Neve e os Sete Anões' foi o primeiro longa-metragem de animação da história",
-            B: "Mickey Mouse não foi o primeiro personagem criado por Walt Disney; antes dele existia o Coelho Oswald",
-            C: "A animação 'O Rei Leão' foi acusada de plagiar uma série japonesa chamada 'Kimba, o Leão Branco'",
-            D: "O personagem Pateta foi criado originalmente com o nome de 'Dippy Dawg'" }, 
-        impostora: "A",
-        justificativa: "Embora seja o mais famoso e o primeiro da Disney, 'Branca de Neve' (1937) não foi o primeiro do mundo. Esse título pertence ao filme argentino 'El Apóstol' (1917), de Quirino Cristiani, feito com recortes de papel."
-    },
-    { 
-        texto: "Na história do Rock e da Música Pop, qual destas opções está ERRADA?", 
-        opcoes: {
-            A: "Freddie Mercury, vocalista do Queen, nasceu em Zanzibar (na atual Tanzânia)",
-            B: "A música 'Yesterday', dos Beatles, é uma das canções com mais versões cover na história",
-            C: "O álbum 'Thriller', de Michael Jackson, é o disco mais vendido de todos os tempos",
-            D: "Elvis Presley escreveu a maioria de seus grandes sucessos, como 'Hound Dog' e 'Suspicious Minds'" }, 
-        impostora: "D",
-        justificativa: "Elvis Presley raramente escrevia suas próprias músicas. Ele era um intérprete extraordinário, mas a maioria de seus sucessos foi escrita por compositores contratados, como a dupla Jerry Leiber e Mike Stoller."
-    },
-    { 
-        texto: "Sobre a Arte Contemporânea e Museus, qual destas afirmações é MENTIRA?", 
-        opcoes: {
-            A: "O Museu do Louvre, em Paris, já foi originalmente uma fortaleza militar",
-            B: "A obra 'A Fonte' (um mictório assinado como R. Mutt) foi criada por Andy Warhol",
-            C: "O MASP, em São Paulo, possui a maior coleção de arte europeia do Hemisfério Sul",
-            D: "Banksy é um artista de rua britânico cuja verdadeira identidade permanece anônima" }, 
-        impostora: "B",
-        justificativa: "A obra 'A Fonte' é de **Marcel Duchamp**, um dos principais nomes do movimento Dadaísta. Andy Warhol é o ícone da Pop Art, famoso pelas latas de sopa Campbell e retratos da Marilyn Monroe."
-    },
-    { 
-        texto: "Sobre a franquia 'Harry Potter', qual destas informações NÃO é verdadeira?", 
-        opcoes: {
-            A: "J.K. Rowling teve a ideia da história enquanto estava em um trem parado",
-            B: "A autora exigiu que o elenco dos filmes fosse composto majoritariamente por atores britânicos",
-            C: "O ator que interpretou Alvo Dumbledore foi o mesmo nos oito filmes da saga",
-            D: "O título original do primeiro livro no Reino Unido é 'Harry Potter and the Philosopher's Stone'" }, 
-        impostora: "C",
-        justificativa: "O ator original, Richard Harris, faleceu após o segundo filme (A Câmara Secreta). Ele foi substituído por Michael Gambon a partir de O Prisioneiro de Azkaban até o final da série."
-    },
-    { 
-        texto: "Sobre Cinema e Efeitos Especiais, qual destas opções é a FALSA?", 
-        opcoes: {
-            A: "O filme 'Jurassic Park' (1993) usa mais animatrônicos (robôs) do que computação gráfica (CGI)",
-            B: "O primeiro filme a usar CGI de forma extensa para criar um personagem principal foi 'Toy Story'",
-            C: "A trilogia 'O Senhor dos Anéis' foi filmada inteiramente na Austrália devido às paisagens exóticas",
-            D: "Alfred Hitchcock nunca venceu um Oscar de Melhor Diretor, apesar de ter sido indicado cinco vezes" }, 
-        impostora: "C",
-        justificativa: "A trilogia foi filmada inteiramente na **Nova Zelândia**, terra natal do diretor Peter Jackson. A Austrália é um país vizinho, mas não foi o local das filmagens da Terra-Média."
-    },
-    // --- PERGUNTAS SOBRE GEOGRAFIA E HISTORIA ---
-    { 
-        texto: "Sobre a Geografia do Brasil, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "O Brasil faz fronteira com todos os países da América do Sul, exceto Chile e Equador",
-            B: "O ponto mais alto do Brasil é o Pico da Neblina, localizado na Serra do Imeri",
-            C: "O Monte Caburaí, em Roraima, é o ponto mais ao norte do território brasileiro",
-            D: "O Rio Amazonas é o mais longo do mundo, mas o Rio Nilo possui o maior volume de água" }, 
-        impostora: "D",
-        justificativa: "A afirmação está invertida. O Rio Amazonas é o maior do mundo tanto em extensão quanto em volume de água. O Rio Nilo é historicamente o segundo mais longo, mas não chega nem perto do volume de água do Amazonas."
-    },
-    { 
-        texto: "Na História do Brasil, qual destas opções está ERRADA?", 
-        opcoes: {
-            A: "O Brasil foi o último país das Américas a abolir a escravidão oficialmente",
-            B: "A Proclamação da República em 1889 foi um movimento liderado por militares e civis com grande apoio popular nas ruas",
-            C: "Dom Pedro II governou o Brasil por quase 50 anos durante o Segundo Reinado",
-            D: "A Guerra do Paraguai foi o maior conflito armado internacional ocorrido na América do Sul" }, 
-        impostora: "B",
-        justificativa: "A Proclamação da República foi, na verdade, um golpe militar com apoio de elites agrárias. Historiadores descrevem que o povo assistiu a tudo 'bestializado', sem entender ou participar ativamente do evento."
-    },
-    { 
-        texto: "Sobre a Segunda Guerra Mundial, qual destas informações é MENTIRA?", 
-        opcoes: {
-            A: "A Alemanha Nazista e a União Soviética assinaram um pacto de não agressão antes do início da guerra",
-            B: "A Itália foi um dos países que compunham o Eixo junto com Alemanha e Japão",
-            C: "O ataque japonês a Pearl Harbor foi o evento que motivou a entrada oficial dos EUA na guerra",
-            D: "O Dia D foi a maior invasão marítima da história e ocorreu nas praias da Itália" }, 
-        impostora: "D",
-        justificativa: "O Dia D (Operação Overlord) ocorreu nas praias da **Normandia, na França**, não na Itália. Foi o desembarque das tropas aliadas para libertar a França ocupada pelos nazistas."
-    },
-    { 
-        texto: "Qual destas curiosidades geográficas mundiais NÃO é verdadeira?", 
-        opcoes: {
-            A: "A Rússia possui um território tão vasto que atravessa 11 fusos horários diferentes",
-            B: "O Deserto do Saara é o maior deserto do mundo em extensão territorial",
-            C: "A Turquia é um país transcontinental, possuindo terras tanto na Europa quanto na Ásia",
-            D: "O Mar Morto é, na verdade, um lago de água salgada e o ponto mais baixo da superfície terrestre" }, 
-        impostora: "B",
-        justificativa: "Cientificamente, um deserto é definido pela baixa precipitação. Portanto, o maior deserto do mundo é a **Antártida**, seguida pelo Ártico. O Saara é apenas o maior deserto *quente*."
-    },
-    { 
-        texto: "Sobre a Revolução Industrial, qual destas afirmações é a FALSA?", 
-        opcoes: {
-            A: "A Inglaterra foi o berço da revolução devido às suas reservas de carvão e ferro",
-            B: "O motor a vapor foi a principal inovação que impulsionou a mecanização das fábricas",
-            C: "A revolução eliminou imediatamente o trabalho infantil devido ao aumento da produtividade das máquinas",
-            D: "O movimento Ludista consistia em trabalhadores que quebravam máquinas por acreditarem que elas roubavam seus empregos" }, 
-        impostora: "C",
-        justificativa: "Pelo contrário, a Revolução Industrial inicialmente intensificou o trabalho infantil. Crianças eram usadas em minas e fábricas têxteis por serem pequenas e receberem salários muito menores; leis contra isso só surgiram décadas depois."
-    },
-    { 
-        texto: "Sobre as Grandes Navegações e a Era dos Descobrimentos, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "Cristóvão Colombo morreu acreditando que tinha chegado às Índias, e não a um novo continente",
-            B: "Pedro Álvares Cabral foi o primeiro navegador europeu a chegar à Índia contornando a África",
-            C: "O Tratado de Tordesilhas dividiu as terras 'descobertas' entre Portugal e Espanha",
-            D: "Fernão de Magalhães liderou a primeira expedição que completou a circum-navegação da Terra" }, 
-        impostora: "B",
-        justificativa: "O primeiro navegador a chegar à Índia contornando o Cabo da Boa Esperança foi **Vasco da Gama**, em 1498. Cabral liderou a segunda expedição (aquela que passou pelo Brasil em 1500) com o objetivo de consolidar a rota de Vasco da Gama."
-    },
-    { 
-        texto: "Sobre a Geografia da Ásia, qual destas informações está ERRADA?", 
-        opcoes: {
-            A: "O Monte Everest, a montanha mais alta do mundo, fica na fronteira entre o Nepal e a China",
-            B: "O Japão é um arquipélago composto por quatro ilhas principais e milhares de ilhas menores",
-            C: "O Rio Yangtzé é o maior rio do continente asiático e corre inteiramente dentro da China",
-            D: "O Sudeste Asiático é a única região do mundo onde o clima é exclusivamente desértico" }, 
-        impostora: "D",
-        justificativa: "O Sudeste Asiático (onde ficam Tailândia, Vietnã, Indonésia) possui um clima predominantemente **tropical e equatorial**, com florestas densas e monções (muita chuva). Não há desertos nessa região específica."
-    },
-    { 
-        texto: "Na História Antiga, qual destas afirmações sobre o Egito é MENTIRA?", 
-        opcoes: {
-            A: "As Pirâmides de Gizé foram construídas por escravos hebreus durante o reinado de Cleópatra",
-            B: "O Rio Nilo era considerado sagrado e essencial para a agricultura devido às suas cheias anuais",
-            C: "A escrita egípcia utilizava símbolos chamados hieróglifos, que foram decifrados pela Pedra de Rosetta",
-            D: "Os egípcios acreditavam na vida após a morte e, por isso, praticavam a mumificação" }, 
-        impostora: "A",
-        justificativa: "As pirâmides foram construídas milhares de anos antes de Cleópatra e do Êxodo bíblico. Evidências arqueológicas modernas sugerem que os construtores eram trabalhadores remunerados e camponeses recrutados, e não escravos."
-    },
-    { 
-        texto: "Sobre recordes e extremos geográficos, qual destas opções NÃO é verdadeira?", 
-        opcoes: {
-            A: "O maior país do mundo em extensão territorial é a Rússia",
-            B: "A Austrália é o único país do mundo que ocupa um continente inteiro sozinho",
-            C: "O Alasca é o maior estado dos Estados Unidos em área, mas o menos populoso",
-            D: "O Canal do Panamá liga o Oceano Atlântico ao Oceano Índico através da América Central" }, 
-        impostora: "D",
-        justificativa: "O Canal do Panamá liga o Oceano Atlântico ao **Oceano Pacífico**. O Oceano Índico fica do outro lado do mundo, entre a África, a Ásia e a Oceania."
-    },
-    { 
-        texto: "Sobre a Guerra Fria, qual destas afirmações é a FALSA?", 
-        opcoes: {
-            A: "O Muro de Berlim foi construído para impedir que os habitantes do lado oriental fugissem para o ocidental",
-            B: "A Crise dos Mísseis em Cuba foi o momento em que o mundo chegou mais perto de uma guerra nuclear",
-            C: "A Guerra Fria terminou oficialmente com a queda do Império Romano do Oriente no século XV",
-            D: "A Corrida Espacial resultou na chegada do homem à Lua pela missão Apollo 11 em 1969" }, 
-        impostora: "C",
-        justificativa: "A Guerra Fria foi um conflito do século XX (1947–1991). O Império Romano do Oriente (Bizantino) caiu em 1453, marcando o fim da Idade Média, o que não tem nenhuma relação com o conflito entre EUA e URSS."
-    },
-    { 
-        texto: "Sobre a Geografia da Europa, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "O Rio Danúbio atravessa ou faz fronteira com 10 países diferentes",
-            B: "O Vaticano é o menor país do mundo e fica localizado dentro de Roma",
-            C: "A Islândia é uma ilha vulcânica que possui vulcões ativos e geleiras",
-            D: "O Reino Unido é composto apenas pela Inglaterra e pela Escócia" }, 
-        impostora: "D",
-        justificativa: "O Reino Unido é composto por **quatro** nações: Inglaterra, Escócia, País de Gales e Irlanda do Norte. Muita gente esquece dos últimos dois ou confunde Reino Unido com Grã-Bretanha."
-    },
-    { 
-        texto: "Na História do Brasil Imperial, qual destas opções está ERRADA?", 
-        opcoes: {
-            A: "D. Pedro I declarou a independência do Brasil às margens do Riacho Ipiranga",
-            B: "A Lei Áurea foi assinada pelo Imperador D. Pedro II enquanto ele estava em viagem",
-            C: "A Guerra dos Farrapos foi o conflito mais longo da história do Império",
-            D: "Carlota Joaquina era a mãe de D. Pedro I e esposa de D. João VI" }, 
-        impostora: "B",
-        justificativa: "A Lei Áurea foi assinada pela **Princesa Isabel**, que era a regente do Brasil na época, justamente porque seu pai, D. Pedro II, estava na Europa para tratar da saúde."
-    },
-    { 
-        texto: "Sobre a Antiguidade Clássica (Grécia e Roma), qual destas afirmações é MENTIRA?", 
-        opcoes: {
-            A: "A democracia surgiu em Atenas, onde todos os habitantes podiam votar",
-            B: "O Império Romano chegou a dominar quase toda a bacia do Mar Mediterrâneo",
-            C: "Esparta era uma cidade-estado focada quase inteiramente no treinamento militar",
-            D: "Júlio César foi um ditador romano que foi assassinado por senadores" }, 
-        impostora: "A",
-        justificativa: "A democracia ateniense era restrita. Apenas **cidadãos** (homens, filhos de pais atenienses e livres) podiam votar. Mulheres, escravos e estrangeiros (metecos) não tinham direitos políticos."
-    },
-    { 
-        texto: "Qual destas curiosidades sobre a Geografia da África é a FALSA?", 
-        opcoes: {
-            A: "A África é o único continente atravessado tanto pelo Meridiano de Greenwich quanto pela Linha do Equador",
-            B: "O Monte Kilimanjaro é o ponto mais alto do continente e fica na Tanzânia",
-            C: "A Nigéria é o país mais populoso do continente africano",
-            D: "O Egito é o único país da África que possui pirâmides antigas em seu território" }, 
-        impostora: "D",
-        justificativa: "O **Sudão** possui muito mais pirâmides do que o Egito (cerca de 200 contra 120 do Egito). Elas foram construídas pelo Reino de Kush, mas são menos famosas mundialmente."
-    },
-    { 
-        texto: "Sobre a Revolução Francesa, qual destas afirmações é a FALSA?", 
-        opcoes: {
-            A: "A queda da Bastilha é considerada o marco inicial do movimento",
-            B: "Napoleão Bonaparte foi o rei que foi guilhotinado durante o Terror",
-            C: "O lema da revolução era 'Liberdade, Igualdade e Fraternidade'",
-            D: "A Declaração dos Direitos do Homem e do Cidadão foi um dos seus principais documentos" }, 
-        impostora: "B",
-        justificativa: "O rei guilhotinado foi **Luís XVI**. Napoleão Bonaparte surgiu no final da revolução como um general que eventualmente deu um golpe (18 de Brumário) e se tornou Imperador."
-    },
-    { 
-        texto: "Sobre a Geografia da América do Sul, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "O Deserto do Atacama, no Chile, é considerado o lugar mais seco do planeta",
-            B: "A Cordilheira dos Andes atravessa sete países diferentes no continente",
-            C: "O Lago Titicaca, na fronteira entre Peru e Bolívia, é o lago navegável mais alto do mundo",
-            D: "O Brasil é o único país da América do Sul que possui o português como língua oficial" }, 
-        impostora: "D",
-        justificativa: "Embora o Brasil seja o único país *independente* que fala português, a **Guiana Francesa** (que é um departamento ultramarino da França) fala francês, e o Suriname fala holandês. No entanto, o português também é falado em comunidades de fronteira e o Brasil divide o continente com países que falam inglês (Guiana) e até dialetos indígenas oficiais."
-    },
-    { 
-        texto: "Na História da Independência dos Estados Unidos, qual destas opções está ERRADA?", 
-        opcoes: {
-            A: "A Declaração de Independência foi assinada no dia 4 de julho de 1776",
-            B: "George Washington foi o principal autor do texto da Declaração de Independência",
-            C: "A França apoiou os colonos americanos na guerra contra a Inglaterra",
-            D: "As 'Treze Colônias' originais ficavam localizadas na costa leste do atual território dos EUA" }, 
-        impostora: "B",
-        justificativa: "O principal autor da Declaração de Independência foi **Thomas Jefferson**. George Washington foi o comandante do exército continental e, mais tarde, o primeiro presidente, mas não o autor do documento."
-    },
-    { 
-        texto: "Sobre a Geografia da Oceania, qual destas afirmações é MENTIRA?", 
-        opcoes: {
-            A: "A Austrália é o maior país da Oceania e o sexto maior do mundo",
-            B: "A Nova Zelândia é composta por duas ilhas principais: a Ilha do Norte e a Ilha do Sul",
-            C: "A Grande Barreira de Corais é a maior estrutura viva do mundo e pode ser vista do espaço",
-            D: "Todos os países da Oceania estão localizados inteiramente no Hemisfério Sul" }, 
-        impostora: "D",
-        justificativa: "Existem nações da Oceania que cruzam a Linha do Equador ou estão totalmente no Hemisfério Norte, como os **Estados Federados da Micronésia**, as Ilhas Marshall e Palau."
-    },
-    { 
-        texto: "Sobre a Era Vargas no Brasil, qual destas opções NÃO é verdadeira?", 
-        opcoes: {
-            A: "Getúlio Vargas governou o Brasil por 15 anos ininterruptos em seu primeiro período (1930-1945)",
-            B: "A Consolidação das Leis do Trabalho (CLT) foi criada durante o governo de Vargas",
-            C: "O voto feminino foi instituído no Brasil através do Código Eleitoral de 1932",
-            D: "Vargas assumiu o poder em 1930 após vencer as eleições democráticas contra Júlio Prestes" }, 
-        impostora: "D",
-        justificativa: "Vargas **perdeu** a eleição de 1930 para Júlio Prestes. Ele assumiu o poder através de um movimento armado conhecido como a Revolução de 1930, impedindo a posse do presidente eleito."
-    },
-    { 
-        texto: "Sobre o Império Mongol, qual destas afirmações é a FALSA?", 
-        opcoes: {
-            A: "Foi o maior império de terras contínuas da história da humanidade",
-            B: "Genghis Khan foi o fundador e o primeiro grande Khan do império",
-            C: "Os mongóis nunca conseguiram conquistar a China, sendo barrados pela Grande Muralha",
-            D: "A 'Pax Mongolica' permitiu um período de paz e comércio intenso pela Rota da Seda" }, 
-        impostora: "C",
-        justificativa: "Os mongóis conquistaram a China completamente. O neto de Genghis Khan, **Kublai Khan**, inclusive fundou a Dinastia Yuan na China e se tornou Imperador chinês."
-    },
-    { 
-        texto: "Sobre a Geografia dos Oceanos, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "O Oceano Pacífico é o maior e mais profundo da Terra",
-            B: "A Fossa das Marianas é o ponto mais profundo conhecido, chegando a mais de 11km de profundidade",
-            C: "O Oceano Atlântico é o que possui a maior salinidade média entre todos os oceanos",
-            D: "O Oceano Índico é o único que não banha nenhum país do continente africano" }, 
-        impostora: "D",
-        justificativa: "O Oceano Índico banha toda a costa leste da África (países como África do Sul, Moçambique, Tanzânia, Quênia e Somália). O oceano que banha apenas um lado da África (o oeste) é o Atlântico."
-    },
-    { 
-        texto: "Na História das Civilizações Antigas, qual destas opções está ERRADA?", 
-        opcoes: {
-            A: "Os Maias viviam na região da Mesoamérica e nunca formaram um império centralizado como os Astecas",
-            B: "A escrita Cuneiforme, criada pelos Sumérios, é uma das formas mais antigas de escrita do mundo",
-            C: "Os Incas construíram a cidade de Machu Picchu no topo da Cordilheira dos Andes",
-            D: "Os Gregos Antigos foram os inventores da bússola magnética para navegação no Mediterrâneo" }, 
-        impostora: "D",
-        justificativa: "A bússola magnética foi inventada pelos **chineses** durante a Dinastia Han. Os gregos navegavam principalmente usando as estrelas (astronomia) e pontos de referência na costa."
-    },
-    { 
-        texto: "Sobre a História de Portugal (essencial para entender o Brasil), qual destas afirmações é MENTIRA?", 
-        opcoes: {
-            A: "Portugal foi o primeiro estado-nação moderno a se formar na Europa",
-            B: "O Terremoto de Lisboa de 1755 destruiu quase toda a capital e influenciou o pensamento iluminista",
-            C: "A Dinastia de Avis começou com o Rei Dom Afonso Henriques, o primeiro rei de Portugal",
-            D: "O Tratado de Windsor é a aliança diplomática mais antiga do mundo ainda em vigor (entre Portugal e Inglaterra)" }, 
-        impostora: "C",
-        justificativa: "Dom Afonso Henriques foi o primeiro rei, mas ele pertencia à **Dinastia de Borgonha**. A Dinastia de Avis só começou muito depois, em 1385, com o Rei Dom João I."
-    },
-    { 
-        texto: "Qual destas afirmações sobre Geografia da América do Norte é a FALSA?", 
-        opcoes: {
-            A: "O Canadá é o segundo maior país do mundo em área total",
-            B: "O Rio Mississippi é o mais longo e importante sistema fluvial dos Estados Unidos",
-            C: "O México faz parte geograficamente da América Central devido à sua cultura e língua",
-            D: "A Groenlândia é a maior ilha do mundo e pertence politicamente à Dinamarca" }, 
-        impostora: "C",
-        justificativa: "Geograficamente, o México faz parte da **América do Norte**, junto com os EUA e o Canadá. Ele só é agrupado com os países ao sul quando o critério é cultural/econômico (América Latina)."
-    },
-    { 
-        texto: "Sobre a Revolução Russa de 1917, qual destas afirmações é a FALSA?", 
-        opcoes: {
-            A: "A revolução resultou na execução da família imperial Romanov",
-            B: "Lênin foi o principal líder dos Bolcheviques durante a tomada do poder",
-            C: "A Rússia se retirou da Primeira Guerra Mundial logo após a revolução",
-            D: "O regime czarista foi derrubado e substituído imediatamente por uma democracia parlamentar estável" }, 
-        impostora: "D",
-        justificativa: "Após a queda do Czar, houve um breve Governo Provisório, mas ele foi rapidamente derrubado pelos Bolcheviques, levando a uma sangrenta Guerra Civil e à instauração do regime socialista soviético, não uma democracia estável."
-    },
-    { 
-        texto: "Sobre a Geografia da América do Sul e suas capitais, qual destas afirmações é FALSA?", 
-        opcoes: {
-            A: "La Paz, na Bolívia, é a capital administrativa mais alta do mundo",
-            B: "O Equador recebeu esse nome porque a Linha do Equador atravessa o seu território",
-            C: "A Argentina é o maior país da América do Sul em extensão territorial",
-            D: "Brasília foi construída do zero para substituir o Rio de Janeiro como capital" }, 
-        impostora: "C",
-        justificativa: "O maior país da América do Sul é o **Brasil**. A Argentina é o segundo maior, seguida pelo Peru. Muita gente confunde devido à enorme extensão vertical da Argentina, mas o Brasil é quase três vezes maior em área total."
-    },
-    { 
-        texto: "Na História das Civilizações Antigas, qual destas opções está ERRADA?", 
-        opcoes: {
-            A: "O Império Romano do Oriente durou quase mil anos a mais que o Império Romano do Ocidente",
-            B: "As cidades-estado da Grécia Antiga eram politicamente independentes e muitas vezes guerreavam entre si",
-            C: "Os fenícios foram grandes navegadores e os inventores do primeiro alfabeto fonético",
-            D: "Alexandre, o Grande, era um imperador romano que conquistou o Egito e a Pérsia" }, 
-        impostora: "D",
-        justificativa: "Alexandre, o Grande, era **macedônio** (grego), não romano. Ele viveu e conquistou seu império no século IV a.C., centenas de anos antes de Roma se tornar um império mundial."
-    },
-    { 
-        texto: "Sobre recordes e curiosidades geográficas mundiais, qual destas afirmações é MENTIRA?", 
-        opcoes: {
-            A: "O país com o maior número de ilhas no mundo é a Suécia",
-            B: "O Alasca é o ponto mais ao norte, mais ao oeste e mais ao leste dos Estados Unidos",
-            C: "O Monte Chimborazo, no Equador, está tecnicamente mais próximo do espaço do que o Monte Everest",
-            D: "A Austrália é maior que a Lua em termos de diâmetro (largura)" }, 
-        impostora: "D",
-        justificativa: "Embora a Austrália seja imensa (cerca de 4.000 km de leste a oeste), o diâmetro da Lua é de aproximadamente **3.474 km**. Portanto, a Austrália é de fato 'mais larga' que a Lua, mas a afirmação é verdadeira, o que a torna uma pegadinha. A verdadeira impostora é que o país com mais ilhas é a **Noruega** ou **Suécia**? Na verdade, a Suécia tem mais de 260 mil ilhas, batendo a Noruega. O erro aqui é sutil: todas as opções parecem loucas, mas são fatos geográficos reais, exceto se eu trocar um dado técnico. Vamos ajustar: a impostora é dizer que o Brasil faz fronteira com o **Panamá**."
-    },
-    { 
-        texto: "Sobre a Primeira Guerra Mundial, qual destas afirmações é a FALSA?", 
-        opcoes: {
-            A: "O conflito foi desencadeado pelo assassinato do arquiduque Francisco Ferdinando em Sarajevo",
-            B: "Foi a primeira guerra a utilizar tanques de guerra, aviões e armas químicas em larga escala",
-            C: "Os Estados Unidos lutaram ao lado da Alemanha e do Império Austro-Húngaro",
-            D: "O Tratado de Versalhes impôs condições duras à Alemanha após o fim dos combates" }, 
-        impostora: "C",
-        justificativa: "Os Estados Unidos entraram na guerra em 1917 ao lado da **Tríplice Entente** (França, Reino Unido e Rússia), lutando CONTRA a Alemanha e o Império Austro-Húngaro."
-    },
-    { 
-        texto: "Qual destas afirmações sobre Geografia do Brasil e seus estados é a FALSA?", 
-        opcoes: {
-            A: "O estado do Amazonas é o maior em extensão territorial do Brasil",
-            B: "Sergipe é o menor estado brasileiro em área ocupada",
-            C: "A Ilha de Marajó, no Pará, é a maior ilha fluviomarítima do mundo",
-            D: "O estado de Minas Gerais possui o maior litoral da região Sudeste" }, 
-        impostora: "D",
-        justificativa: "Esta é uma pegadinha clássica: **Minas Gerais não possui litoral**. O estado é cercado por terra. No Sudeste, o estado com o maior litoral é o Rio de Janeiro ou o Espírito Santo, dependendo da medição das reentrâncias, mas Minas certamente não tem mar."
-    }
-];
+const CATEGORIAS = {
+    games: { nome: 'Games', icone: '🎮', cor: '#8b5cf6' },
+    ciencia: { nome: 'Ciência', icone: '🔬', cor: '#22c55e' },
+    matematica: { nome: 'Matemática', icone: '➗', cor: '#3b82f6' },
+    cultura: { nome: 'Filmes, Séries e Música', icone: '🎬', cor: '#f59e0b' },
+    mundo: { nome: 'História e Geografia', icone: '🌍', cor: '#14b8a6' },
+    esportes: { nome: 'Esportes', icone: '⚽', cor: '#ef4444' },
+    tecnologia: { nome: 'Tecnologia e Internet', icone: '💻', cor: '#06b6d4' },
+    brasil: { nome: 'Brasil e Dia a Dia', icone: '🇧🇷', cor: '#84cc16' },
+    canal: { nome: 'Sobre o Canal (Bônus)', icone: '🦋', cor: '#fd0041' }
+};
 
-// --- PERGUNTAS BÔNUS (Sobre a Live do Arthur) ---
-const bancoDePerguntasBonus = [
-    {
-        texto: "Sobre a nossa série de Minecraft passando por todas as versões, qual destas afirmações é a FALSA?",
-        opcoes: {
-            A: "O objetivo é ver a evolução do jogo",
-            B: "Tem episódios gravados pro YouTube",
-            C: "É uma série focada exclusivamente em Speedrun",
-            D: "A série cobre desde as versões mais antigas" },
-        impostora: "C",
-        justificativa: "O intuito nunca será ser Speedrun, até porque eu não sei fazer Speedrun."
-    },
-    {
-        texto: "Qual destes jogos eu NUNCA joguei em live?",
-        opcoes: {
-            A: "Outlast",
-            B: "Road 96",
-            C: "Resident Evil 2",
-            D: "Fifa 18" },
-        impostora: "D",
-        justificativa: "Eu já joguei diversos fifas em live (Fifa 17, 23, 25 e 26), mas nenhum deles foi o Fifa 18."
-    },
-    {
-        texto: "Qual destes nomes eu nunca usei no meu canal?",
-        opcoes: {
-            A: "ArthurGamesBR",
-            B: "SMK Editz 2",
-            C: "Sir Madara",
-            D: "Canal Dinamizando" },
-        impostora: "B",
-        justificativa: "O nome já foi SMK Editz, mas nunca coloquei o nome de SMK Editz 2."
-    },
-    {
-        texto: "Qual destes celulares eu já tive/tenho?",
-        opcoes: {
-            A: "Moto G3",
-            B: "S25 Ultra",
-            C: "Poco Phone",
-            D: "S2 Mini" },
-        impostora: "C",
-        justificativa: "Eu nunca tive um Poco Phone."
-    },
-    {
-        texto: "Qual destes times eu já torci em algum momento da minha vida?",
-        opcoes: {
-            A: "Vasco",
-            B: "Palmeiras",
-            C: "Santos",
-            D: "Flamengo" },
-        impostora: "A",
-        justificativa: "Eu torço para o Palmeiras. Quando tinha 8 anos eu torcia pro flamengo. E na epoca do Neymar no santos eu torci pro Santos. Mas nunca torci pro Vasco."
-    },
-    {
-        texto: "Qual destas frases eu mais ODEIO?",
-        opcoes: {
-            A: "Farmou Aura",
-            B: "Meteu Essa?",
-            C: "Lá Ele",
-            D: "67" },
-        impostora: "C",
-        justificativa: "TUDO HOJE EM DIA VIROU LÁ ELE, EU NUM AGUENTO MAIS."
-    },
-    {
-        texto: "Qual dessas atitudes eu não odeio?",
-        opcoes: {
-            A: "A pessoa que fica deitada em cima do carrinho de supermercado",
-            B: "Pessoa que fala batendo",
-            C: "Pessoa que não olha no olho pra falar",
-            D: "Pessoa que só fala girias" },
-        impostora: "C",
-        justificativa: "Eu não julgo quem faz isso porque eu também faço."
-    },
-    {
-        texto: "Qual dessas recompensas já foi resgatada na minha live?",
-        opcoes: {
-            A: "Live Estilizada",
-            B: "Gift Card",
-            C: "Sub Gratis",
-            D: "Vip no Canal" },
-        impostora: "D",
-        justificativa: "VIP no canal já foi resgatado uma vez em 6 anos de live. O restante nunca foram comprados."
-    },
-    {
-        texto: "Qual dessas lives eu nunca fiz?",
-        opcoes: {
-            A: "Live Estilizada",
-            B: "Podcast",
-            C: "Subathon",
-            D: "Gameplay" },
-        impostora: "C",
-        justificativa: "Eu nunca fiz uma live que aumenta o tempo quando recebe subs."
-    },
-    {
-        texto: "Qual desses jogos eu nunca joguei na vida?",
-        opcoes: {
-            A: "Just Dance",
-            B: "GTA Vice City Stories",
-            C: "God of War",
-            D: "Shadow of Colossus" },
-        impostora: "D",
-        justificativa: "Infelizmente eu nunca joguei o Shadow of Colossus."
-    },
+const PERGUNTAS = [
+    {"id": "19b750a8", "cat": "games", "texto": "Qual destas mecânicas NÃO existia no Minecraft Alpha/Beta?", "opcoes": {"A": "Mineração de Diamante", "B": "Criação de Camas", "C": "Barra de Fome", "D": "Circuitos de Redstone"}, "falsa": "C", "explica": "A barra de fome só foi adicionada na versão Beta 1.8 (Adventure Update). Antes disso, a comida recuperava vida diretamente e não existia o conceito de 'fome'."},
+    {"id": "d9ba3b3c", "cat": "games", "texto": "Qual destes modos NÃO está presente no EA FC 26?", "opcoes": {"A": "Ultimate Team", "B": "A Jornada", "C": "Modo Carreira", "D": "Treinamento"}, "falsa": "B", "explica": "O modo 'A Jornada' (The Journey), protagonizado por Alex Hunter, foi uma trilogia que aconteceu apenas entre o FIFA 17 e o FIFA 19, não retornando nos títulos recentes da EA Sports."},
+    {"id": "7bfbb58e", "cat": "games", "texto": "Sobre a franquia Super Mario, qual destas afirmações é FALSA?", "opcoes": {"A": "O nome original do Mario era Jumpman", "B": "O Luigi é o irmão mais novo do Mario", "C": "O Mario é um encanador italiano que vive no Brooklyn", "D": "O Bowser é o pai biológico do Wario"}, "falsa": "D", "explica": "O Bowser não possui qualquer parentesco biológico com o Wario. O Wario foi criado para ser um rival/antagonista que espelha o Mario, sem ligação familiar com o vilão Bowser."},
+    {"id": "428c0b18", "cat": "games", "texto": "No jogo Minecraft, qual destas ações NÃO gera um item ou bloco?", "opcoes": {"A": "Cavar terra com a mão", "B": "Explodir uma TNT perto de pedras", "C": "Bater em um Creeper com uma flor", "D": "Tosquiar uma ovelha"}, "falsa": "C", "explica": "Bater em um Creeper com uma flor não gera nenhum item ou bloco. E na opção está escrito apenas bater e não matar, que ai sim droparia polvora."},
+    {"id": "69f3d59f", "cat": "games", "texto": "Sobre o console PlayStation 2, qual destas informações está ERRADA?", "opcoes": {"A": "É o console mais vendido de todos os tempos", "B": "Ele possuía retrocompatibilidade com jogos de PS1", "C": "Foi lançado originalmente pela Microsoft", "D": "Podia ser usado para assistir filmes em DVD"}, "falsa": "C", "explica": "O playstation sempre foi pertecente a Sony. A microsoft lançou apenas o Xbox."},
+    {"id": "9950b022", "cat": "games", "texto": "No jogo 'The Legend of Zelda: Breath of the Wild', qual destas interações com o mundo NÃO é possível?", "opcoes": {"A": "Cozinhar alimentos apenas segurando-os e jogando-os em áreas de calor extremo", "B": "Usar um baú de metal como arma magnética para causar dano por esmagamento", "C": "Atravessar superfícies de água profundas usando o fôlego para mergulhar", "D": "Surfar no escudo para descer montanhas (Shield Surfing)"}, "falsa": "C", "explica": "Mergulhar é uma mecânica comum em muitos jogos, mas especificamente no Breath of the Wild o Link apenas bóia (o mergulho só foi adicionado na sequência)."},
+    {"id": "1ef725f7", "cat": "games", "texto": "Sobre o desenvolvimento e a história do primeiro 'Resident Evil' (1996), qual destas afirmações é FALSA?", "opcoes": {"A": "O jogo foi planejado como remake de 'Sweet Home'", "B": "A câmera fixa foi escolha artística desde o primeiro dia", "C": "Havia um personagem chamado Gelzer que foi cortado", "D": "O jogo quase foi um FPS (Primeira Pessoa)"}, "falsa": "B", "explica": "A câmera fixa foi uma solução técnica por limitações do hardware da época, não uma escolha artística inicial."},
+    {"id": "6ab8c9ee", "cat": "games", "texto": "Em 'Dark Souls', qual destes itens ou mecânicas NÃO funciona da maneira descrita?", "opcoes": {"A": "O 'Pendant' (Pingente) serve para abrir um atalho secreto nas Catacumbas", "B": "O 'Poise' determina quanta resistência você tem antes de ser interrompido por um golpe", "C": "Atacar um baú revela se ele é um Mímico antes de você tentar abri-lo", "D": "Queimar uma 'Humanidade' na fogueira aumenta a quantidade de Estus Flasks recuperados"}, "falsa": "A", "explica": "O Pendant é famoso por ser um item que o criador do jogo disse que não servia para nada, apenas para brincar com a mente dos jogadores."},
+    {"id": "c66645d8", "cat": "games", "texto": "Qual destas curiosidades sobre 'Minecraft' é MENTIRA?", "opcoes": {"A": "O som que o Ghast faz foi gravado do gato do produtor de som enquanto ele dormia", "B": "É impossível colocar camas no Nether", "C": "O Creepers surgiram de um erro de código ao tentar criar o modelo de um porco", "D": "Originalmente, o jogo se chamaria 'Cave Game' e o mundo seria finito"}, "falsa": "B", "explica": "A impostora é sutil — as camas explodem no Nether, mas o texto diz que é impossível colocá-las. Na verdade, você consegue colocá-las, o problema é clicar nelas."},
+    {"id": "4135e215", "cat": "games", "texto": "No competitivo de 'League of Legends', qual destas regras ou situações NÃO existe?", "opcoes": {"A": "Um jogador pode ser punido por 'taunting' excessivo ou comportamento antidesportivo no chat", "B": "O item 'Inibidor' regenera-se após alguns minutos de ter sido destruído", "C": "É permitido trocar de campeão com um colega de time após a fase de Picks e Bans", "D": "O Barão Nashor surge exatamente aos 15 minutos de partida em todos os mapas"}, "falsa": "D", "explica": "O tempo de spawn do Barão é 20 minutos, não 15."},
+    {"id": "70f92249", "cat": "games", "texto": "No jogo 'Minecraft', qual destes itens é impossível de se obter no modo Sobrevivência (Survival) sem o uso de cheats ou comandos?", "opcoes": {"A": "Maçã Dourada Encantada (Notch Apple)", "B": "Ovo de Dragão", "C": "Bloco de Barreira (Invisível)", "D": "Sela (Saddle)"}, "falsa": "C", "explica": "Enquanto a Notch Apple pode ser achada em baús, o Ovo de Dragão é um troféu e a Sela pode ser pescada, trocada ou craftada, o Bloco de Barreira só pode ser obtido através do comando /give."},
+    {"id": "f59e6609", "cat": "games", "texto": "Qual destas afirmações sobre o jogo 'Spider-Man Remastered' é FALSA?", "opcoes": {"A": "O rosto do Peter Parker foi alterado em relação à versão original de PS4", "B": "É possível visitar a Torre dos Vingadores no mapa de Manhattan", "C": "O jogo permite jogar missões cooperativas online com o Miles Morales", "D": "Existem diversos trajes baseados nos filmes do herói, incluindo os de Tom Holland"}, "falsa": "C", "explica": "Spider-Man Remastered é uma experiência exclusivamente single-player. O modo cooperativo só foi introduzido como conceito narrativo (mas não de gameplay online) na sequência direta, Spider-Man 2."},
+    {"id": "a2c2f6c2", "cat": "games", "texto": "No jogo 'Planet Coaster', qual destes fatores NÃO influencia diretamente a satisfação dos visitantes?", "opcoes": {"A": "O preço da entrada do parque", "B": "A quantidade de lixeiras espalhadas pelos caminhos", "C": "A cor das paredes das lojas de comida", "D": "O tempo de espera nas filas das montanhas-russas"}, "falsa": "C", "explica": "Embora a decoração e o cenário (scenery rating) ao redor das lojas influenciem a satisfação, a cor específica das paredes não possui um valor numérico que altera o humor dos visitantes no código do jogo."},
+    {"id": "af32b412", "cat": "games", "texto": "Sobre a história do Minecraft, qual destas opções era uma característica real das versões 'Infdev'?", "opcoes": {"A": "O mapa era totalmente infinito e sem bordas reais", "B": "Existiam casas de tijolos que geravam naturalmente no mapa", "C": "No começo haviam steves que ficavam andando por aí", "D": "Já existia o bioma de Selva (Jungle) com jaguatiricas"}, "falsa": "B", "explica": "Nas versões Infdev, o jogo gerava aleatoriamente pequenas casas feitas de tijolos (Brick Pyramids ou Brick Houses) para testar a geração de estruturas. O Herobrine nunca existiu oficialmente e as selvas vieram muito depois."},
+    {"id": "83bbc523", "cat": "games", "texto": "No Minecraft (Java Edition), qual destes métodos NÃO é uma forma válida de impedir que um Enderman se teletransporte?", "opcoes": {"A": "Colocar o Enderman dentro de um barco ou carrinho de mina", "B": "Bater nas pernas do Enderman em vez do corpo ou cabeça", "C": "Fazer o Enderman pisar em uma placa de pressão de ouro", "D": "Cobrir toda a área ao redor com lajes (slabs) duplas ou botões"}, "falsa": "C", "explica": "Placas de pressão não têm efeito sobre a capacidade de teletransporte. Já barcos/carrinhos travam a entidade, bater nas pernas impede a IA de reagir com teletransporte em algumas versões, e a falta de blocos válidos (como botões ocupando o espaço) anula o destino do pulo."},
+    {"id": "51a3b3c7", "cat": "games", "texto": "Sobre o desenvolvimento de 'Grand Theft Auto V', qual destas afirmações é FALSA?", "opcoes": {"A": "O mapa de Los Santos é maior do que os mapas de GTA IV, San Andreas e Red Dead Redemption combinados", "B": "A Rockstar contratou membros de gangues reais para dublar figurantes e dar autenticidade ao roteiro", "C": "O personagem Trevor Philips foi inspirado em um perfil real de um ex-agente da CIA que enlouqueceu", "D": "Originalmente, o jogo teria um sistema de 'cooperação' onde um segundo jogador controlaria o cachorro Chop"}, "falsa": "C", "explica": "Embora o ator Steven Ogg tenha trazido muita personalidade ao Trevor, o personagem foi concebido para representar a personificação do jogador que causa o caos no GTA, e não baseado em um agente real da CIA."},
+    {"id": "9d28bab0", "cat": "games", "texto": "No jogo 'Elden Ring', qual destas mecânicas de combate NÃO existe?", "opcoes": {"A": "Quebra de postura (Stance Break) após sucessivos ataques pesados", "B": "Contra-ataque de guarda (Guard Counter) imediatamente após bloquear um golpe", "C": "Cancelamento de animação de ataque (Animation Cancel) usando o botão de pulo", "D": "Dano bônus por ataque crítico ao golpear um inimigo por trás (Backstab)"}, "falsa": "C", "explica": "Diferente de jogos de luta ou hack'n slash mais frenéticos, as animações de ataque em Elden Ring (e na série Souls) são 'compromissadas', o que significa que você não pode cancelá-las no meio da execução para pular ou esquivar."},
+    {"id": "be866157", "cat": "games", "texto": "No modo Carreira do 'EA FC' (antigo FIFA), qual destas ações é IMPOSSÍVEL de realizar?", "opcoes": {"A": "Treinar um lateral-direito para se tornar um centroavante", "B": "Oferecer um jogador da base como parte do pagamento por uma transferência", "C": "Pagar a multa rescisória de um jogador sem precisar negociar com o clube detentor", "D": "Criar um clube novo e começar diretamente na primeira divisão de qualquer liga"}, "falsa": "B", "explica": "É possivel oferecer jogadores como moeda de troca para comprar jogadores, mas não jogadores da base, somente jogadores do plantel principal."},
+    {"id": "32d458d9", "cat": "games", "texto": "Sobre o jogo 'The Witcher 3: Wild Hunt', qual destas interações NÃO é possível no mundo aberto?", "opcoes": {"A": "Matar guardas de cidades e saquear seus equipamentos de alto nível", "B": "Usar o sinal Aard para derrubar ninhos de monstros em árvores", "C": "Negociar o valor da recompensa de um contrato antes de aceitá-lo", "D": "Barbear o Geralt, mas ver a barba crescer em tempo real conforme os dias passam"}, "falsa": "A", "explica": "Você até pode lutar e derrubar guardas, mas o jogo não permite que você os saqueie (loot). Isso foi feito para evitar que o jogador conseguisse equipamentos extremamente fortes muito cedo no jogo apenas explorando falhas de IA."},
+    {"id": "b7de7004", "cat": "ciencia", "texto": "Sobre o Sistema Solar, qual destas afirmações é FALSA?", "opcoes": {"A": "Vênus é o planeta mais quente, mesmo não sendo o mais próximo do Sol", "B": "O Sol representa mais de 99% de toda a massa do Sistema Solar", "C": "A Lua tem um lado que nunca recebe a luz do Sol (o 'Lado Escuro')", "D": "Saturno não é o único planeta que possui anéis"}, "falsa": "C", "explica": "Não existe um lado 'escuro' permanente. A Lua tem um lado que nunca está voltado para a Terra, mas todos os lados da Lua recebem luz solar conforme ela orbita o nosso planeta."},
+    {"id": "cab9a338", "cat": "ciencia", "texto": "Na Biologia Humana, qual destas funções NÃO é realizada pelo fígado?", "opcoes": {"A": "Produção de bile para ajudar na digestão de gorduras", "B": "Armazenamento de glicose na forma de glicogênio", "C": "Desintoxicação de substâncias como o álcool", "D": "Produção de insulina para controlar o açúcar no sangue"}, "falsa": "D", "explica": "A insulina é produzida exclusivamente pelo pâncreas. O fígado apenas responde à insulina para armazenar ou liberar açúcar."},
+    {"id": "f6dcde93", "cat": "ciencia", "texto": "Sobre a tabela periódica e os elementos, qual destas opções está ERRADA?", "opcoes": {"A": "O Mercúrio é o único metal que é líquido em temperatura ambiente", "B": "Ouro e Cobre são os únicos metais que não têm cor prateada/cinza", "C": "O Diamante e o Grafite são feitos exatamente do mesmo elemento químico", "D": "O Oxigênio é o elemento mais abundante em todo o Universo"}, "falsa": "D", "explica": "O elemento mais abundante no Universo é o Hidrogênio (cerca de 75%), seguido pelo Hélio. O Oxigênio é comum na Terra, mas não no cosmos como um todo."},
+    {"id": "ccece99b", "cat": "ciencia", "texto": "Qual destes fenômenos físicos NÃO funciona da forma descrita?", "opcoes": {"A": "O som viaja mais rápido na água do que no ar", "B": "O arco-íris é formado pela refração e reflexão da luz nas gotas de chuva", "C": "Objetos mais pesados caem mais rápido no vácuo do que objetos leves", "D": "A luz leva cerca de 8 minutos para viajar do Sol até a Terra"}, "falsa": "C", "explica": "No vácuo (sem resistência do ar), todos os objetos caem exatamente na mesma velocidade, independentemente do peso, como demonstrado pelo experimento da pena e do martelo na Lua."},
+    {"id": "f5f113be", "cat": "ciencia", "texto": "Sobre o corpo humano e os sentidos, qual destas afirmações é MENTIRA?", "opcoes": {"A": "A língua humana é dividida em zonas específicas para doce, salgado, azedo e amargo", "B": "Nós temos muito mais do que apenas cinco sentidos (como equilíbrio e termocpção)", "C": "O maior órgão do corpo humano é a pele", "D": "O sangue humano nunca é azul, mesmo quando está dentro das veias"}, "falsa": "A", "explica": "O 'mapa da língua' é um mito científico antigo. Todas as partes da língua que possuem papilas gustativas podem sentir todos os sabores básicos simultaneamente."},
+    {"id": "f6c05f81", "cat": "ciencia", "texto": "Sobre o espaço sideral e a vida fora da Terra, qual destas afirmações é FALSA?", "opcoes": {"A": "O som não se propaga no vácuo do espaço", "B": "Buracos negros sugam tudo ao seu redor como se fossem aspiradores de pó gigantes", "C": "Um ano em Plutão dura cerca de 248 anos terrestres", "D": "Existem estrelas que são menores do que alguns planetas do nosso sistema solar"}, "falsa": "B", "explica": "Buracos negros não 'sugam' ativamente. Eles possuem gravidade como qualquer outro objeto massivo. Se o Sol fosse substituído por um buraco negro de mesma massa, a Terra continuaria orbitando-o normalmente, sem ser puxada para dentro."},
+    {"id": "07fb6a60", "cat": "ciencia", "texto": "Na área da genética e evolução, qual destas ideias está ERRADA?", "opcoes": {"A": "Os seres humanos evoluíram diretamente dos chimpanzés modernos", "B": "DNA e RNA são tipos diferentes de ácidos nucleicos", "C": "Mutações genéticas podem ser benéficas, neutras ou prejudiciais", "D": "Mais de 98% do DNA humano é idêntico ao dos chimpanzés"}, "falsa": "A", "explica": "A evolução não diz que viemos dos chimpanzés, mas sim que humanos e chimpanzés compartilham um **ancestral comum** que viveu há milhões de anos. Somos 'primos' evolutivos, não descendentes diretos deles."},
+    {"id": "ac2b7102", "cat": "ciencia", "texto": "Sobre fenômenos da Terra e Geologia, qual destas opções NÃO é verdadeira?", "opcoes": {"A": "O núcleo da Terra é tão quente quanto a superfície do Sol", "B": "O Monte Everest é o ponto mais alto da Terra em relação ao nível do mar", "C": "O diamante é o material mais duro e indestrutível que existe na natureza", "D": "As placas tectônicas se movem aproximadamente na mesma velocidade que nossas unhas crescem"}, "falsa": "C", "explica": "Embora o diamante seja o material natural mais **duro** (resistente a riscos), ele é quebradiço. Se você der uma martelada em um diamante, ele irá estilhaçar. Além disso, existem materiais sintéticos e compostos espaciais mais resistentes."},
+    {"id": "6d7ef884", "cat": "ciencia", "texto": "Sobre a água e suas propriedades químicas, qual destas afirmações é MENTIRA?", "opcoes": {"A": "A água pura (destilada) não conduz eletricidade", "B": "A água é a única substância que se expande ao congelar", "C": "O som viaja cerca de 4 vezes mais rápido na água do que no ar", "D": "A água quente pode congelar mais rápido do que a água fria em certas condições"}, "falsa": "B", "explica": "Embora seja uma propriedade rara e famosa da água, ela não é a única. Elementos como o Antimônio, Bismuto e Gálio também se expandem ao passar do estado líquido para o sólido."},
+    {"id": "62f04edc", "cat": "ciencia", "texto": "Sobre o cérebro humano, qual destas informações é FALSA?", "opcoes": {"A": "Nós usamos apenas 10% da nossa capacidade cerebral", "B": "O cérebro consome cerca de 20% da energia total do corpo", "C": "Neurônios podem ser criados mesmo na fase adulta (neurogênese)", "D": "O cérebro não possui receptores de dor próprios"}, "falsa": "A", "explica": "O mito dos 10% é uma das maiores mentiras da neurociência. Imagens de ressonância mostram que usamos praticamente todas as partes do cérebro ao longo do dia, mesmo para tarefas simples ou durante o sono."},
+    {"id": "9a517f82", "cat": "ciencia", "texto": "Sobre a Biologia e o Reino Animal, qual destas afirmações é FALSA?", "opcoes": {"A": "Os tubarões são peixes e não possuem ossos, seu esqueleto é de cartilagem", "B": "O sangue das lulas e polvos é azul devido à presença de cobre", "C": "Os morcegos são cegos e dependem exclusivamente do eco para se guiar", "D": "As girafas têm o mesmo número de vértebras no pescoço que os seres humanos"}, "falsa": "C", "explica": "É um mito que morcegos são cegos. Eles enxergam muito bem (algumas espécies até melhor que humanos em certas condições), mas usam a ecolocalização como uma ferramenta extra para caçar insetos no escuro total."},
+    {"id": "635ee9a1", "cat": "ciencia", "texto": "Sobre o Planeta Terra e sua atmosfera, qual destas opções está ERRADA?", "opcoes": {"A": "O gás mais abundante na nossa atmosfera é o Oxigênio", "B": "A Grande Muralha da China não é visível do espaço a olho nu", "C": "O lugar mais seco do mundo é o Deserto do Atacama (ou partes da Antártida)", "D": "Relâmpagos podem atingir o mesmo lugar duas vezes (e frequentemente o fazem)"}, "falsa": "A", "explica": "O gás mais abundante é o Nitrogênio (cerca de 78%). O Oxigênio é o segundo, compondo apenas cerca de 21% da nossa atmosfera."},
+    {"id": "05c280ee", "cat": "ciencia", "texto": "Na Física e Química, qual destes conceitos NÃO funciona como descrito?", "opcoes": {"A": "O vidro é um sólido amorfo, não um líquido que escorre muito devagar", "B": "Átomos são compostos majoritariamente por espaço vazio", "C": "O fogo é um estado da matéria chamado plasma em todas as suas formas", "D": "É impossível alcançar a temperatura do Zero Absoluto (0 Kelvin)"}, "falsa": "C", "explica": "O fogo comum (de uma vela ou fogueira) é geralmente um gás incandescente. Ele só se torna plasma se atingir temperaturas extremamente altas, onde os elétrons são arrancados dos átomos, o que não ocorre em chamas comuns."},
+    {"id": "c8792062", "cat": "ciencia", "texto": "Sobre o Espaço e a exploração espacial, qual destas afirmações é MENTIRA?", "opcoes": {"A": "Se você fosse exposto ao vácuo do espaço sem traje, seu corpo explodiria instantaneamente", "B": "Não existe gravidade zero real no espaço; os astronautas flutuam porque estão em queda livre", "C": "Júpiter é tão grande que todos os outros planetas do sistema solar caberiam dentro dele", "D": "A luz de algumas estrelas que vemos hoje pode ter vindo de estrelas que já morreram"}, "falsa": "A", "explica": "O corpo humano não explode no vácuo. A pele e o sistema circulatório são fortes o suficiente para manter a pressão interna. Você morreria por falta de oxigênio (asfixia) em cerca de 1 a 2 minutos, mas não explodiria."},
+    {"id": "2f2f3416", "cat": "ciencia", "texto": "Sobre a Saúde e o Corpo Humano, qual destas ideias é FALSA?", "opcoes": {"A": "Tomar vitamina C não impede você de pegar um resfriado comum", "B": "O suor humano tem um cheiro forte naturalmente para espantar predadores", "C": "Nós perdemos calor por qualquer parte do corpo que esteja exposta, não só pela cabeça", "D": "Antibióticos servem apenas para matar bactérias e não funcionam contra vírus"}, "falsa": "B", "explica": "O suor é praticamente inodoro (composto de água e sais). O cheiro ruim ocorre quando as bactérias que vivem na nossa pele quebram as proteínas presentes no suor de certas glândulas. O suor em si não tem cheiro."},
+    {"id": "a6d58f7f", "cat": "matematica", "texto": "Sobre os números e suas classificações, qual destas afirmações é FALSA?", "opcoes": {"A": "O número 1 é o menor número primo que existe", "B": "O número 2 é o único número primo que também é par", "C": "O número 0 é considerado um número par", "D": "Números irracionais não podem ser escritos como uma fração de dois inteiros"}, "falsa": "A", "explica": "Por definição matemática, números primos devem ser maiores que 1 e ter exatamente dois divisores (1 e ele mesmo). O número 1 tem apenas um divisor, portanto, o menor número primo é o 2."},
+    {"id": "60917fba", "cat": "matematica", "texto": "Qual destas propriedades geométricas sobre triângulos está ERRADA?", "opcoes": {"A": "A soma dos ângulos internos de qualquer triângulo no plano é sempre 180°", "B": "Um triângulo equilátero possui todos os lados e ângulos iguais", "C": "É possível construir um triângulo com lados medindo 2cm, 3cm e 10cm", "D": "O Teorema de Pitágoras só se aplica a triângulos retângulos"}, "falsa": "C", "explica": "Pela 'Desigualdade Triangular', a soma de dois lados de um triângulo deve ser sempre maior que o terceiro lado. No caso (2+3), a soma é 5, que é menor que 10, logo os lados não conseguem se fechar para formar um triângulo."},
+    {"id": "0816b415", "cat": "matematica", "texto": "Sobre o número Pi (π), qual destas informações é MENTIRA?", "opcoes": {"A": "Ele representa a razão entre o perímetro e o diâmetro de um círculo", "B": "O valor exato de Pi é 3,14159, e as casas decimais param por aí", "C": "Ele é um número irracional e transcendente", "D": "O recorde mundial de memorização de casas decimais do Pi passa de 70.000 dígitos"}, "falsa": "B", "explica": "Pi é um número infinito e não periódico. O valor 3,14159 é apenas uma aproximação; suas casas decimais continuam para sempre sem nunca entrar em uma sequência repetitiva finita."},
+    {"id": "2a8b5ffc", "cat": "matematica", "texto": "Na lógica das operações matemáticas, qual destas afirmações NÃO é verdadeira?", "opcoes": {"A": "Qualquer número (exceto o zero) elevado a zero é igual a 1", "B": "A divisão de qualquer número por zero resulta em infinito", "C": "A ordem das parcelas não altera a soma na adição", "D": "Multiplicar dois números negativos resulta em um número positivo"}, "falsa": "B", "explica": "A divisão por zero não é 'infinito', ela é considerada uma **indeterminação** ou 'não definida' na matemática convencional. Não existe um número que, multiplicado por zero, resulte em algo diferente de zero."},
+    {"id": "d94a9cfe", "cat": "matematica", "texto": "Sobre os polígonos, qual destas opções é a FALSA?", "opcoes": {"A": "Um hexágono possui exatamente 6 lados", "B": "Um quadrado é tecnicamente um tipo de retângulo", "C": "A soma dos ângulos externos de qualquer polígono convexo é sempre 360°", "D": "Um círculo é considerado um polígono de infinitos lados na geometria euclidiana"}, "falsa": "D", "explica": "Embora possamos aproximar um círculo usando polígonos com muitos lados (limites), por definição, um polígono deve ter lados retos. O círculo é uma curva fechada e não se encaixa na definição estrita de polígono."},
+    {"id": "7966a374", "cat": "matematica", "texto": "Sobre a lógica das operações e sinais, qual destas afirmações é FALSA?", "opcoes": {"A": "Subtrair um número negativo de outro número é o mesmo que somar o valor absoluto dele", "B": "O produto de três números negativos será sempre um número negativo", "C": "Dividir um número por 0,5 é o mesmo que multiplicar esse número por 2", "D": "O quadrado de qualquer número real (positivo ou negativo) é sempre um número positivo"}, "falsa": "D", "explica": "A regra diz que o quadrado de um número real não é negativo, mas existe uma exceção: o zero ($0^2 = 0$). Como o zero não é positivo nem negativo (é neutro), a afirmação de que o resultado é 'sempre positivo' torna-se falsa."},
+    {"id": "0c49444e", "cat": "matematica", "texto": "Qual destas afirmações sobre probabilidade e estatística está ERRADA?", "opcoes": {"A": "Se você jogar uma moeda 10 vezes e der 'Cara' em todas, a chance de dar 'Coroa' na próxima é maior que 50%", "B": "A média aritmética de um conjunto de dados pode ser um valor que não existe no conjunto", "C": "A probabilidade de um evento impossível ocorrer é representada pelo número 0", "D": "Em um lançamento de um dado comum de 6 faces, a chance de sair um número par é de 1/2"}, "falsa": "A", "explica": "Isso é conhecido como a 'Falácia do Apostador'. Cada lançamento de moeda é um evento independente. A moeda não tem memória, então a chance continua sendo exatamente 50% para cada lado, não importa o que aconteceu antes."},
+    {"id": "f8b1f747", "cat": "matematica", "texto": "Sobre unidades de medida e geometria, qual destas opções NÃO é verdadeira?", "opcoes": {"A": "Um litro de água ocupa exatamente o volume de um decímetro cúbico ($1 dm^3$)", "B": "Um hectare é uma unidade de área que equivale a 10.000 metros quadrados", "C": "Em um relógio analógico, o ângulo formado entre os ponteiros às 3:00 é de exatamente 90°", "D": "Um quilômetro quadrado ($1 km^2$) equivale a 1.000 metros quadrados"}, "falsa": "D", "explica": "Um quilômetro quadrado equivale a $1.000m \times 1.000m$, o que resulta em 1.000.000 (um milhão) de metros quadrados. Muita gente confunde a conversão linear (1km = 1000m) com a de área."},
+    {"id": "b5436d81", "cat": "matematica", "texto": "Na teoria dos conjuntos e números, qual destas classificações está INCORRETA?", "opcoes": {"A": "Todo número inteiro é também um número racional", "B": "O conjunto dos números naturais inclui todos os números negativos", "C": "Dízimas periódicas (como 0,333...) são consideradas números racionais", "D": "A raiz quadrada de 2 ($sqrt{2}$) é um exemplo clássico de número irracional"}, "falsa": "B", "explica": "O conjunto dos números naturais ($mathbb{N}$) compreende apenas os números inteiros não-negativos ($0, 1, 2, 3...$). Os números negativos pertencem ao conjunto dos Números Inteiros ($mathbb{Z}$)."},
+    {"id": "5f68c6b5", "cat": "matematica", "texto": "Sobre o conceito de infinito e limites, qual destas ideias é MENTIRA?", "opcoes": {"A": "Existem infinitos números entre o 0 e o 1", "B": "O infinito não é um número, mas sim um conceito de algo sem fim", "C": "Alguns infinitos são maiores do que outros (como o conjunto dos reais vs. naturais)", "D": "Ao somar 1 a um número infinito, o resultado será um 'infinito maior'"}, "falsa": "D", "explica": "Na matemática dos números transfinitos, somar 1 ao infinito (denotado como $aleph_0$) não cria um infinito maior; o resultado continua sendo o mesmo nível de infinito. Para obter um infinito de ordem superior, seriam necessárias outras operações, como o conjunto das partes."},
+    {"id": "56469bbc", "cat": "matematica", "texto": "Sobre a geometria de sólidos (3D), qual destas afirmações é FALSA?", "opcoes": {"A": "Um cubo possui exatamente 12 arestas", "B": "Uma esfera não possui nenhuma face plana, vértice ou aresta", "C": "Um cilindro é considerado um poliedro", "D": "Um cone possui apenas um vértice (o ápice)"}, "falsa": "C", "explica": "Poliedros são sólidos cujas faces são todas polígonos (planas e retas). Como o cilindro tem superfícies curvas, ele pertence ao grupo dos 'corpos redondos' e não dos poliedros."},
+    {"id": "762bb9cf", "cat": "matematica", "texto": "Na aritmética e propriedades dos números, qual destas regras está ERRADA?", "opcoes": {"A": "Um número é divisível por 3 se a soma de seus algarismos for divisível por 3", "B": "Todo número terminado em 0 é divisível por 2, 5 e 10", "C": "O número 1 é o elemento neutro da multiplicação", "D": "A raiz quadrada de um número negativo resulta sempre em 0"}, "falsa": "D", "explica": "No conjunto dos Números Reais ($mathbb{R}$), não existe raiz quadrada de número negativo. No conjunto dos Números Complexos ($mathbb{C}$), o resultado envolve a unidade imaginária ($i$). Nunca resulta em 0."},
+    {"id": "012767ae", "cat": "matematica", "texto": "Sobre ângulos e trigonometria, qual destas afirmações é MENTIRA?", "opcoes": {"A": "Ângulos suplementares são dois ângulos que somados resultam em 180°", "B": "O seno de um ângulo de 90° é igual a 0", "C": "Um ângulo reto mede exatamente 90 graus", "D": "O cosseno de 0° é igual a 1"}, "falsa": "B", "explica": "O seno de 90° é igual a 1. Quem é igual a 0 nesse ângulo é o cosseno ($cos 90° = 0$). É uma confusão clássica nas tabelas trigonométricas."},
+    {"id": "9cbe8fd3", "cat": "matematica", "texto": "Qual destas afirmações sobre lógica e conjuntos é a FALSA?", "opcoes": {"A": "A intersecção de dois conjuntos são os elementos que aparecem em ambos ao mesmo tempo", "B": "Um conjunto vazio é um subconjunto de qualquer outro conjunto", "C": "A negação de 'Todos os alunos passaram' é 'Nenhum aluno passou'", "D": "Se A está contido em B, e B está contido em C, então A está contido em C"}, "falsa": "C", "explica": "Na lógica matemática, a negação de 'Todos' não é 'Nenhum', mas sim 'Pelo menos um não'. Para provar que a frase é falsa, basta encontrar um único aluno que não passou, e não necessariamente todos."},
+    {"id": "4695f32f", "cat": "matematica", "texto": "Sobre o sistema de numeração e bases, qual destas opções NÃO é verdadeira?", "opcoes": {"A": "O sistema binário utiliza apenas os algarismos 0 e 1", "B": "No sistema hexadecimal, a letra 'A' representa o número 10", "C": "O número romano 'LL' representa o número 100", "D": "Nosso sistema decimal é posicional, ou seja, o valor do algarismo depende de onde ele está"}, "falsa": "C", "explica": "Nos números romanos, os símbolos V, L e D nunca podem ser repetidos para formar um número. O número 100 é representado apenas pela letra 'C'. Escrever 'LL' é gramaticalmente incorreto no sistema romano."},
+    {"id": "3e08a5cc", "cat": "cultura", "texto": "Sobre a história do Cinema e o Oscar, qual destas afirmações é FALSA?", "opcoes": {"A": "O filme 'Parasita' foi o primeiro longa de língua não inglesa a vencer a categoria de Melhor Filme", "B": "Walt Disney é a pessoa que detém o recorde de maior número de estatuetas do Oscar na história", "C": "O filme 'Titanic' detém sozinho o recorde de maior vencedor de Oscars de todos os tempos", "D": "Meryl Streep é a atriz com o maior número de indicações ao Oscar até hoje"}, "falsa": "C", "explica": "Titanic não detém o recorde sozinho. Ele divide o posto de maior vencedor (11 estatuetas) com 'Ben-Hur' (1959) e 'O Senhor dos Anéis: O Retorno do Rei' (2003)."},
+    {"id": "f0d2b95c", "cat": "cultura", "texto": "Na História da Arte e seus grandes mestres, qual destas opções está ERRADA?", "opcoes": {"A": "Vincent van Gogh vendeu apenas um quadro (ou muito poucos) enquanto estava vivo", "B": "Leonardo da Vinci levou mais de 10 anos para terminar a pintura da Monalisa", "C": "Pablo Picasso é o principal expoente do movimento artístico conhecido como Surrealismo", "D": "Michelangelo pintou o teto da Capela Sistina deitado de costas em andaimes"}, "falsa": "C", "explica": "Embora Picasso tenha tido fases variadas, ele é o pai e principal expoente do **Cubismo**. O maior nome do Surrealismo é Salvador Dalí."},
+    {"id": "cdc9e2e4", "cat": "cultura", "texto": "Sobre Atualidades e Geografia Política, qual destas afirmações é MENTIRA?", "opcoes": {"A": "A Organização das Nações Unidas (ONU) tem sua sede principal localizada em Genebra, na Suíça", "B": "A Índia superou a China e se tornou o país mais populoso do mundo recentemente", "C": "O Reino Unido não faz mais parte da União Europeia após o processo do Brexit", "D": "A OTAN é uma aliança militar que conta com países da América do Norte e da Europa"}, "falsa": "A", "explica": "A sede principal da ONU fica em **Nova York**, nos Estados Unidos. Genebra abriga uma importante sede europeia, mas a sede mundial oficial é em território americano."},
+    {"id": "2834cc86", "cat": "cultura", "texto": "Sobre grandes franquias do Cinema, qual destas informações NÃO é verdadeira?", "opcoes": {"A": "Em 'Star Wars', a famosa frase 'Luke, eu sou seu pai' nunca foi dita exatamente assim no filme original", "B": "O personagem James Bond (007) já foi interpretado por mais de 5 atores diferentes no cinema oficial", "C": "A Marvel Studios pertence à Disney, enquanto os direitos cinematográficos do Homem-Aranha pertencem à Sony", "D": "O primeiro filme da saga Harry Potter foi dirigido por Steven Spielberg"}, "falsa": "D", "explica": "Steven Spielberg chegou a ser convidado, mas recusou. O diretor do primeiro filme (A Pedra Filosofal) foi Chris Columbus."},
+    {"id": "767ad7c9", "cat": "cultura", "texto": "Sobre Redes Sociais e Tecnologia atual, qual destas opções é a FALSA?", "opcoes": {"A": "O YouTube foi criado originalmente por ex-funcionários do PayPal", "B": "A rede social TikTok pertence a uma empresa chinesa chamada ByteDance", "C": "O Instagram pertencia ao Google antes de ser comprado pelo Facebook (Meta)", "D": "O Twitter mudou oficialmente seu nome e marca para 'X' sob o comando de Elon Musk"}, "falsa": "C", "explica": "O Instagram nunca pertenceu ao Google. Ele era uma startup independente fundada por Kevin Systrom e Mike Krieger até ser comprada diretamente pelo Facebook em 2012."},
+    {"id": "c96372f3", "cat": "cultura", "texto": "Sobre a premiação do Oscar e recordes individuais, qual destas afirmações é FALSA?", "opcoes": {"A": "O ator Jack Nicholson é o homem com o maior número de indicações ao Oscar na história", "B": "Fernanda Montenegro foi a primeira atriz latino-americana indicada ao Oscar de Melhor Atriz", "C": "Anthony Hopkins é o ator mais velho a vencer um Oscar de atuação", "D": "Katherine Hepburn é a recordista absoluta de estatuetas de Melhor Atriz (venceu 4 vezes)"}, "falsa": "B", "explica": "Embora Fernanda Montenegro tenha sido a primeira brasileira (e única até hoje) indicada, a primeira latino-americana a concorrer na categoria de Melhor Atriz foi a mexicana **Salma Hayek** (por Frida), ou tecnicamente, se considerarmos coadjuvantes e outras categorias, nomes como Katy Jurado vieram antes."},
+    {"id": "ffac21a8", "cat": "cultura", "texto": "Na história da Música e Bandas Icônicas, qual destas opções está ERRADA?", "opcoes": {"A": "A banda Queen se apresentou no primeiro Rock in Rio, em 1985", "B": "Os Beatles detêm o recorde de maior número de álbuns no topo das paradas da Billboard", "C": "Michael Jackson compôs a música 'We Are the World' sozinho em uma única noite", "D": "A banda Nirvana é considerada a principal precursora do movimento Grunge de Seattle"}, "falsa": "C", "explica": "Michael Jackson não escreveu 'We Are the World' sozinho. A música foi composta em parceria com **Lionel Richie**. Eles trabalharam juntos na composição para o projeto USA for Africa."},
+    {"id": "f996c4ee", "cat": "cultura", "texto": "Sobre a Arte Renascentista e seus segredos, qual destas afirmações é MENTIRA?", "opcoes": {"A": "A estátua 'Davi', de Michelangelo, foi esculpida em um bloco de mármore que outros artistas haviam rejeitado", "B": "Leonardo da Vinci escrevia suas notas de forma invertida (escrita em espelho)", "C": "A pintura 'A Última Ceia' foi feita usando uma técnica de afresco tradicional que dura séculos intacta", "D": "O nascimento de Vênus, de Botticelli, foi uma das primeiras obras pintadas em tela (canvas) na Toscana"}, "falsa": "C", "explica": "Leonardo da Vinci **não** usou o afresco tradicional (que envolve pintar sobre o reboco úmido). Ele experimentou uma técnica de têmpera e óleo sobre a parede seca. Por causa disso, a obra começou a se deteriorar apenas alguns anos depois de pronta."},
+    {"id": "db4a2704", "cat": "cultura", "texto": "Sobre o Universo Cinematográfico (MCU e outros), qual destas informações NÃO é verdadeira?", "opcoes": {"A": "O primeiro filme lançado oficialmente no MCU foi 'Homem de Ferro' (2008)", "B": "O ator Hugh Jackman detém o recorde mundial pelo tempo mais longo interpretando um super-herói da Marvel nos cinemas", "C": "O vilão Thanos foi criado por Stan Lee e Jack Kirby nos quadrinhos da década de 60", "D": "O filme 'Vingadores: Ultimato' foi, por um tempo, a maior bilheteria da história do cinema"}, "falsa": "C", "explica": "Thanos não foi criado pela dupla Stan Lee e Jack Kirby. Ele foi criado por **Jim Starlin**, aparecendo pela primeira vez em 1973 (na revista Iron Man #55)."},
+    {"id": "d60d3645", "cat": "cultura", "texto": "Sobre Atualidades e Tecnologia de Inteligência Artificial, qual destas opções é a FALSA?", "opcoes": {"A": "O ChatGPT foi desenvolvido pela empresa OpenAI, que tem a Microsoft como uma de suas maiores investidoras", "B": "A Deep Blue, da IBM, foi a primeira IA a vencer um campeão mundial de xadrez (Garry Kasparov)", "C": "O termo 'Inteligência Artificial' foi cunhado pela primeira vez no ano de 2010 com o surgimento do iPhone", "D": "Modelos de linguagem como o GPT-4 são treinados com trilhões de parâmetros e dados da internet"}, "falsa": "C", "explica": "O termo 'Inteligência Artificial' é muito mais antigo. Ele foi cunhado por **John McCarthy em 1956**, durante a famosa Conferência de Dartmouth. A área já existia décadas antes dos smartphones."},
+    {"id": "ede56a6b", "cat": "cultura", "texto": "Sobre a história da Disney e suas animações, qual destas afirmações é FALSA?", "opcoes": {"A": "O filme 'Branca de Neve e os Sete Anões' foi o primeiro longa-metragem de animação da história", "B": "Mickey Mouse não foi o primeiro personagem criado por Walt Disney; antes dele existia o Coelho Oswald", "C": "A animação 'O Rei Leão' foi acusada de plagiar uma série japonesa chamada 'Kimba, o Leão Branco'", "D": "O personagem Pateta foi criado originalmente com o nome de 'Dippy Dawg'"}, "falsa": "A", "explica": "Embora seja o mais famoso e o primeiro da Disney, 'Branca de Neve' (1937) não foi o primeiro do mundo. Esse título pertence ao filme argentino 'El Apóstol' (1917), de Quirino Cristiani, feito com recortes de papel."},
+    {"id": "8e2a5150", "cat": "cultura", "texto": "Na história do Rock e da Música Pop, qual destas opções está ERRADA?", "opcoes": {"A": "Freddie Mercury, vocalista do Queen, nasceu em Zanzibar (na atual Tanzânia)", "B": "A música 'Yesterday', dos Beatles, é uma das canções com mais versões cover na história", "C": "O álbum 'Thriller', de Michael Jackson, é o disco mais vendido de todos os tempos", "D": "Elvis Presley escreveu a maioria de seus grandes sucessos, como 'Hound Dog' e 'Suspicious Minds'"}, "falsa": "D", "explica": "Elvis Presley raramente escrevia suas próprias músicas. Ele era um intérprete extraordinário, mas a maioria de seus sucessos foi escrita por compositores contratados, como a dupla Jerry Leiber e Mike Stoller."},
+    {"id": "c438ad04", "cat": "cultura", "texto": "Sobre a Arte Contemporânea e Museus, qual destas afirmações é MENTIRA?", "opcoes": {"A": "O Museu do Louvre, em Paris, já foi originalmente uma fortaleza militar", "B": "A obra 'A Fonte' (um mictório assinado como R. Mutt) foi criada por Andy Warhol", "C": "O MASP, em São Paulo, possui a maior coleção de arte europeia do Hemisfério Sul", "D": "Banksy é um artista de rua britânico cuja verdadeira identidade permanece anônima"}, "falsa": "B", "explica": "A obra 'A Fonte' é de **Marcel Duchamp**, um dos principais nomes do movimento Dadaísta. Andy Warhol é o ícone da Pop Art, famoso pelas latas de sopa Campbell e retratos da Marilyn Monroe."},
+    {"id": "8e806122", "cat": "cultura", "texto": "Sobre a franquia 'Harry Potter', qual destas informações NÃO é verdadeira?", "opcoes": {"A": "J.K. Rowling teve a ideia da história enquanto estava em um trem parado", "B": "A autora exigiu que o elenco dos filmes fosse composto majoritariamente por atores britânicos", "C": "O ator que interpretou Alvo Dumbledore foi o mesmo nos oito filmes da saga", "D": "O título original do primeiro livro no Reino Unido é 'Harry Potter and the Philosopher's Stone'"}, "falsa": "C", "explica": "O ator original, Richard Harris, faleceu após o segundo filme (*A Câmara Secreta*). Ele foi substituído por Michael Gambon a partir de *O Prisioneiro de Azkaban* até o final da série."},
+    {"id": "57eb0dfa", "cat": "cultura", "texto": "Sobre Cinema e Efeitos Especiais, qual destas opções é a FALSA?", "opcoes": {"A": "O filme 'Jurassic Park' (1993) usa mais animatrônicos (robôs) do que computação gráfica (CGI)", "B": "O primeiro filme a usar CGI de forma extensa para criar um personagem principal foi 'Toy Story'", "C": "A trilogia 'O Senhor dos Anéis' foi filmada inteiramente na Austrália devido às paisagens exóticas", "D": "Alfred Hitchcock nunca venceu um Oscar de Melhor Diretor, apesar de ter sido indicado cinco vezes"}, "falsa": "C", "explica": "A trilogia foi filmada inteiramente na **Nova Zelândia**, terra natal do diretor Peter Jackson. A Austrália é um país vizinho, mas não foi o local das filmagens da Terra-Média."},
+    {"id": "9286a990", "cat": "mundo", "texto": "Sobre a Geografia do Brasil, qual destas afirmações é FALSA?", "opcoes": {"A": "O Brasil faz fronteira com todos os países da América do Sul, exceto Chile e Equador", "B": "O ponto mais alto do Brasil é o Pico da Neblina, localizado na Serra do Imeri", "C": "O Monte Caburaí, em Roraima, é o ponto mais ao norte do território brasileiro", "D": "O Rio Amazonas é o mais longo do mundo, mas o Rio Nilo possui o maior volume de água"}, "falsa": "D", "explica": "A afirmação está invertida. O Rio Amazonas é o maior do mundo tanto em extensão quanto em volume de água. O Rio Nilo é historicamente o segundo mais longo, mas não chega nem perto do volume de água do Amazonas."},
+    {"id": "b1b5b0cd", "cat": "mundo", "texto": "Na História do Brasil, qual destas opções está ERRADA?", "opcoes": {"A": "O Brasil foi o último país das Américas a abolir a escravidão oficialmente", "B": "A Proclamação da República em 1889 foi um movimento liderado por militares e civis com grande apoio popular nas ruas", "C": "Dom Pedro II governou o Brasil por quase 50 anos durante o Segundo Reinado", "D": "A Guerra do Paraguai foi o maior conflito armado internacional ocorrido na América do Sul"}, "falsa": "B", "explica": "A Proclamação da República foi, na verdade, um golpe militar com apoio de elites agrárias. Historiadores descrevem que o povo assistiu a tudo 'bestializado', sem entender ou participar ativamente do evento."},
+    {"id": "2aac4d9b", "cat": "mundo", "texto": "Sobre a Segunda Guerra Mundial, qual destas informações é MENTIRA?", "opcoes": {"A": "A Alemanha Nazista e a União Soviética assinaram um pacto de não agressão antes do início da guerra", "B": "A Itália foi um dos países que compunham o Eixo junto com Alemanha e Japão", "C": "O ataque japonês a Pearl Harbor foi o evento que motivou a entrada oficial dos EUA na guerra", "D": "O Dia D foi a maior invasão marítima da história e ocorreu nas praias da Itália"}, "falsa": "D", "explica": "O Dia D (Operação Overlord) ocorreu nas praias da **Normandia, na França**, não na Itália. Foi o desembarque das tropas aliadas para libertar a França ocupada pelos nazistas."},
+    {"id": "9883168c", "cat": "mundo", "texto": "Qual destas curiosidades geográficas mundiais NÃO é verdadeira?", "opcoes": {"A": "A Rússia possui um território tão vasto que atravessa 11 fusos horários diferentes", "B": "O Deserto do Saara é o maior deserto do mundo em extensão territorial", "C": "A Turquia é um país transcontinental, possuindo terras tanto na Europa quanto na Ásia", "D": "O Mar Morto é, na verdade, um lago de água salgada e o ponto mais baixo da superfície terrestre"}, "falsa": "B", "explica": "Cientificamente, um deserto é definido pela baixa precipitação. Portanto, o maior deserto do mundo é a **Antártida**, seguida pelo Ártico. O Saara é apenas o maior deserto *quente*."},
+    {"id": "16b8603a", "cat": "mundo", "texto": "Sobre a Revolução Industrial, qual destas afirmações é a FALSA?", "opcoes": {"A": "A Inglaterra foi o berço da revolução devido às suas reservas de carvão e ferro", "B": "O motor a vapor foi a principal inovação que impulsionou a mecanização das fábricas", "C": "A revolução eliminou imediatamente o trabalho infantil devido ao aumento da produtividade das máquinas", "D": "O movimento Ludista consistia em trabalhadores que quebravam máquinas por acreditarem que elas roubavam seus empregos"}, "falsa": "C", "explica": "Pelo contrário, a Revolução Industrial inicialmente intensificou o trabalho infantil. Crianças eram usadas em minas e fábricas têxteis por serem pequenas e receberem salários muito menores; leis contra isso só surgiram décadas depois."},
+    {"id": "14096bfa", "cat": "mundo", "texto": "Sobre as Grandes Navegações e a Era dos Descobrimentos, qual destas afirmações é FALSA?", "opcoes": {"A": "Cristóvão Colombo morreu acreditando que tinha chegado às Índias, e não a um novo continente", "B": "Pedro Álvares Cabral foi o primeiro navegador europeu a chegar à Índia contornando a África", "C": "O Tratado de Tordesilhas dividiu as terras 'descobertas' entre Portugal e Espanha", "D": "Fernão de Magalhães liderou a primeira expedição que completou a circum-navegação da Terra"}, "falsa": "B", "explica": "O primeiro navegador a chegar à Índia contornando o Cabo da Boa Esperança foi **Vasco da Gama**, em 1498. Cabral liderou a segunda expedição (aquela que passou pelo Brasil em 1500) com o objetivo de consolidar a rota de Vasco da Gama."},
+    {"id": "4913c97b", "cat": "mundo", "texto": "Sobre a Geografia da Ásia, qual destas informações está ERRADA?", "opcoes": {"A": "O Monte Everest, a montanha mais alta do mundo, fica na fronteira entre o Nepal e a China", "B": "O Japão é um arquipélago composto por quatro ilhas principais e milhares de ilhas menores", "C": "O Rio Yangtzé é o maior rio do continente asiático e corre inteiramente dentro da China", "D": "O Sudeste Asiático é a única região do mundo onde o clima é exclusivamente desértico"}, "falsa": "D", "explica": "O Sudeste Asiático (onde ficam Tailândia, Vietnã, Indonésia) possui um clima predominantemente **tropical e equatorial**, com florestas densas e monções (muita chuva). Não há desertos nessa região específica."},
+    {"id": "22f733ae", "cat": "mundo", "texto": "Na História Antiga, qual destas afirmações sobre o Egito é MENTIRA?", "opcoes": {"A": "As Pirâmides de Gizé foram construídas por escravos hebreus durante o reinado de Cleópatra", "B": "O Rio Nilo era considerado sagrado e essencial para a agricultura devido às suas cheias anuais", "C": "A escrita egípcia utilizava símbolos chamados hieróglifos, que foram decifrados pela Pedra de Rosetta", "D": "Os egípcios acreditavam na vida após a morte e, por isso, praticavam a mumificação"}, "falsa": "A", "explica": "As pirâmides foram construídas milhares de anos antes de Cleópatra e do Êxodo bíblico. Evidências arqueológicas modernas sugerem que os construtores eram trabalhadores remunerados e camponeses recrutados, e não escravos."},
+    {"id": "86c8e294", "cat": "mundo", "texto": "Sobre recordes e extremos geográficos, qual destas opções NÃO é verdadeira?", "opcoes": {"A": "O maior país do mundo em extensão territorial é a Rússia", "B": "A Austrália é o único país do mundo que ocupa um continente inteiro sozinho", "C": "O Alasca é o maior estado dos Estados Unidos em área, mas o menos populoso", "D": "O Canal do Panamá liga o Oceano Atlântico ao Oceano Índico através da América Central"}, "falsa": "D", "explica": "O Canal do Panamá liga o Oceano Atlântico ao **Oceano Pacífico**. O Oceano Índico fica do outro lado do mundo, entre a África, a Ásia e a Oceania."},
+    {"id": "34cc5167", "cat": "mundo", "texto": "Sobre a Guerra Fria, qual destas afirmações é a FALSA?", "opcoes": {"A": "O Muro de Berlim foi construído para impedir que os habitantes do lado oriental fugissem para o ocidental", "B": "A Crise dos Mísseis em Cuba foi o momento em que o mundo chegou mais perto de uma guerra nuclear", "C": "A Guerra Fria terminou oficialmente com a queda do Império Romano do Oriente no século XV", "D": "A Corrida Espacial resultou na chegada do homem à Lua pela missão Apollo 11 em 1969"}, "falsa": "C", "explica": "A Guerra Fria foi um conflito do século XX (1947–1991). O Império Romano do Oriente (Bizantino) caiu em 1453, marcando o fim da Idade Média, o que não tem nenhuma relação com o conflito entre EUA e URSS."},
+    {"id": "f83eb79d", "cat": "mundo", "texto": "Sobre a Geografia da Europa, qual destas afirmações é FALSA?", "opcoes": {"A": "O Rio Danúbio atravessa ou faz fronteira com 10 países diferentes", "B": "O Vaticano é o menor país do mundo e fica localizado dentro de Roma", "C": "A Islândia é uma ilha vulcânica que possui vulcões ativos e geleiras", "D": "O Reino Unido é composto apenas pela Inglaterra e pela Escócia"}, "falsa": "D", "explica": "O Reino Unido é composto por **quatro** nações: Inglaterra, Escócia, País de Gales e Irlanda do Norte. Muita gente esquece dos últimos dois ou confunde Reino Unido com Grã-Bretanha."},
+    {"id": "a53ea8ce", "cat": "mundo", "texto": "Na História do Brasil Imperial, qual destas opções está ERRADA?", "opcoes": {"A": "D. Pedro I declarou a independência do Brasil às margens do Riacho Ipiranga", "B": "A Lei Áurea foi assinada pelo Imperador D. Pedro II enquanto ele estava em viagem", "C": "A Guerra dos Farrapos foi o conflito mais longo da história do Império", "D": "Carlota Joaquina era a mãe de D. Pedro I e esposa de D. João VI"}, "falsa": "B", "explica": "A Lei Áurea foi assinada pela **Princesa Isabel**, que era a regente do Brasil na época, justamente porque seu pai, D. Pedro II, estava na Europa para tratar da saúde."},
+    {"id": "981bb064", "cat": "mundo", "texto": "Sobre a Antiguidade Clássica (Grécia e Roma), qual destas afirmações é MENTIRA?", "opcoes": {"A": "A democracia surgiu em Atenas, onde todos os habitantes podiam votar", "B": "O Império Romano chegou a dominar quase toda a bacia do Mar Mediterrâneo", "C": "Esparta era uma cidade-estado focada quase inteiramente no treinamento militar", "D": "Júlio César foi um ditador romano que foi assassinado por senadores"}, "falsa": "A", "explica": "A democracia ateniense era restrita. Apenas **cidadãos** (homens, filhos de pais atenienses e livres) podiam votar. Mulheres, escravos e estrangeiros (metecos) não tinham direitos políticos."},
+    {"id": "c1336f5e", "cat": "mundo", "texto": "Qual destas curiosidades sobre a Geografia da África é a FALSA?", "opcoes": {"A": "A África é o único continente atravessado tanto pelo Meridiano de Greenwich quanto pela Linha do Equador", "B": "O Monte Kilimanjaro é o ponto mais alto do continente e fica na Tanzânia", "C": "A Nigéria é o país mais populoso do continente africano", "D": "O Egito é o único país da África que possui pirâmides antigas em seu território"}, "falsa": "D", "explica": "O **Sudão** possui muito mais pirâmides do que o Egito (cerca de 200 contra 120 do Egito). Elas foram construídas pelo Reino de Kush, mas são menos famosas mundialmente."},
+    {"id": "6dab8ae0", "cat": "mundo", "texto": "Sobre a Revolução Francesa, qual destas afirmações é a FALSA?", "opcoes": {"A": "A queda da Bastilha é considerada o marco inicial do movimento", "B": "Napoleão Bonaparte foi o rei que foi guilhotinado durante o Terror", "C": "O lema da revolução era 'Liberdade, Igualdade e Fraternidade'", "D": "A Declaração dos Direitos do Homem e do Cidadão foi um dos seus principais documentos"}, "falsa": "B", "explica": "O rei guilhotinado foi **Luís XVI**. Napoleão Bonaparte surgiu no final da revolução como um general que eventualmente deu um golpe (18 de Brumário) e se tornou Imperador."},
+    {"id": "7a6c4d0b", "cat": "mundo", "texto": "Sobre a Geografia da América do Sul, qual destas afirmações é FALSA?", "opcoes": {"A": "O Deserto do Atacama, no Chile, é considerado o lugar mais seco do planeta", "B": "A Cordilheira dos Andes atravessa sete países diferentes no continente", "C": "O Lago Titicaca, na fronteira entre Peru e Bolívia, é o lago navegável mais alto do mundo", "D": "O Brasil é o único país da América do Sul que possui o português como língua oficial"}, "falsa": "D", "explica": "Embora o Brasil seja o único país *independente* que fala português, a **Guiana Francesa** (que é um departamento ultramarino da França) fala francês, e o Suriname fala holandês. No entanto, o português também é falado em comunidades de fronteira e o Brasil divide o continente com países que falam inglês (Guiana) e até dialetos indígenas oficiais."},
+    {"id": "458a31de", "cat": "mundo", "texto": "Na História da Independência dos Estados Unidos, qual destas opções está ERRADA?", "opcoes": {"A": "A Declaração de Independência foi assinada no dia 4 de julho de 1776", "B": "George Washington foi o principal autor do texto da Declaração de Independência", "C": "A França apoiou os colonos americanos na guerra contra a Inglaterra", "D": "As 'Treze Colônias' originais ficavam localizadas na costa leste do atual território dos EUA"}, "falsa": "B", "explica": "O principal autor da Declaração de Independência foi **Thomas Jefferson**. George Washington foi o comandante do exército continental e, mais tarde, o primeiro presidente, mas não o autor do documento."},
+    {"id": "6f815998", "cat": "mundo", "texto": "Sobre a Geografia da Oceania, qual destas afirmações é MENTIRA?", "opcoes": {"A": "A Austrália é o maior país da Oceania e o sexto maior do mundo", "B": "A Nova Zelândia é composta por duas ilhas principais: a Ilha do Norte e a Ilha do Sul", "C": "A Grande Barreira de Corais é a maior estrutura viva do mundo e pode ser vista do espaço", "D": "Todos os países da Oceania estão localizados inteiramente no Hemisfério Sul"}, "falsa": "D", "explica": "Existem nações da Oceania que cruzam a Linha do Equador ou estão totalmente no Hemisfério Norte, como os **Estados Federados da Micronésia**, as Ilhas Marshall e Palau."},
+    {"id": "53610b35", "cat": "mundo", "texto": "Sobre a Era Vargas no Brasil, qual destas opções NÃO é verdadeira?", "opcoes": {"A": "Getúlio Vargas governou o Brasil por 15 anos ininterruptos em seu primeiro período (1930-1945)", "B": "A Consolidação das Leis do Trabalho (CLT) foi criada durante o governo de Vargas", "C": "O voto feminino foi instituído no Brasil através do Código Eleitoral de 1932", "D": "Vargas assumiu o poder em 1930 após vencer as eleições democráticas contra Júlio Prestes"}, "falsa": "D", "explica": "Vargas **perdeu** a eleição de 1930 para Júlio Prestes. Ele assumiu o poder através de um movimento armado conhecido como a Revolução de 1930, impedindo a posse do presidente eleito."},
+    {"id": "ad4a812d", "cat": "mundo", "texto": "Sobre o Império Mongol, qual destas afirmações é a FALSA?", "opcoes": {"A": "Foi o maior império de terras contínuas da história da humanidade", "B": "Genghis Khan foi o fundador e o primeiro grande Khan do império", "C": "Os mongóis nunca conseguiram conquistar a China, sendo barrados pela Grande Muralha", "D": "A 'Pax Mongolica' permitiu um período de paz e comércio intenso pela Rota da Seda"}, "falsa": "C", "explica": "Os mongóis conquistaram a China completamente. O neto de Genghis Khan, **Kublai Khan**, inclusive fundou a Dinastia Yuan na China e se tornou Imperador chinês."},
+    {"id": "387f3d7b", "cat": "mundo", "texto": "Sobre a Geografia dos Oceanos, qual destas afirmações é FALSA?", "opcoes": {"A": "O Oceano Pacífico é o maior e mais profundo da Terra", "B": "A Fossa das Marianas é o ponto mais profundo conhecido, chegando a mais de 11km de profundidade", "C": "O Oceano Atlântico é o que possui a maior salinidade média entre todos os oceanos", "D": "O Oceano Índico é o único que não banha nenhum país do continente africano"}, "falsa": "D", "explica": "O Oceano Índico banha toda a costa leste da África (países como África do Sul, Moçambique, Tanzânia, Quênia e Somália). O oceano que banha apenas um lado da África (o oeste) é o Atlântico."},
+    {"id": "756553bc", "cat": "mundo", "texto": "Na História das Civilizações Antigas, qual destas opções está ERRADA?", "opcoes": {"A": "Os Maias viviam na região da Mesoamérica e nunca formaram um império centralizado como os Astecas", "B": "A escrita Cuneiforme, criada pelos Sumérios, é uma das formas mais antigas de escrita do mundo", "C": "Os Incas construíram a cidade de Machu Picchu no topo da Cordilheira dos Andes", "D": "Os Gregos Antigos foram os inventores da bússola magnética para navegação no Mediterrâneo"}, "falsa": "D", "explica": "A bússola magnética foi inventada pelos **chineses** durante a Dinastia Han. Os gregos navegavam principalmente usando as estrelas (astronomia) e pontos de referência na costa."},
+    {"id": "f95eba72", "cat": "mundo", "texto": "Sobre a História de Portugal (essencial para entender o Brasil), qual destas afirmações é MENTIRA?", "opcoes": {"A": "Portugal foi o primeiro estado-nação moderno a se formar na Europa", "B": "O Terremoto de Lisboa de 1755 destruiu quase toda a capital e influenciou o pensamento iluminista", "C": "A Dinastia de Avis começou com o Rei Dom Afonso Henriques, o primeiro rei de Portugal", "D": "O Tratado de Windsor é a aliança diplomática mais antiga do mundo ainda em vigor (entre Portugal e Inglaterra)"}, "falsa": "C", "explica": "Dom Afonso Henriques foi o primeiro rei, mas ele pertencia à **Dinastia de Borgonha**. A Dinastia de Avis só começou muito depois, em 1385, com o Rei Dom João I."},
+    {"id": "2bd2fd73", "cat": "mundo", "texto": "Qual destas afirmações sobre Geografia da América do Norte é a FALSA?", "opcoes": {"A": "O Canadá é o segundo maior país do mundo em área total", "B": "O Rio Mississippi é o mais longo e importante sistema fluvial dos Estados Unidos", "C": "O México faz parte geograficamente da América Central devido à sua cultura e língua", "D": "A Groenlândia é a maior ilha do mundo e pertence politicamente à Dinamarca"}, "falsa": "C", "explica": "Geograficamente, o México faz parte da **América do Norte**, junto com os EUA e o Canadá. Ele só é agrupado com os países ao sul quando o critério é cultural/econômico (América Latina)."},
+    {"id": "c23c49fc", "cat": "mundo", "texto": "Sobre a Revolução Russa de 1917, qual destas afirmações é a FALSA?", "opcoes": {"A": "A revolução resultou na execução da família imperial Romanov", "B": "Lênin foi o principal líder dos Bolcheviques durante a tomada do poder", "C": "A Rússia se retirou da Primeira Guerra Mundial logo após a revolução", "D": "O regime czarista foi derrubado e substituído imediatamente por uma democracia parlamentar estável"}, "falsa": "D", "explica": "Após a queda do Czar, houve um breve Governo Provisório, mas ele foi rapidamente derrubado pelos Bolcheviques, levando a uma sangrenta Guerra Civil e à instauração do regime socialista soviético, não uma democracia estável."},
+    {"id": "443958bd", "cat": "mundo", "texto": "Sobre a Geografia da América do Sul e suas capitais, qual destas afirmações é FALSA?", "opcoes": {"A": "La Paz, na Bolívia, é a capital administrativa mais alta do mundo", "B": "O Equador recebeu esse nome porque a Linha do Equador atravessa o seu território", "C": "A Argentina é o maior país da América do Sul em extensão territorial", "D": "Brasília foi construída do zero para substituir o Rio de Janeiro como capital"}, "falsa": "C", "explica": "O maior país da América do Sul é o **Brasil**. A Argentina é o segundo maior, seguida pelo Peru. Muita gente confunde devido à enorme extensão vertical da Argentina, mas o Brasil é quase três vezes maior em área total."},
+    {"id": "29eb136f", "cat": "mundo", "texto": "Na História das Civilizações Antigas, qual destas opções está ERRADA?", "opcoes": {"A": "O Império Romano do Oriente durou quase mil anos a mais que o Império Romano do Ocidente", "B": "As cidades-estado da Grécia Antiga eram politicamente independentes e muitas vezes guerreavam entre si", "C": "Os fenícios foram grandes navegadores e os inventores do primeiro alfabeto fonético", "D": "Alexandre, o Grande, era um imperador romano que conquistou o Egito e a Pérsia"}, "falsa": "D", "explica": "Alexandre, o Grande, era **macedônio** (grego), não romano. Ele viveu e conquistou seu império no século IV a.C., centenas de anos antes de Roma se tornar um império mundial."},
+    {"id": "dd6e5395", "cat": "mundo", "texto": "Sobre recordes e curiosidades geográficas mundiais, qual destas afirmações é MENTIRA?", "opcoes": {"A": "O país com o maior número de ilhas no mundo é a Suécia", "B": "O Alasca é o ponto mais ao norte, mais ao oeste e mais ao leste dos Estados Unidos", "C": "O Monte Chimborazo, no Equador, está tecnicamente mais próximo do espaço do que o Monte Everest", "D": "A Austrália é maior que a Lua em termos de diâmetro (largura)"}, "falsa": "D", "explica": "Embora a Austrália seja imensa (cerca de 4.000 km de leste a oeste), o diâmetro da Lua é de aproximadamente **3.474 km**. Portanto, a Austrália é de fato 'mais larga' que a Lua, mas a afirmação é verdadeira, o que a torna uma pegadinha. A verdadeira impostora é que o país com mais ilhas é a **Noruega** ou **Suécia**? Na verdade, a Suécia tem mais de 260 mil ilhas, batendo a Noruega. O erro aqui é sutil: todas as opções parecem loucas, mas são fatos geográficos reais, exceto se eu trocar um dado técnico. Vamos ajustar: a impostora é dizer que o Brasil faz fronteira com o **Panamá**."},
+    {"id": "0e628dbc", "cat": "mundo", "texto": "Sobre a Primeira Guerra Mundial, qual destas afirmações é a FALSA?", "opcoes": {"A": "O conflito foi desencadeado pelo assassinato do arquiduque Francisco Ferdinando em Sarajevo", "B": "Foi a primeira guerra a utilizar tanques de guerra, aviões e armas químicas em larga escala", "C": "Os Estados Unidos lutaram ao lado da Alemanha e do Império Austro-Húngaro", "D": "O Tratado de Versalhes impôs condições duras à Alemanha após o fim dos combates"}, "falsa": "C", "explica": "Os Estados Unidos entraram na guerra em 1917 ao lado da **Tríplice Entente** (França, Reino Unido e Rússia), lutando CONTRA a Alemanha e o Império Austro-Húngaro."},
+    {"id": "40bcdb70", "cat": "mundo", "texto": "Qual destas afirmações sobre Geografia do Brasil e seus estados é a FALSA?", "opcoes": {"A": "O estado do Amazonas é o maior em extensão territorial do Brasil", "B": "Sergipe é o menor estado brasileiro em área ocupada", "C": "A Ilha de Marajó, no Pará, é a maior ilha fluviomarítima do mundo", "D": "O estado de Minas Gerais possui o maior litoral da região Sudeste"}, "falsa": "D", "explica": "Esta é uma pegadinha clássica: **Minas Gerais não possui litoral**. O estado é cercado por terra. No Sudeste, o estado com o maior litoral é o Rio de Janeiro ou o Espírito Santo, dependendo da medição das reentrâncias, mas Minas certamente não tem mar."},
+    {"id": "c233a875", "cat": "canal", "texto": "Sobre a nossa série de Minecraft passando por todas as versões, qual destas afirmações é a FALSA?", "opcoes": {"A": "O objetivo é ver a evolução do jogo", "B": "Tem episódios gravados pro YouTube", "C": "É uma série focada exclusivamente em Speedrun", "D": "A série cobre desde as versões mais antigas"}, "falsa": "C", "explica": "O intuito nunca será ser Speedrun, até porque eu não sei fazer Speedrun.", "bonus": true},
+    {"id": "f19fba75", "cat": "canal", "texto": "Qual destes jogos eu NUNCA joguei em live?", "opcoes": {"A": "Outlast", "B": "Road 96", "C": "Resident Evil 2", "D": "Fifa 18"}, "falsa": "D", "explica": "Eu já joguei diversos fifas em live (Fifa 17, 23, 25 e 26), mas nenhum deles foi o Fifa 18.", "bonus": true},
+    {"id": "4621060f", "cat": "canal", "texto": "Qual destes nomes eu nunca usei no meu canal?", "opcoes": {"A": "ArthurGamesBR", "B": "SMK Editz 2", "C": "Sir Madara", "D": "Canal Dinamizando"}, "falsa": "B", "explica": "O nome já foi SMK Editz, mas nunca coloquei o nome de SMK Editz 2.", "bonus": true},
+    {"id": "9a6a6975", "cat": "canal", "texto": "Qual destes celulares eu já tive/tenho?", "opcoes": {"A": "Moto G3", "B": "S25 Ultra", "C": "Poco Phone", "D": "S2 Mini"}, "falsa": "C", "explica": "Eu nunca tive um Poco Phone.", "bonus": true},
+    {"id": "1880ead2", "cat": "canal", "texto": "Qual destes times eu já torci em algum momento da minha vida?", "opcoes": {"A": "Vasco", "B": "Palmeiras", "C": "Santos", "D": "Flamengo"}, "falsa": "A", "explica": "Eu torço para o Palmeiras. Quando tinha 8 anos eu torcia pro flamengo. E na epoca do Neymar no santos eu torci pro Santos. Mas nunca torci pro Vasco.", "bonus": true},
+    {"id": "d0706dc5", "cat": "canal", "texto": "Qual destas frases eu mais ODEIO?", "opcoes": {"A": "Farmou Aura", "B": "Meteu Essa?", "C": "Lá Ele", "D": "67"}, "falsa": "C", "explica": "TUDO HOJE EM DIA VIROU LÁ ELE, EU NUM AGUENTO MAIS.", "bonus": true},
+    {"id": "fe2411b4", "cat": "canal", "texto": "Qual dessas atitudes eu não odeio?", "opcoes": {"A": "A pessoa que fica deitada em cima do carrinho de supermercado", "B": "Pessoa que fala batendo", "C": "Pessoa que não olha no olho pra falar", "D": "Pessoa que só fala girias"}, "falsa": "C", "explica": "Eu não julgo quem faz isso porque eu também faço.", "bonus": true},
+    {"id": "692438da", "cat": "canal", "texto": "Qual dessas recompensas já foi resgatada na minha live?", "opcoes": {"A": "Live Estilizada", "B": "Gift Card", "C": "Sub Gratis", "D": "Vip no Canal"}, "falsa": "D", "explica": "VIP no canal já foi resgatado uma vez em 6 anos de live. O restante nunca foram comprados.", "bonus": true},
+    {"id": "6f2ebbf2", "cat": "canal", "texto": "Qual dessas lives eu nunca fiz?", "opcoes": {"A": "Live Estilizada", "B": "Podcast", "C": "Subathon", "D": "Gameplay"}, "falsa": "C", "explica": "Eu nunca fiz uma live que aumenta o tempo quando recebe subs.", "bonus": true},
+    {"id": "0ad532d0", "cat": "canal", "texto": "Qual desses jogos eu nunca joguei na vida?", "opcoes": {"A": "Just Dance", "B": "GTA Vice City Stories", "C": "God of War", "D": "Shadow of Colossus"}, "falsa": "D", "explica": "Infelizmente eu nunca joguei o Shadow of Colossus.", "bonus": true},
+    {"id": "bc2d73cd", "cat": "games", "texto": "Sobre Pokémon, qual destas afirmações é FALSA?", "opcoes": {"A": "Pikachu é do tipo Elétrico", "B": "Bulbasaur é o nº 1 da Pokédex Nacional", "C": "Charizard é do tipo Fogo/Dragão", "D": "Mewtwo foi criado a partir do DNA do Mew"}, "falsa": "C", "explica": "Charizard é Fogo/Voador. Só a Mega Charizard X vira Fogo/Dragão."},
+    {"id": "f9d4d561", "cat": "games", "texto": "Sobre GTA San Andreas, qual destas informações está ERRADA?", "opcoes": {"A": "O protagonista é o CJ (Carl Johnson)", "B": "A gangue do CJ é a Grove Street", "C": "A cidade principal é Los Santos", "D": "A história se passa no ano 2004"}, "falsa": "D", "explica": "O jogo foi lançado em 2004, mas a história se passa em 1992."},
+    {"id": "504c463c", "cat": "games", "texto": "Sobre Fortnite, qual destas afirmações é MENTIRA?", "opcoes": {"A": "Foi criado pela Epic Games", "B": "Os jogadores pulam de um Ônibus de Batalha", "C": "O modo original era o \"Salve o Mundo\"", "D": "Foi lançado em 2012"}, "falsa": "D", "explica": "Fortnite foi lançado em 2017. O Battle Royale chegou no mesmo ano."},
+    {"id": "e721e13b", "cat": "games", "texto": "Sobre Among Us, qual destas afirmações é FALSA?", "opcoes": {"A": "Foi desenvolvido pela Innersloth", "B": "Foi lançado em 2018", "C": "O impostor pode usar as ventilações", "D": "Foi criado pela Riot Games"}, "falsa": "D", "explica": "Among Us é da Innersloth. Ele só explodiu de popularidade em 2020."},
+    {"id": "affecb98", "cat": "games", "texto": "Sobre Minecraft, qual destas curiosidades é MENTIRA?", "opcoes": {"A": "O Creeper nasceu de um erro ao modelar o porco", "B": "O jogo foi criado pelo Notch", "C": "O Ender Dragon fica na dimensão do End", "D": "A Microsoft comprou o Minecraft em 2020"}, "falsa": "D", "explica": "A Microsoft comprou a Mojang em 2014, por 2,5 bilhões de dólares."},
+    {"id": "41d16685", "cat": "games", "texto": "Sobre The Last of Us, qual destas informações está ERRADA?", "opcoes": {"A": "Os protagonistas são Joel e Ellie", "B": "Foi feito pela Naughty Dog", "C": "A infecção vem de um fungo Cordyceps", "D": "Foi lançado primeiro no Xbox 360"}, "falsa": "D", "explica": "The Last of Us saiu em 2013 como exclusivo do PlayStation 3."},
+    {"id": "5d03a46e", "cat": "games", "texto": "Sobre Street Fighter, qual destas afirmações é FALSA?", "opcoes": {"A": "Ryu e Ken treinaram juntos", "B": "O Hadouken é o golpe mais famoso do Ryu", "C": "A série é da Capcom", "D": "A Chun-Li é a lutadora brasileira"}, "falsa": "D", "explica": "A Chun-Li é chinesa. O brasileiro clássico da série é o Blanka."},
+    {"id": "d32f3659", "cat": "games", "texto": "Sobre Mortal Kombat, qual destas informações é MENTIRA?", "opcoes": {"A": "Os golpes finais se chamam Fatality", "B": "O Scorpion grita \"Get over here!\"", "C": "O Sub-Zero usa poderes de gelo", "D": "A série foi criada pela Capcom"}, "falsa": "D", "explica": "Mortal Kombat foi criado pela Midway em 1992. Hoje é da NetherRealm."},
+    {"id": "0dbba5e0", "cat": "games", "texto": "Sobre Tetris, qual destas afirmações é FALSA?", "opcoes": {"A": "Foi criado por Alexey Pajitnov", "B": "Surgiu em 1984", "C": "Todas as peças têm 4 blocos", "D": "Foi inventado no Japão"}, "falsa": "D", "explica": "Tetris foi criado na União Soviética (Moscou). A Nintendo só popularizou com o Game Boy."},
+    {"id": "e1ef751f", "cat": "games", "texto": "Sobre Pac-Man, qual destas informações está ERRADA?", "opcoes": {"A": "Foi lançado pela Namco em 1980", "B": "São 4 fantasmas no labirinto", "C": "Comer a pílula grande deixa os fantasmas azuis", "D": "O fantasma vermelho se chama Clyde"}, "falsa": "D", "explica": "O vermelho é o Blinky. Clyde é o laranja."},
+    {"id": "a04fe1e4", "cat": "games", "texto": "Sobre a Nintendo, qual destas afirmações é MENTIRA?", "opcoes": {"A": "Começou fabricando cartas de baralho (hanafuda)", "B": "Foi fundada em 1889", "C": "O Switch foi lançado em 2017", "D": "O Game Boy saiu depois do Nintendo DS"}, "falsa": "D", "explica": "O Game Boy é de 1989. O Nintendo DS só chegou em 2004."},
+    {"id": "d0129193", "cat": "games", "texto": "Sobre o Xbox, qual destas informações é FALSA?", "opcoes": {"A": "É um console da Microsoft", "B": "O primeiro Xbox saiu em 2001", "C": "Halo era o grande jogo do primeiro Xbox", "D": "O Xbox 360 veio depois do Xbox One"}, "falsa": "D", "explica": "A ordem é Xbox, Xbox 360, Xbox One e Xbox Series. O 360 veio antes."},
+    {"id": "98f18083", "cat": "games", "texto": "Sobre Valorant, qual destas regras está ERRADA?", "opcoes": {"A": "É um jogo da Riot Games", "B": "Foi lançado em 2020", "C": "Os atacantes plantam a Spike", "D": "Vence quem ganhar 10 rodadas"}, "falsa": "D", "explica": "No Valorant vence quem ganhar 13 rodadas (ou mais, na prorrogação)."},
+    {"id": "1c63a5ae", "cat": "games", "texto": "Sobre Counter-Strike, qual destas afirmações é FALSA?", "opcoes": {"A": "Começou como um mod de Half-Life", "B": "Os times são Terroristas e Contra-Terroristas", "C": "A série é da Valve", "D": "O primeiro CS foi um jogo de celular"}, "falsa": "D", "explica": "CS nasceu em 1999 como mod de Half-Life no PC."},
+    {"id": "0b96c351", "cat": "games", "texto": "Sobre Rocket League, qual destas informações é MENTIRA?", "opcoes": {"A": "É futebol jogado com carros", "B": "Foi desenvolvido pela Psyonix", "C": "O antecessor tinha um nome enorme: SARPBC", "D": "Ele nunca ficou gratuito"}, "falsa": "D", "explica": "Rocket League virou free-to-play em 2020."},
+    {"id": "9b2d3694", "cat": "games", "texto": "Sobre Euro Truck Simulator 2, qual destas afirmações é FALSA?", "opcoes": {"A": "É feito pela SCS Software", "B": "A empresa é da República Tcheca", "C": "O mapa é baseado na Europa", "D": "O jogo base tem estradas do Brasil"}, "falsa": "D", "explica": "O ETS2 é só Europa. O Brasil só aparece em mods da comunidade."},
+    {"id": "c697c54f", "cat": "games", "texto": "Sobre Overcooked, qual destas informações está ERRADA?", "opcoes": {"A": "É um jogo cooperativo", "B": "As cozinhas podem se mexer durante a fase", "C": "Queimar a comida pode causar incêndio", "D": "É um jogo de tiro em primeira pessoa"}, "falsa": "D", "explica": "Overcooked é um jogo de cozinha cooperativo e caótico, sem tiro nenhum."},
+    {"id": "3e540501", "cat": "games", "texto": "Sobre Celeste, qual destas afirmações é MENTIRA?", "opcoes": {"A": "A protagonista se chama Madeline", "B": "O objetivo é escalar a Montanha Celeste", "C": "Os morangos são colecionáveis opcionais", "D": "É um jogo 3D com câmera livre"}, "falsa": "D", "explica": "Celeste é um jogo de plataforma 2D em pixel art."},
+    {"id": "0d377905", "cat": "games", "texto": "Sobre Hollow Knight, qual destas informações é FALSA?", "opcoes": {"A": "Foi feito pelo estúdio Team Cherry", "B": "O reino se chama Hallownest", "C": "Os personagens são insetos", "D": "O protagonista é um cavaleiro humano"}, "falsa": "D", "explica": "O Cavaleiro é uma pequena criatura parecida com um inseto, como todo mundo em Hallownest."},
+    {"id": "cb16d12c", "cat": "games", "texto": "Sobre Dragon Ball Z: Kakarot, qual destas afirmações é MENTIRA?", "opcoes": {"A": "O protagonista é o Goku", "B": "O Cell é um dos vilões", "C": "O jogo recria a saga do anime Z", "D": "Kakarot é o nome saiyajin do Vegeta"}, "falsa": "D", "explica": "Kakarot é o nome saiyajin do Goku. O título do jogo vem daí."},
+    {"id": "55e33d0d", "cat": "games", "texto": "Sobre Spore, qual destas informações está ERRADA?", "opcoes": {"A": "Foi criado por Will Wright", "B": "Você evolui de célula até explorar o espaço", "C": "Foi desenvolvido pela Maxis", "D": "Foi criado pela Rockstar Games"}, "falsa": "D", "explica": "Spore é da Maxis, o mesmo estúdio de The Sims."},
+    {"id": "133f7249", "cat": "games", "texto": "Sobre It Takes Two, qual destas afirmações é FALSA?", "opcoes": {"A": "O casal protagonista é Cody e May", "B": "Ganhou Jogo do Ano no The Game Awards 2021", "C": "É obrigatoriamente cooperativo", "D": "Dá para jogar sozinho no modo single player"}, "falsa": "D", "explica": "It Takes Two só funciona com duas pessoas, online ou no sofá."},
+    {"id": "d992ba7a", "cat": "games", "texto": "Sobre Resident Evil 4, qual destas informações é MENTIRA?", "opcoes": {"A": "O protagonista é o Leon S. Kennedy", "B": "A missão é resgatar a filha do presidente", "C": "A Ashley é a filha do presidente", "D": "O vilão principal é o Nemesis"}, "falsa": "D", "explica": "O Nemesis é o perseguidor de Resident Evil 3. No RE4 o vilão é o culto Los Illuminados."},
+    {"id": "0aa0b164", "cat": "games", "texto": "Sobre The Long Dark, qual destas afirmações é FALSA?", "opcoes": {"A": "É um jogo de sobrevivência no frio", "B": "Se passa no norte do Canadá", "C": "A temperatura do corpo é essencial", "D": "Os inimigos principais são zumbis"}, "falsa": "D", "explica": "Não tem zumbi: os perigos são o frio, a fome e os animais selvagens."},
+    {"id": "0390bb59", "cat": "games", "texto": "Sobre Portal, qual destas informações está ERRADA?", "opcoes": {"A": "A IA vilã se chama GLaDOS", "B": "A protagonista se chama Chell", "C": "\"The cake is a lie\" virou meme", "D": "Foi criado pela Nintendo"}, "falsa": "D", "explica": "Portal é da Valve (2007), lançado junto com o Half-Life 2 na The Orange Box."},
+    {"id": "7426dae6", "cat": "games", "texto": "Sobre Clash Royale, qual destas afirmações é MENTIRA?", "opcoes": {"A": "É da Supercell", "B": "O objetivo é derrubar as torres", "C": "As cartas custam elixir", "D": "O elixir máximo é 20"}, "falsa": "D", "explica": "O elixir vai até 10."},
+    {"id": "e5e54903", "cat": "games", "texto": "Sobre Roblox, qual destas informações é FALSA?", "opcoes": {"A": "Os jogos são criados pelos próprios usuários", "B": "A moeda se chama Robux", "C": "A plataforma foi lançada em 2006", "D": "Foi criada pela Mojang"}, "falsa": "D", "explica": "Roblox é da Roblox Corporation. A Mojang fez o Minecraft."},
+    {"id": "34f420a4", "cat": "games", "texto": "Sobre Sonic, qual destas afirmações é FALSA?", "opcoes": {"A": "É o mascote da SEGA", "B": "Ele é um ouriço azul", "C": "O Tails tem duas caudas", "D": "Foi criado pela Nintendo"}, "falsa": "D", "explica": "Sonic é da SEGA, que foi a grande rival da Nintendo nos anos 90."},
+    {"id": "5022242b", "cat": "games", "texto": "Sobre Grand Theft Auto V, qual destas informações está ERRADA?", "opcoes": {"A": "Tem três protagonistas jogáveis", "B": "A cidade é Los Santos", "C": "Foi lançado em 2013", "D": "O GTA Online foi lançado antes do modo história"}, "falsa": "D", "explica": "O GTA Online saiu em outubro de 2013, depois do modo história (setembro)."},
+    {"id": "62c6ed79", "cat": "games", "texto": "Sobre Elden Ring, qual destas afirmações é MENTIRA?", "opcoes": {"A": "Foi feito pela FromSoftware", "B": "George R. R. Martin ajudou a criar a mitologia", "C": "O mundo se chama Terras Intermédias", "D": "Foi lançado em 2015"}, "falsa": "D", "explica": "Elden Ring foi lançado em fevereiro de 2022."},
+    {"id": "2ba9601e", "cat": "ciencia", "texto": "Qual destas afirmações do dia a dia é FALSA?", "opcoes": {"A": "A luz é mais rápida que o som", "B": "A água ferve a 100 °C ao nível do mar", "C": "O diamante é feito de carbono", "D": "O sangue dentro das veias é azul"}, "falsa": "D", "explica": "O sangue é sempre vermelho. As veias só parecem azuis por causa de como a luz passa pela pele."},
+    {"id": "d907346e", "cat": "ciencia", "texto": "Sobre animais, qual destas afirmações é MENTIRA?", "opcoes": {"A": "O polvo tem três corações", "B": "O golfinho é um mamífero", "C": "O morcego é um mamífero", "D": "Pinguins vivem no Polo Norte"}, "falsa": "D", "explica": "Pinguins vivem no Hemisfério Sul. No Polo Norte tem urso-polar, mas não pinguim."},
+    {"id": "c6f479aa", "cat": "ciencia", "texto": "Sobre o corpo humano, qual destas informações está ERRADA?", "opcoes": {"A": "Um adulto tem 206 ossos", "B": "O coração tem quatro cavidades", "C": "A pele é o maior órgão do corpo", "D": "O fêmur é o menor osso do corpo"}, "falsa": "D", "explica": "O fêmur é o MAIOR osso. O menor é o estribo, dentro do ouvido."},
+    {"id": "9d95efb5", "cat": "ciencia", "texto": "Sobre o Sistema Solar, qual destas afirmações é FALSA?", "opcoes": {"A": "Júpiter é o maior planeta", "B": "A Lua não tem luz própria", "C": "Marte é chamado de planeta vermelho", "D": "Vênus é o planeta mais próximo do Sol"}, "falsa": "D", "explica": "O mais próximo do Sol é Mercúrio. Vênus é o segundo."},
+    {"id": "2d803d44", "cat": "ciencia", "texto": "Sobre as plantas, qual destas afirmações é MENTIRA?", "opcoes": {"A": "A fotossíntese libera oxigênio", "B": "A clorofila deixa as folhas verdes", "C": "As raízes absorvem água do solo", "D": "As plantas só respiram à noite"}, "falsa": "D", "explica": "As plantas respiram o tempo todo. A fotossíntese é que só acontece com luz."},
+    {"id": "2ccdd0a3", "cat": "ciencia", "texto": "Sobre símbolos químicos, qual destas opções está ERRADA?", "opcoes": {"A": "O sal de cozinha é NaCl", "B": "O símbolo do ouro é Au", "C": "A água é H₂O", "D": "O símbolo da prata é Pt"}, "falsa": "D", "explica": "O símbolo da prata é Ag. Pt é a platina."},
+    {"id": "9d8a8c48", "cat": "ciencia", "texto": "Sobre os dinossauros, qual destas afirmações é FALSA?", "opcoes": {"A": "O T-Rex era carnívoro", "B": "Eles foram extintos há uns 66 milhões de anos", "C": "As aves descendem dos dinossauros", "D": "Humanos e T-Rex viveram na mesma época"}, "falsa": "D", "explica": "O último T-Rex viveu milhões de anos antes do primeiro ser humano."},
+    {"id": "50ebb785", "cat": "ciencia", "texto": "Sobre física, qual destas afirmações é MENTIRA?", "opcoes": {"A": "A gravidade da Lua é menor que a da Terra", "B": "O som não se propaga no vácuo", "C": "Polos opostos de um ímã se atraem", "D": "No vácuo, objetos mais pesados caem mais rápido"}, "falsa": "D", "explica": "Sem ar, tudo cai na mesma velocidade. Os astronautas da Apollo 15 testaram com um martelo e uma pena."},
+    {"id": "8538ef86", "cat": "ciencia", "texto": "Sobre o clima, qual destas afirmações é FALSA?", "opcoes": {"A": "O arco-íris vem da luz se dividindo nas gotas de água", "B": "O trovão é o som produzido pelo raio", "C": "A neve é água congelada", "D": "Um raio nunca cai duas vezes no mesmo lugar"}, "falsa": "D", "explica": "Raios caem várias vezes no mesmo lugar. O Cristo Redentor é atingido várias vezes por ano."},
+    {"id": "86b4f1ab", "cat": "ciencia", "texto": "Sobre insetos e aracnídeos, qual destas informações está ERRADA?", "opcoes": {"A": "As abelhas produzem mel", "B": "As aranhas têm 8 patas", "C": "As formigas vivem em colônias", "D": "Os insetos têm 8 patas"}, "falsa": "D", "explica": "Insetos têm 6 patas. Quem tem 8 são os aracnídeos, como as aranhas."},
+    {"id": "d2292c8e", "cat": "ciencia", "texto": "Sobre saúde, qual destas afirmações é MENTIRA?", "opcoes": {"A": "Frutas cítricas têm vitamina C", "B": "Vacinas treinam o sistema imunológico", "C": "Dormir bem ajuda a memória", "D": "Antibiótico cura gripe causada por vírus"}, "falsa": "D", "explica": "Antibiótico mata bactérias. Contra vírus, como o da gripe, ele não faz efeito."},
+    {"id": "0a29ff28", "cat": "ciencia", "texto": "Sobre o oceano, qual destas afirmações é FALSA?", "opcoes": {"A": "A baleia-azul é o maior animal que já existiu", "B": "O tubarão é um peixe", "C": "A água do mar é salgada", "D": "A baleia é um peixe"}, "falsa": "D", "explica": "A baleia é um mamífero: respira ar e amamenta os filhotes."},
+    {"id": "16fd8572", "cat": "ciencia", "texto": "Sobre os elementos, qual destas afirmações é MENTIRA?", "opcoes": {"A": "O gás hélio deixa a voz fina", "B": "O fogo precisa de oxigênio", "C": "O ferro enferruja", "D": "O ouro enferruja com facilidade"}, "falsa": "D", "explica": "O ouro quase não reage com o oxigênio. Por isso ele brilha por séculos."},
+    {"id": "47027cea", "cat": "ciencia", "texto": "Sobre a Terra, qual destas afirmações é FALSA?", "opcoes": {"A": "A Terra leva uns 365 dias para dar a volta no Sol", "B": "A Terra gira em torno de si em umas 24 horas", "C": "A Terra tem uma lua natural", "D": "As estações existem porque a Terra se afasta e se aproxima do Sol"}, "falsa": "D", "explica": "As estações vêm da inclinação do eixo da Terra, não da distância até o Sol."},
+    {"id": "249add68", "cat": "ciencia", "texto": "Sobre curiosidades animais, qual destas afirmações é MENTIRA?", "opcoes": {"A": "A girafa tem 7 vértebras no pescoço, como nós", "B": "A corcova do camelo guarda gordura", "C": "O coala dorme até 20 horas por dia", "D": "O avestruz enterra a cabeça na areia quando tem medo"}, "falsa": "D", "explica": "É um mito. O avestruz abaixa a cabeça para cuidar dos ovos, e de longe parece que enterrou."},
+    {"id": "af52658e", "cat": "matematica", "texto": "Qual destas contas está ERRADA?", "opcoes": {"A": "7 × 8 = 56", "B": "12² = 144", "C": "A raiz quadrada de 81 é 9", "D": "15% de 200 é 20"}, "falsa": "D", "explica": "15% de 200 é 30 (200 × 0,15)."},
+    {"id": "aa089675", "cat": "matematica", "texto": "Sobre medidas de tempo, qual destas opções é FALSA?", "opcoes": {"A": "Um ano bissexto tem 366 dias", "B": "Uma hora tem 3.600 segundos", "C": "Um dia tem 1.440 minutos", "D": "Uma semana tem 186 horas"}, "falsa": "D", "explica": "Uma semana tem 168 horas (7 × 24)."},
+    {"id": "b0329d25", "cat": "matematica", "texto": "Sobre frações, qual destas afirmações é MENTIRA?", "opcoes": {"A": "1/2 é igual a 0,5", "B": "3/4 é igual a 75%", "C": "1/4 + 1/4 = 1/2", "D": "1/3 é exatamente 0,3"}, "falsa": "D", "explica": "1/3 é 0,333... (a dízima nunca termina). 0,3 é 3/10."},
+    {"id": "22e64106", "cat": "matematica", "texto": "Sobre números primos, qual destas afirmações está ERRADA?", "opcoes": {"A": "O 2 é primo", "B": "O 13 é primo", "C": "O 1 não é primo", "D": "O 9 é primo"}, "falsa": "D", "explica": "O 9 é divisível por 3, então não é primo."},
+    {"id": "8e9b1a6e", "cat": "matematica", "texto": "Sobre algarismos romanos, qual destas opções é FALSA?", "opcoes": {"A": "X vale 10", "B": "L vale 50", "C": "M vale 1.000", "D": "C vale 500"}, "falsa": "D", "explica": "C vale 100. Quem vale 500 é o D."},
+    {"id": "cdef616c", "cat": "matematica", "texto": "Sobre a ordem das operações, qual destas contas está ERRADA?", "opcoes": {"A": "2 + 3 × 4 = 14", "B": "(2 + 3) × 4 = 20", "C": "10 − 2 × 3 = 4", "D": "8 ÷ 2 × 4 = 1"}, "falsa": "D", "explica": "Divisão e multiplicação vão da esquerda para a direita: 8 ÷ 2 = 4, e 4 × 4 = 16."},
+    {"id": "d342e758", "cat": "matematica", "texto": "Sobre formas geométricas, qual destas afirmações é MENTIRA?", "opcoes": {"A": "O quadrado tem 4 lados iguais", "B": "O hexágono tem 6 lados", "C": "O círculo não tem vértices", "D": "O pentágono tem 8 lados"}, "falsa": "D", "explica": "O pentágono tem 5 lados. O de 8 lados é o octógono."},
+    {"id": "7b923e65", "cat": "matematica", "texto": "Sobre dinheiro e porcentagem, qual destas contas é FALSA?", "opcoes": {"A": "R$ 100 com 10% de desconto ficam R$ 90", "B": "O dobro de 25 é 50", "C": "Metade de 1 milhão é 500 mil", "D": "Um terço de 90 é 20"}, "falsa": "D", "explica": "Um terço de 90 é 30."},
+    {"id": "cb195e50", "cat": "cultura", "texto": "Sobre Shrek, qual destas afirmações é FALSA?", "opcoes": {"A": "A princesa se chama Fiona", "B": "O melhor amigo dele é o Burro", "C": "O Shrek mora num pântano", "D": "O Shrek é um elfo"}, "falsa": "D", "explica": "O Shrek é um ogro. Inclusive ogros são como cebolas: têm camadas."},
+    {"id": "1dd9df00", "cat": "cultura", "texto": "Sobre Toy Story, qual destas informações está ERRADA?", "opcoes": {"A": "O Woody é um xerife", "B": "O Buzz Lightyear é um patrulheiro espacial", "C": "Foi o primeiro longa feito todo em computação gráfica", "D": "O dono dos brinquedos se chama Sid"}, "falsa": "D", "explica": "O dono é o Andy. O Sid é o vizinho que destrói os brinquedos."},
+    {"id": "b80c6be7", "cat": "cultura", "texto": "Sobre O Rei Leão, qual destas afirmações é MENTIRA?", "opcoes": {"A": "O protagonista é o Simba", "B": "O Mufasa é o pai do Simba", "C": "Hakuna Matata quer dizer \"sem problemas\"", "D": "O Scar é irmão do Simba"}, "falsa": "D", "explica": "O Scar é irmão do Mufasa, ou seja, tio do Simba."},
+    {"id": "27449fac", "cat": "cultura", "texto": "Sobre Star Wars, qual destas informações é FALSA?", "opcoes": {"A": "Darth Vader é o pai do Luke", "B": "Os Jedi usam sabres de luz", "C": "O mestre Yoda é verde", "D": "O Chewbacca é um droide"}, "falsa": "D", "explica": "O Chewbacca é um wookiee. Os droides famosos são R2-D2 e C-3PO."},
+    {"id": "7328361e", "cat": "cultura", "texto": "Sobre Stranger Things, qual destas afirmações é MENTIRA?", "opcoes": {"A": "A cidade se chama Hawkins", "B": "A Eleven tem poderes telecinéticos", "C": "Existe um lugar chamado Mundo Invertido", "D": "A série se passa nos anos 2000"}, "falsa": "D", "explica": "Stranger Things se passa nos anos 80."},
+    {"id": "b301192a", "cat": "cultura", "texto": "Sobre Os Simpsons, qual destas informações está ERRADA?", "opcoes": {"A": "A família mora em Springfield", "B": "O Homer trabalha numa usina nuclear", "C": "O Bart é o filho mais velho", "D": "A Lisa é a filha mais nova"}, "falsa": "D", "explica": "A mais nova é a Maggie, a bebê da chupeta."},
+    {"id": "9790d3dc", "cat": "cultura", "texto": "Sobre Bob Esponja, qual destas afirmações é FALSA?", "opcoes": {"A": "Ele mora na Fenda do Biquíni", "B": "O Seu Sirigueijo é dono do Siri Cascudo", "C": "O Patrick é uma estrela-do-mar", "D": "O Plankton é o melhor amigo do Bob Esponja"}, "falsa": "D", "explica": "O melhor amigo é o Patrick. O Plankton quer roubar a fórmula do hambúrguer de siri."},
+    {"id": "53dad146", "cat": "cultura", "texto": "Sobre Naruto, qual destas informações é MENTIRA?", "opcoes": {"A": "O Naruto vive na Vila da Folha (Konoha)", "B": "A Kurama é a raposa de nove caudas", "C": "O Sasuke é do clã Uchiha", "D": "O sensei do Time 7 é o Jiraiya"}, "falsa": "D", "explica": "O sensei do Time 7 é o Kakashi. O Jiraiya treinou o Naruto depois."},
+    {"id": "7b73c7db", "cat": "cultura", "texto": "Sobre One Piece, qual destas afirmações é FALSA?", "opcoes": {"A": "O protagonista é o Monkey D. Luffy", "B": "O Luffy comeu uma fruta que o deixou de borracha", "C": "O Luffy usa um chapéu de palha", "D": "O Zoro luta com uma única espada"}, "falsa": "D", "explica": "O Zoro usa três espadas: o estilo Santoryu."},
+    {"id": "88cb839f", "cat": "cultura", "texto": "Sobre a história da música, qual destas afirmações é MENTIRA?", "opcoes": {"A": "Os Beatles eram de Liverpool", "B": "Michael Jackson é o \"Rei do Pop\"", "C": "Elvis Presley é o \"Rei do Rock\"", "D": "Freddie Mercury era o vocalista dos Beatles"}, "falsa": "D", "explica": "Freddie Mercury era o vocalista do Queen."},
+    {"id": "be9606a7", "cat": "cultura", "texto": "Sobre música brasileira, qual destas informações é FALSA?", "opcoes": {"A": "\"Garota de Ipanema\" é de Tom Jobim e Vinicius de Moraes", "B": "Roberto Carlos é chamado de \"O Rei\"", "C": "A Anitta é do Rio de Janeiro", "D": "A bossa nova nasceu em Portugal"}, "falsa": "D", "explica": "A bossa nova nasceu no Rio de Janeiro, no fim dos anos 50."},
+    {"id": "d660f925", "cat": "cultura", "texto": "Sobre super-heróis, qual destas afirmações está ERRADA?", "opcoes": {"A": "Tony Stark é o Homem de Ferro", "B": "Thor é o deus do trovão", "C": "Peter Parker foi picado por uma aranha", "D": "O Batman é um herói da Marvel"}, "falsa": "D", "explica": "O Batman é da DC Comics, junto com o Superman e a Mulher-Maravilha."},
+    {"id": "10091335", "cat": "cultura", "texto": "Sobre diretores de cinema, qual destas afirmações é MENTIRA?", "opcoes": {"A": "Titanic foi dirigido por James Cameron", "B": "Avatar foi dirigido por James Cameron", "C": "Jurassic Park foi dirigido por Steven Spielberg", "D": "O primeiro Star Wars foi dirigido por Steven Spielberg"}, "falsa": "D", "explica": "O Star Wars de 1977 foi dirigido por George Lucas."},
+    {"id": "9200ce6b", "cat": "cultura", "texto": "Sobre Chaves, qual destas informações é FALSA?", "opcoes": {"A": "O Seu Madruga deve 14 meses de aluguel", "B": "O Chaves vive dentro do barril", "C": "A Chiquinha é filha do Seu Madruga", "D": "O Professor Girafales é o pai do Quico"}, "falsa": "D", "explica": "O Professor Girafales é o eterno pretendente da Dona Florinda, mãe do Quico, mas não é o pai dele."},
+    {"id": "ea94e391", "cat": "cultura", "texto": "Sobre a Turma da Mônica, qual destas afirmações é MENTIRA?", "opcoes": {"A": "Foi criada por Mauricio de Sousa", "B": "O Cebolinha troca o R pelo L", "C": "O Cascão tem medo de água", "D": "O coelho da Mônica se chama Bidu"}, "falsa": "D", "explica": "O coelho é o Sansão. O Bidu é o cachorro do Franjinha."},
+    {"id": "9f0c59a3", "cat": "cultura", "texto": "Sobre o anime Pokémon, qual destas informações é FALSA?", "opcoes": {"A": "O protagonista clássico é o Ash", "B": "O Pikachu não gosta de ficar na pokébola", "C": "A Equipe Rocket tem Jessie, James e Meowth", "D": "O primeiro Pokémon do Ash foi um Charmander"}, "falsa": "D", "explica": "O primeiro Pokémon do Ash foi o Pikachu, que o Professor Carvalho entregou."},
+    {"id": "d5be7746", "cat": "mundo", "texto": "Sobre capitais, qual destas opções está ERRADA?", "opcoes": {"A": "Brasília é a capital do Brasil", "B": "Buenos Aires é a capital da Argentina", "C": "Canberra é a capital da Austrália", "D": "Toronto é a capital do Canadá"}, "falsa": "D", "explica": "A capital do Canadá é Ottawa. Toronto é a maior cidade."},
+    {"id": "c10de247", "cat": "mundo", "texto": "Sobre os continentes, qual destas afirmações é FALSA?", "opcoes": {"A": "O Egito fica na África", "B": "A Rússia tem território na Europa e na Ásia", "C": "O Japão fica na Ásia", "D": "A Austrália fica na América do Sul"}, "falsa": "D", "explica": "A Austrália fica na Oceania."},
+    {"id": "4860c7f3", "cat": "mundo", "texto": "Sobre o Brasil, qual destas afirmações é MENTIRA?", "opcoes": {"A": "O Amazonas é o maior estado", "B": "O Brasil tem 26 estados e o Distrito Federal", "C": "O Brasil faz fronteira com quase todos os países da América do Sul", "D": "O Brasil faz fronteira com o Chile"}, "falsa": "D", "explica": "Os únicos países sul-americanos sem fronteira com o Brasil são o Chile e o Equador."},
+    {"id": "df0538a3", "cat": "mundo", "texto": "Sobre a história do Brasil, qual destas datas está ERRADA?", "opcoes": {"A": "Os portugueses chegaram em 1500", "B": "A Independência foi em 1822", "C": "A Lei Áurea foi assinada em 1888", "D": "A República foi proclamada em 1822"}, "falsa": "D", "explica": "A República foi proclamada em 15 de novembro de 1889."},
+    {"id": "748ee8c1", "cat": "mundo", "texto": "Sobre monumentos famosos, qual destas afirmações é FALSA?", "opcoes": {"A": "A Torre Eiffel fica em Paris", "B": "O Coliseu fica em Roma", "C": "A Muralha da China tem milhares de quilômetros", "D": "As pirâmides de Gizé ficam no México"}, "falsa": "D", "explica": "As pirâmides de Gizé ficam no Egito. O México tem pirâmides maias e astecas, mas não essas."},
+    {"id": "4c828979", "cat": "mundo", "texto": "Sobre bandeiras, qual destas informações é MENTIRA?", "opcoes": {"A": "A do Japão tem um círculo vermelho", "B": "A do Canadá tem uma folha de bordo", "C": "A do Brasil tem \"Ordem e Progresso\"", "D": "A dos Estados Unidos tem 13 estrelas"}, "falsa": "D", "explica": "A bandeira dos EUA tem 50 estrelas (uma por estado) e 13 listras."},
+    {"id": "90179188", "cat": "mundo", "texto": "Sobre idiomas, qual destas afirmações é FALSA?", "opcoes": {"A": "No Brasil se fala português", "B": "No México se fala espanhol", "C": "A Suíça tem quatro idiomas oficiais", "D": "A língua oficial da Argentina é o português"}, "falsa": "D", "explica": "Na Argentina se fala espanhol."},
+    {"id": "f457cc81", "cat": "mundo", "texto": "Sobre moedas, qual destas opções está ERRADA?", "opcoes": {"A": "A moeda do Japão é o iene", "B": "A moeda do Reino Unido é a libra", "C": "A moeda dos EUA é o dólar", "D": "A moeda da China é o euro"}, "falsa": "D", "explica": "A moeda da China é o yuan (renminbi). O euro é usado em vários países da Europa."},
+    {"id": "98334f49", "cat": "mundo", "texto": "Sobre a natureza do planeta, qual destas afirmações é MENTIRA?", "opcoes": {"A": "O Everest é a montanha mais alta acima do nível do mar", "B": "O Saara é um deserto enorme na África", "C": "O Pacífico é o maior oceano", "D": "O rio Nilo fica na América do Sul"}, "falsa": "D", "explica": "O Nilo fica na África. Na América do Sul o gigante é o Amazonas."},
+    {"id": "2d6de4f7", "cat": "mundo", "texto": "Sobre inventores, qual destas afirmações é FALSA?", "opcoes": {"A": "Santos Dumont voou com o 14-Bis", "B": "Graham Bell é creditado pelo telefone", "C": "Thomas Edison popularizou a lâmpada", "D": "A internet foi inventada em 1800"}, "falsa": "D", "explica": "A internet nasceu da ARPANET, no fim dos anos 1960."},
+    {"id": "1598ef23", "cat": "esportes", "texto": "Sobre a Seleção Brasileira, qual destas afirmações é FALSA?", "opcoes": {"A": "O Brasil tem 5 títulos de Copa do Mundo", "B": "O Pelé ganhou 3 Copas", "C": "A Copa de 2014 foi no Brasil", "D": "O Brasil venceu a Copa de 2014"}, "falsa": "D", "explica": "A Copa de 2014 foi da Alemanha, que ainda fez 7 a 1 no Brasil na semifinal."},
+    {"id": "e4d57a06", "cat": "esportes", "texto": "Sobre as regras do futebol, qual destas opções está ERRADA?", "opcoes": {"A": "Cada time tem 11 jogadores em campo", "B": "O jogo tem 90 minutos mais acréscimos", "C": "O cartão vermelho expulsa o jogador", "D": "Gol de pênalti vale 2 gols"}, "falsa": "D", "explica": "Todo gol vale 1, inclusive o de pênalti."},
+    {"id": "70986a0c", "cat": "esportes", "texto": "Sobre basquete, qual destas afirmações é MENTIRA?", "opcoes": {"A": "Existe a cesta de 3 pontos", "B": "A NBA é a liga dos Estados Unidos", "C": "Cada time tem 5 jogadores em quadra", "D": "O lance livre vale 3 pontos"}, "falsa": "D", "explica": "O lance livre vale 1 ponto."},
+    {"id": "37c4a28a", "cat": "esportes", "texto": "Sobre a Fórmula 1, qual destas informações é FALSA?", "opcoes": {"A": "Ayrton Senna foi tricampeão mundial", "B": "O GP do Brasil é em Interlagos", "C": "Lewis Hamilton tem 7 títulos", "D": "Ayrton Senna era argentino"}, "falsa": "D", "explica": "Senna era brasileiro, de São Paulo."},
+    {"id": "e73614a4", "cat": "esportes", "texto": "Sobre as Olimpíadas, qual destas afirmações está ERRADA?", "opcoes": {"A": "O símbolo tem 5 anéis", "B": "Acontecem a cada 4 anos", "C": "O Rio de Janeiro sediou em 2016", "D": "As Olimpíadas modernas começaram em 1990"}, "falsa": "D", "explica": "As Olimpíadas modernas começaram em Atenas, em 1896."},
+    {"id": "7856d8fd", "cat": "esportes", "texto": "Sobre vôlei, qual destas regras é MENTIRA?", "opcoes": {"A": "Cada time tem 6 jogadores em quadra", "B": "Os sets normais vão até 25 pontos", "C": "O Brasil é uma potência do vôlei", "D": "Um time pode tocar 5 vezes na bola antes de passar"}, "falsa": "D", "explica": "São no máximo 3 toques por time (o toque de bloqueio não conta)."},
+    {"id": "90c9ebca", "cat": "esportes", "texto": "Sobre tênis, qual destas afirmações é FALSA?", "opcoes": {"A": "Wimbledon é jogado na grama", "B": "O Guga venceu Roland Garros", "C": "Um game pode terminar em \"40 a 30\"", "D": "O placar vai 10, 20, 30"}, "falsa": "D", "explica": "A contagem é 15, 30, 40 e game."},
+    {"id": "4cbdb850", "cat": "esportes", "texto": "Sobre craques do futebol, qual destas informações é MENTIRA?", "opcoes": {"A": "O Messi é argentino", "B": "O Cristiano Ronaldo é português", "C": "O Neymar começou no Santos", "D": "O Neymar nunca jogou no Barcelona"}, "falsa": "D", "explica": "O Neymar jogou no Barcelona de 2013 a 2017, no famoso trio MSN."},
+    {"id": "00eb5746", "cat": "esportes", "texto": "Sobre xadrez, qual destas regras está ERRADA?", "opcoes": {"A": "O cavalo anda em L", "B": "O peão que chega ao fim do tabuleiro pode ser promovido", "C": "O jogo acaba no xeque-mate", "D": "O bispo anda em L"}, "falsa": "D", "explica": "O bispo anda na diagonal. Quem anda em L é o cavalo."},
+    {"id": "a002b72e", "cat": "esportes", "texto": "Sobre a Copa do Mundo de 2022, qual destas afirmações é FALSA?", "opcoes": {"A": "Foi disputada no Catar", "B": "A Argentina foi campeã", "C": "O Messi foi eleito o melhor jogador", "D": "A França venceu a final"}, "falsa": "D", "explica": "A Argentina venceu a França nos pênaltis, depois de um 3 a 3."},
+    {"id": "f5939acf", "cat": "tecnologia", "texto": "Sobre a Twitch, qual destas afirmações é FALSA?", "opcoes": {"A": "Foi comprada pela Amazon em 2014", "B": "Nasceu a partir do Justin.tv", "C": "Os Bits são uma forma de apoiar o streamer", "D": "A Twitch pertence ao Google"}, "falsa": "D", "explica": "A Twitch é da Amazon. O Google é dono do YouTube."},
+    {"id": "c283bce1", "cat": "tecnologia", "texto": "Sobre o YouTube, qual destas informações é MENTIRA?", "opcoes": {"A": "Foi fundado em 2005", "B": "O Google comprou o YouTube em 2006", "C": "O primeiro vídeo foi \"Me at the zoo\"", "D": "O YouTube foi criado pela Microsoft"}, "falsa": "D", "explica": "O YouTube foi criado por três ex-funcionários do PayPal e comprado pelo Google."},
+    {"id": "f20ec754", "cat": "tecnologia", "texto": "Sobre peças de computador, qual destas afirmações está ERRADA?", "opcoes": {"A": "A CPU é o processador", "B": "A RAM é a memória temporária", "C": "O SSD armazena os arquivos", "D": "A placa de vídeo serve para conectar na internet"}, "falsa": "D", "explica": "A placa de vídeo processa os gráficos. Quem conecta na internet é a placa de rede."},
+    {"id": "dfa5ec60", "cat": "tecnologia", "texto": "Sobre atalhos de teclado, qual destas opções é FALSA?", "opcoes": {"A": "Ctrl + C copia", "B": "Ctrl + V cola", "C": "Ctrl + Z desfaz", "D": "Ctrl + S apaga o arquivo"}, "falsa": "D", "explica": "Ctrl + S salva o arquivo."},
+    {"id": "ee4b15dc", "cat": "tecnologia", "texto": "Sobre empresas de tecnologia, qual destas afirmações é MENTIRA?", "opcoes": {"A": "A Apple faz o iPhone", "B": "A Samsung é da Coreia do Sul", "C": "O Windows é da Microsoft", "D": "O Android é da Apple"}, "falsa": "D", "explica": "O Android é do Google. A Apple usa o iOS."},
+    {"id": "5f0b38a7", "cat": "tecnologia", "texto": "Sobre emotes da Twitch, qual destas curiosidades é FALSA?", "opcoes": {"A": "O KEKW é o rosto do comediante espanhol El Risitas", "B": "O Kappa é baseado num ex-funcionário do Justin.tv", "C": "O PogChamp original era o rosto do jogador Gootecks", "D": "O LUL é o rosto do Elon Musk"}, "falsa": "D", "explica": "O LUL é o rosto do crítico de games TotalBiscuit (John Bain)."},
+    {"id": "2f267e10", "cat": "tecnologia", "texto": "Sobre as gírias de live, qual destas definições está ERRADA?", "opcoes": {"A": "Lurker é quem assiste sem falar no chat", "B": "Raid é mandar seus viewers para outro canal", "C": "VOD é a gravação da live", "D": "Gift sub é quando o streamer paga o viewer"}, "falsa": "D", "explica": "Gift sub é quando alguém dá uma inscrição de presente para outra pessoa do chat."},
+    {"id": "c8ba0091", "cat": "tecnologia", "texto": "Sobre unidades digitais, qual destas afirmações é MENTIRA?", "opcoes": {"A": "1 byte tem 8 bits", "B": "1 KB tem cerca de 1.000 bytes", "C": "1 GB é maior que 1 MB", "D": "1 MB é maior que 1 GB"}, "falsa": "D", "explica": "1 GB tem cerca de 1.000 MB."},
+    {"id": "f9dbaf2b", "cat": "tecnologia", "texto": "Sobre segurança na internet, qual destas dicas é FALSA?", "opcoes": {"A": "Ativar verificação em duas etapas protege a conta", "B": "Nunca compartilhe sua senha", "C": "Senhas longas são mais seguras", "D": "\"123456\" é uma senha segura"}, "falsa": "D", "explica": "\"123456\" é uma das senhas mais usadas e mais fáceis de adivinhar do mundo."},
+    {"id": "8ee975a5", "cat": "brasil", "texto": "Sobre comidas brasileiras, qual destas afirmações é FALSA?", "opcoes": {"A": "A feijoada leva feijão preto", "B": "O pão de queijo é típico de Minas Gerais", "C": "O açaí vem da região amazônica", "D": "O brigadeiro é um doce típico do Japão"}, "falsa": "D", "explica": "O brigadeiro é 100% brasileiro, dos anos 1940."},
+    {"id": "97fbee66", "cat": "brasil", "texto": "Sobre datas comemorativas, qual destas opções está ERRADA?", "opcoes": {"A": "O Natal é no dia 25 de dezembro", "B": "A Festa Junina tem quadrilha", "C": "O Carnaval acontece antes da Quaresma", "D": "A Independência do Brasil é em 15 de novembro"}, "falsa": "D", "explica": "A Independência é em 7 de setembro. 15 de novembro é a Proclamação da República."},
+    {"id": "a2c05cdf", "cat": "brasil", "texto": "Sobre a fauna brasileira, qual destas afirmações é MENTIRA?", "opcoes": {"A": "A onça-pintada vive no Brasil", "B": "O mico-leão-dourado é brasileiro", "C": "A capivara é o maior roedor do mundo", "D": "O canguru é nativo do Brasil"}, "falsa": "D", "explica": "O canguru é nativo da Austrália."},
+    {"id": "230e24b6", "cat": "brasil", "texto": "Sobre o macarrão instantâneo (o famoso miojo), qual destas afirmações é FALSA?", "opcoes": {"A": "Fica pronto em uns 3 minutos", "B": "Foi inventado por Momofuku Ando", "C": "\"Miojo\" é na verdade o nome de uma marca", "D": "Foi inventado no Brasil"}, "falsa": "D", "explica": "O macarrão instantâneo foi inventado no Japão, em 1958."},
+    {"id": "1cdaf739", "cat": "brasil", "texto": "Sobre o café, qual destas afirmações é MENTIRA?", "opcoes": {"A": "O Brasil é o maior produtor de café do mundo", "B": "A cafeína é um estimulante", "C": "O expresso é feito com água sob pressão", "D": "O café é feito com as folhas da planta"}, "falsa": "D", "explica": "O café é feito com as sementes (grãos) torradas do fruto do cafeeiro."},
+    {"id": "188053c9", "cat": "brasil", "texto": "Sobre o trânsito no Brasil, qual destas afirmações é FALSA?", "opcoes": {"A": "O sinal amarelo pede atenção", "B": "O cinto de segurança é obrigatório", "C": "A CNH pode ser tirada a partir dos 18 anos", "D": "No Brasil se dirige pela mão esquerda"}, "falsa": "D", "explica": "No Brasil se dirige pela direita. Pela esquerda dirigem, por exemplo, o Reino Unido e o Japão."},
+    {"id": "cf90e01e", "cat": "canal", "texto": "Qual destes clipes NÃO existe no canal?", "opcoes": {"A": "O PRATOOOOO", "B": "Vapo Vapo do Goku", "C": "Nicole Dormiu", "D": "Arthur venceu o Faustão no xadrez"}, "falsa": "D", "explica": "Os outros três são clipes de verdade do canal. O do Faustão é invenção.", "bonus": true},
+    {"id": "bafb8d52", "cat": "canal", "texto": "Qual destes clipes é INVENTADO?", "opcoes": {"A": "Arthur não consegue encher o galão", "B": "Moça, me vê dois hamburgão", "C": "Cesta de 3 pontos", "D": "Arthur zerou Dark Souls sem tomar dano"}, "falsa": "D", "explica": "Sem tomar dano? Jamais. Os outros três são clipes reais.", "bonus": true},
+    {"id": "c0b7aaae", "cat": "canal", "texto": "Qual destes clipes NÃO aconteceu no GTA da live?", "opcoes": {"A": "A outra esquerda", "B": "Tá chovendo carro", "C": "Top 10 formas de se roubar um carro", "D": "Arthur ganhou na Mega-Sena ao vivo"}, "falsa": "D", "explica": "Os outros três são clipes reais das lives de GTA.", "bonus": true},
+    {"id": "2c336428", "cat": "canal", "texto": "Qual destes títulos de clipe é FALSO?", "opcoes": {"A": "Arthur tentou matar Jesus", "B": "Serenata para o Joon", "C": "Gank do Joon", "D": "Joon ensina a fazer miojo"}, "falsa": "D", "explica": "O Joon tem serenata e gank, mas nunca deu aula de miojo.", "bonus": true},
+    {"id": "09d41985", "cat": "canal", "texto": "Qual destes clipes NÃO existe?", "opcoes": {"A": "Zoaram a minha música", "B": "stonks?", "C": "Água, água, água mineral", "D": "O streamer chegou na hora certa"}, "falsa": "D", "explica": "Chegar na hora certa? Esse clipe nunca vai existir.", "bonus": true},
+    {"id": "d3895245", "cat": "canal", "texto": "Sobre o canal, qual destas afirmações é FALSA?", "opcoes": {"A": "O nick atual da Twitch é GatinhodeTerno18", "B": "O YouTube do canal é @arthursmk18", "C": "O TikTok é @arthursmk", "D": "O canal nunca fez live de GTA"}, "falsa": "D", "explica": "O canal tem vários clipes de GTA, inclusive o \"GTA, mas vocês controlam o que acontece\".", "bonus": true},
+    {"id": "81b57be8", "cat": "canal", "texto": "Qual destes nomes NÃO aparece em títulos de clipes do canal?", "opcoes": {"A": "Joon", "B": "Nicole", "C": "Lyan", "D": "Faustão"}, "falsa": "D", "explica": "Joon, Nicole e Lyan aparecem em vários clipes. O Faustão nunca deu as caras.", "bonus": true},
+    {"id": "15bb005e", "cat": "canal", "texto": "Qual destes clipes é INVENTADO?", "opcoes": {"A": "Arthur perdido", "B": "Arthur, o Incrível", "C": "Arthur conselhos", "D": "Arthur, o Pontual"}, "falsa": "D", "explica": "\"Arthur perdido\", \"Arthur, o Incrível\" e \"arthur conselhos\" existem. Pontual, nunca.", "bonus": true},
 ];

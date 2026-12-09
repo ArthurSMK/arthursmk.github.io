@@ -1,472 +1,509 @@
-// ARQUIVO: script.js
-
-// --- CÁLCULO DINÂMICO PARA AS DUAS TELAS ---
-function atualizarContagem(tipo = 'live') {
-    const prefix = tipo === 'single' ? '-single' : '';
-    const qtdNormais = parseInt(document.getElementById('qtd-rodadas' + prefix).value) || 0;
-    const intervalo = parseInt(document.getElementById('intervalo-bonus' + prefix).value) || 0;
-    let qtdBonus = (intervalo > 0) ? Math.floor(qtdNormais / intervalo) : 0;
-    const total = qtdNormais + qtdBonus;
-    const avisoDiv = document.getElementById('aviso-total' + prefix);
-    
-    if (intervalo === 0) {
-        avisoDiv.innerText = `Serão ${total} perguntas no total (Apenas Normais)`;
-        avisoDiv.style.color = "var(--sucesso)";
-    } else {
-        avisoDiv.innerText = `Serão ${total} perguntas no total (${qtdNormais} Normais + ${qtdBonus} Bônus🌟)`;
-        avisoDiv.style.color = "#ffcc00";
-    }
+'use strict';
+/* =====================================================================
+   Caça-Erro · motor do jogo
+   As perguntas ficam em perguntas.js (PERGUNTAS e CATEGORIAS).
+   ===================================================================== */
+const LETRAS = ['A', 'B', 'C', 'D'];
+const CHAVE_OPCOES = 'cacaerro_opcoes';
+const CHAVE_VISTAS = 'cacaerro_vistas';
+const CHAVE_RECORDE = 'cacaerro_recorde';
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Math.round(n).toLocaleString('pt-BR');
+function embaralhar(lista) {
+    const a = [...lista];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
 }
-window.addEventListener('DOMContentLoaded', () => {
-    atualizarContagem('live');
-    atualizarContagem('single');
-});
+function lerJSON(chave, padrao) { try { return JSON.parse(localStorage.getItem(chave)) ?? padrao; } catch (e) { return padrao; } }
+function gravarJSON(chave, v) { try { localStorage.setItem(chave, JSON.stringify(v)); } catch (e) { } }
 
-// --- SISTEMA DE ÁUDIO ---
-const audioMusica = new Audio('musica-fundo.mp3'); audioMusica.loop = true; audioMusica.volume = 0.1; audioMusica.load(); 
-const audioTick = new Audio('tick.mp3'); audioTick.volume = 0.3; audioTick.load();
-const audioVitoria = new Audio('vitoria.mp3'); audioVitoria.volume = 0.3; audioVitoria.load();
-const audioDerrota = new Audio('derrota.mp3'); audioDerrota.volume = 0.3; audioDerrota.load();
-
-let telaDeJogoAtiva = false;
-let musicaTocando = false;
-
-document.body.addEventListener('click', () => {
-    if (!musicaTocando && !telaDeJogoAtiva && document.getElementById('check-musica').checked) {
-        audioMusica.play().catch(e => console.log("Aguardando interação")); musicaTocando = true;
-    }
-}, { once: true }); 
-
-function tocarSFX(som) { if (document.getElementById('check-sfx').checked) { som.currentTime = 0; som.play().catch(e => console.error(e)); } }
-function gerenciarMusicaCheckbox() {
-    if (document.getElementById('check-musica').checked) {
-        if (!telaDeJogoAtiva) { audioMusica.play(); musicaTocando = true; }
-    } else { audioMusica.pause(); musicaTocando = false; }
+// ---------------- Áudio ----------------
+const SONS = {
+    musica: new Audio('musica-fundo.mp3'), tick: new Audio('tick.mp3'),
+    vitoria: new Audio('vitoria.mp3'), derrota: new Audio('derrota.mp3')
+};
+SONS.musica.loop = true;
+let opcoes = Object.assign({ musica: true, sfx: true, volume: 40, tema: 'dark' }, lerJSON(CHAVE_OPCOES, {}));
+function aplicarVolume() {
+    const v = opcoes.volume / 100;
+    SONS.musica.volume = v * 0.25; SONS.tick.volume = v * 0.7; SONS.vitoria.volume = v * 0.7; SONS.derrota.volume = v * 0.7;
 }
-function testarAudios() { tocarSFX(audioVitoria); }
-
-// --- CONTROLE DO MODAL DE ALERTA ---
-function mostrarAlerta(mensagem) {
-    document.getElementById('modal-mensagem').innerText = mensagem;
-    document.getElementById('modal-alerta').classList.add('ativo');
+function tocar(nome) {
+    if (!opcoes.sfx) return;
+    const s = SONS[nome]; s.currentTime = 0; s.play().catch(() => { });
 }
+function pararSom(nome) { SONS[nome].pause(); SONS[nome].currentTime = 0; }
+function atualizarMusica() {
+    const noMenu = !['jogo'].includes(document.body.dataset.tela);
+    if (opcoes.musica && noMenu && interagiu) SONS.musica.play().catch(() => { });
+    else SONS.musica.pause();
+}
+let interagiu = false;
+document.addEventListener('pointerdown', () => { if (!interagiu) { interagiu = true; atualizarMusica(); } }, { once: true });
 
-function fecharModal() {
-    document.getElementById('modal-alerta').classList.remove('ativo');
+function salvarOpcoes() {
+    opcoes.musica = $('op-musica').checked; opcoes.sfx = $('op-sfx').checked; opcoes.volume = +$('op-volume').value;
+    gravarJSON(CHAVE_OPCOES, opcoes); aplicarVolume(); atualizarMusica();
+}
+function aplicarTema(t) {
+    opcoes.tema = t; document.documentElement.dataset.theme = t;
+    marcarChip('op-tema', t); gravarJSON(CHAVE_OPCOES, opcoes);
 }
 
-// --- SISTEMA DE ANIMAÇÃO DO CHAT ---
-function mostrarBalaoChat(user, message) {
-    const container = document.getElementById('chat-bubbles-container');
-    if (!container) return;
+// ---------------- Telas e modais ----------------
+function mudarTela(nome) {
+    document.querySelectorAll('.tela').forEach(t => t.classList.toggle('ativa', t.id === 'tela-' + nome));
+    document.body.dataset.tela = nome;
+    if (nome === 'menu') atualizarMenu();
+    atualizarMusica();
+}
+function abrirModal(id) { $(id).classList.add('aberto'); }
+function fecharModal(id) { $(id).classList.remove('aberto'); }
+function alerta(texto, botoes = [['Entendi', null, true]]) {
+    $('alerta-texto').innerHTML = texto;
+    $('alerta-botoes').innerHTML = '';
+    botoes.forEach(([rotulo, acao, primario]) => {
+        const b = document.createElement('button');
+        b.className = 'btn' + (primario ? ' btn-primario' : ''); b.textContent = rotulo;
+        b.onclick = () => { fecharModal('modal-alerta'); if (acao) acao(); };
+        $('alerta-botoes').appendChild(b);
+    });
+    abrirModal('modal-alerta');
+}
+function marcarChip(grupo, valor) {
+    $(grupo).querySelectorAll('button').forEach(b => b.classList.toggle('ativo', b.dataset.v === String(valor)));
+}
+function valorChip(grupo) { const b = $(grupo).querySelector('button.ativo'); return b ? b.dataset.v : null; }
+function ligarChips(grupo, aoMudar) {
+    $(grupo).addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        marcarChip(grupo, b.dataset.v); if (aoMudar) aoMudar(b.dataset.v);
+    });
+}
 
-    const bubble = document.createElement('div');
-    bubble.className = 'chat-bubble';
+function atualizarMenu() {
+    $('info-total').textContent = PERGUNTAS.length;
+    const r = lerJSON(CHAVE_RECORDE, null);
+    $('info-recorde').textContent = r ? `${fmt(r.pontos)} pts (${r.nome})` : '—';
+}
 
-    const avatar = document.createElement('img');
-    avatar.className = 'chat-avatar';
-    avatar.src = `https://decapi.me/twitch/avatar/${user.toLowerCase()}`;
-    avatar.onerror = function() {
-        this.src = 'https://static-cdn.jtvnw.net/user-default-pictures-uv/aecdef45-0074-4b55-a0fb-ce55a1532050-profile_image-70x70.png';
+// ---------------- Configuração ----------------
+let modo = 'solo';
+let catsEscolhidas = new Set(Object.keys(CATEGORIAS).filter(c => c !== 'canal'));
+function abrirConfig(m) { trocarModo(m); mudarTela('config'); }
+function trocarModo(m) {
+    modo = m; document.body.dataset.modo = m;
+    document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('ativo', b.dataset.modo === m));
+    $('config-titulo').textContent = m === 'solo' ? 'Partida solo' : 'Partida na live';
+    atualizarResumo();
+}
+function renderCategorias() {
+    $('categorias').innerHTML = Object.entries(CATEGORIAS).filter(([id]) => id !== 'canal').map(([id, c]) => {
+        const n = PERGUNTAS.filter(p => p.cat === id && !p.bonus).length;
+        return `<button data-cat="${id}" class="${catsEscolhidas.has(id) ? 'ativo' : ''}" style="--cor:${c.cor}">${c.icone} ${esc(c.nome)} <small>${n}</small></button>`;
+    }).join('');
+}
+function todasCategorias() { catsEscolhidas = new Set(Object.keys(CATEGORIAS).filter(c => c !== 'canal')); renderCategorias(); atualizarResumo(); }
+function atualizarResumo() {
+    const n = +valorChip('qtd-perguntas'), k = +$('intervalo-bonus').value;
+    const disp = PERGUNTAS.filter(p => !p.bonus && catsEscolhidas.has(p.cat)).length;
+    const bonus = k ? Math.floor(n / k) : 0;
+    $('resumo-partida').innerHTML = `${n} perguntas${bonus ? ` (${n - bonus} normais + ${bonus} 🦋 bônus)` : ''} · ${valorChip('tempo-pergunta')}s cada · ${disp} perguntas nas categorias escolhidas`;
+}
+
+// ---------------- Twitch ----------------
+let canalConectado = '';
+const participantes = new Set();          // quem falou no chat (para o duelo)
+function conectarTwitch(canal) {
+    if (typeof ComfyJS === 'undefined') { $('status-twitch').textContent = 'Não foi possível carregar a conexão com a Twitch.'; return false; }
+    if (canalConectado === canal) return true;
+    try { if (canalConectado) ComfyJS.Disconnect(); } catch (e) { }
+    ComfyJS.Init(canal); canalConectado = canal;
+    $('status-twitch').textContent = `Conectando ao chat de ${canal}...`;
+    return true;
+}
+function prepararTwitch() {
+    if (typeof ComfyJS === 'undefined') return;
+    ComfyJS.onConnected = () => { $('status-twitch').innerHTML = `<span class="ok">●</span> Conectado ao chat de <b>${esc(canalConectado)}</b>`; };
+    ComfyJS.onChat = (user, msg) => mensagemChat(user, msg);
+    ComfyJS.onCommand = (user, cmd, msg) => mensagemChat(user, '!' + cmd + (msg ? ' ' + msg : ''));
+}
+function mensagemChat(user, texto) {
+    participantes.add(user);
+    const m = String(texto).trim().match(/^!?\s*([abcd])\s*$/i);
+    const votou = m && votar(user, m[1].toUpperCase());
+    balao(user, texto, votou);
+}
+function avatar(user) { return `https://decapi.me/twitch/avatar/${encodeURIComponent(String(user).toLowerCase())}`; }
+const AVATAR_PADRAO = 'https://static-cdn.jtvnw.net/user-default-pictures-uv/aecdef45-0074-4b55-a0fb-ce55a1532050-profile_image-70x70.png';
+function balao(user, texto, votou) {
+    const box = $('baloes');
+    const el = document.createElement('div');
+    el.className = 'balao' + (votou ? ' voto' : '');
+    // Com votos ocultos, a letra não aparece no balão
+    const mostrar = votou && P && P.ocultos ? '✅ votou!' : texto;
+    el.innerHTML = `<img src="${avatar(user)}" alt="" onerror="this.src='${AVATAR_PADRAO}'"><div><b>${esc(user)}</b><span>${esc(mostrar)}</span></div>`;
+    box.appendChild(el);
+    while (box.children.length > 4) box.firstElementChild.remove();
+    setTimeout(() => el.remove(), 4500);
+}
+
+// ---------------- Partida ----------------
+let P = null;          // estado da partida atual
+let cronometro = null, autoAvanco = null;
+
+function sortearPerguntas(n, intervaloBonus) {
+    const vistas = new Set(lerJSON(CHAVE_VISTAS, []));
+    const pegar = (pool, qtd) => {
+        const novas = embaralhar(pool.filter(p => !vistas.has(p.id)));
+        const velhas = embaralhar(pool.filter(p => vistas.has(p.id)));
+        return [...novas, ...velhas].slice(0, qtd);
     };
-
-    const textDiv = document.createElement('div');
-    textDiv.className = 'chat-text';
-    textDiv.innerHTML = `<b>${user}:</b> ${message}`;
-
-    bubble.appendChild(avatar);
-    bubble.appendChild(textDiv);
-    container.appendChild(bubble);
-
-    setTimeout(() => { if (bubble.parentElement) bubble.remove(); }, 4000);
+    const qtdBonus = intervaloBonus ? Math.floor(n / intervaloBonus) : 0;
+    const bonus = pegar(PERGUNTAS.filter(p => p.bonus), qtdBonus);
+    const normais = pegar(PERGUNTAS.filter(p => !p.bonus && catsEscolhidas.has(p.cat)), n - bonus.length);
+    const lista = [];
+    let b = 0;
+    const total = normais.length + bonus.length;
+    for (let i = 1; lista.length < total; i++) {
+        if (intervaloBonus && i % intervaloBonus === 0 && b < bonus.length) lista.push(bonus[b++]);
+        else if (normais.length) lista.push(normais.shift());
+        else lista.push(bonus[b++]);
+    }
+    return lista;
 }
 
-// --- VARIÁVEIS GERAIS DA PARTIDA ---
-let modoGlobal = 'live'; 
-let configAtual = { modo: 'ffa' };
-let rodadaAtualIndex = -1; 
-let perguntasSorteadas = [];
-let jogoRodando = false;
-
-// VARIÁVEIS DE TEMPO
-let tempoTotal = 60;
-let tempoRestante = 60;
-let intervalo;
-
-// VARIÁVEIS MODO LIVE
-let canalTwitchAtual = "";
-let votosPorUsuario = {}; 
-let contagemVotos = { A: 0, B: 0, C: 0, D: 0 };
-let pontuacaoIndividual = {}; 
-let chatGeralParticipantes = []; 
-let jogadoresDuelo = []; 
-
-// VARIÁVEIS MODO SINGLEPLAYER
-let nomeJogadorSingle = "Jogador";
-let votoSingleplayer = null;
-let pontuacaoSingle = 0;
-
-function mudarTela(idNovaTela) {
-    document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativa'));
-    document.getElementById(idNovaTela).classList.add('ativa');
-    telaDeJogoAtiva = (idNovaTela === 'tela-jogo');
-}
-
-function mudarTema() { document.documentElement.setAttribute('data-theme', document.getElementById('tema-site').value); }
-
-function voltarMenuJogo() {
-    clearInterval(intervalo); jogoRodando = false; mudarTela('tela-menu');
-    if (document.getElementById('check-musica').checked) { audioMusica.play(); musicaTocando = true; }
-    
-    document.getElementById('caixa-pergunta').style.display = "none";
-    document.getElementById('container-tempo').style.display = "none";
-    document.getElementById('resultado').style.display = "none";
-    document.getElementById('justificativa-box').style.display = "none";
-}
-
-// LÓGICA COMPARTILHADA PARA SORTEAR PERGUNTAS
-function prepararPerguntas(qtdNormais, intervaloBonus) {
-    perguntasSorteadas = [];
-    let normaisEmbaralhadas = [...bancoDePerguntas].sort(() => Math.random() - 0.5);
-    let bonusEmbaralhadas = [...bancoDePerguntasBonus].sort(() => Math.random() - 0.5);
-    let contadorBonus = 0;
-
-    for (let i = 1; i <= qtdNormais; i++) {
-        let pNormal = Object.assign({}, normaisEmbaralhadas[(i - 1) % normaisEmbaralhadas.length]);
-        pNormal.isBonus = false; perguntasSorteadas.push(pNormal);
-        if (intervaloBonus > 0 && i % intervaloBonus === 0 && bonusEmbaralhadas.length > 0) {
-            let pBonus = Object.assign({}, bonusEmbaralhadas[contadorBonus % bonusEmbaralhadas.length]);
-            pBonus.isBonus = true; perguntasSorteadas.push(pBonus); contadorBonus++;
+function iniciarPartida() {
+    const n = +valorChip('qtd-perguntas'), tempo = +valorChip('tempo-pergunta'), intervalo = +$('intervalo-bonus').value;
+    if (!catsEscolhidas.size) return alerta('Escolha pelo menos uma categoria.');
+    const base = {
+        modo, tempo, lista: sortearPerguntas(n, intervalo), i: -1,
+        ajudas: { '5050': true, tempo: true, pular: true },
+        pontos: 0, acertos: 0, sequencia: 0, melhorSeq: 0,
+        jogadores: {}, coopAcertos: 0, historico: []
+    };
+    if (!base.lista.length) return alerta('Não há perguntas suficientes nas categorias escolhidas.');
+    if (modo === 'solo') {
+        base.nome = $('nome-jogador').value.trim() || 'Jogador 1';
+    } else {
+        const canal = $('twitch-canal').value.trim().toLowerCase().replace(/^@/, '');
+        if (!canal) return alerta('Digite o nome do canal da Twitch para conectar ao chat.');
+        if (!conectarTwitch(canal)) return alerta('Não deu para carregar a conexão com a Twitch. Verifique a internet e recarregue a página.');
+        base.modoLive = valorChip('modo-live');
+        base.ocultos = $('votos-ocultos').checked;
+        base.auto = $('avanco-auto').checked;
+        if (base.modoLive === '1v1') {
+            const lista = [...participantes];
+            if (lista.length < 2) return alerta('Para o duelo, pelo menos <b>2 pessoas</b> precisam ter falado no chat depois que você abriu o jogo. Peça para o chat mandar uma mensagem e tente de novo.');
+            base.duelo = embaralhar(lista).slice(0, 2);
         }
     }
+    P = base;
+    mudarTela('jogo');
+    renderPlacar();
+    $('alternativas').innerHTML = ''; $('revelacao').hidden = true;
+    $('pergunta-texto').textContent = '';
+    const intro = P.modo === 'live' && P.modoLive === '1v1'
+        ? ['⚔️ Duelo sorteado', `${P.duelo[0]} vs ${P.duelo[1]}`]
+        : P.modo === 'live' ? ['O chat vai jogar!', `${P.lista.length} perguntas`] : [`Boa sorte, ${P.nome}!`, `${P.lista.length} perguntas`];
+    mostrarIntro(intro[1], intro[0], 'Pressione <kbd>Espaço</kbd> ou clique para começar');
+}
+function mostrarIntro(titulo, sub, dica) {
+    $('intro-titulo').textContent = titulo; $('intro-sub').textContent = sub; $('intro-dica').innerHTML = dica;
+    $('intro').hidden = false;
+}
+$('intro') && $('intro').addEventListener('click', () => { if (P && P.i === -1) { $('intro').hidden = true; proximaPergunta(); } });
+
+function proximaPergunta() {
+    if (!P) return;
+    clearTimeout(autoAvanco); $('intro').hidden = true;
+    P.i++;
+    if (P.i >= P.lista.length) return fimDeJogo();
+    const q = P.lista[P.i];
+    // embaralha as alternativas
+    const alts = embaralhar(LETRAS.map(l => ({ texto: q.opcoes[l], falsa: l === q.falsa })));
+    P.atual = { q, alts, certa: LETRAS[alts.findIndex(a => a.falsa)], aberta: true, inicio: Date.now(), votos: {}, contagem: { A: 0, B: 0, C: 0, D: 0 }, resposta: null, removidas: new Set() };
+    P.restante = P.tempo;
+    // marca como vista
+    const vistas = lerJSON(CHAVE_VISTAS, []); if (!vistas.includes(q.id)) { vistas.push(q.id); gravarJSON(CHAVE_VISTAS, vistas); }
+
+    const cat = CATEGORIAS[q.cat] || CATEGORIAS.games;
+    $('rodada-txt').textContent = `${P.i + 1}/${P.lista.length}`;
+    $('categoria-txt').innerHTML = `${cat.icone} ${esc(cat.nome)}`;
+    $('categoria-txt').style.setProperty('--cor', cat.cor);
+    $('pergunta').classList.toggle('bonus', !!q.bonus);
+    $('pergunta-tag').textContent = q.bonus ? '🦋 BÔNUS · vale o dobro' : 'Ache a FALSA';
+    $('pergunta-texto').textContent = q.texto;
+    $('pergunta').classList.remove('entrar'); void $('pergunta').offsetWidth; $('pergunta').classList.add('entrar');
+    $('alternativas').innerHTML = alts.map((a, k) => `
+        <button class="alt" data-l="${LETRAS[k]}" style="--atraso:${k * 70}ms" onclick="responderSolo('${LETRAS[k]}')">
+            <span class="alt-letra">${LETRAS[k]}</span>
+            <span class="alt-texto">${esc(a.texto)}</span>
+            <span class="alt-votos so-live"><b>0</b><i></i></span>
+        </button>`).join('');
+    $('revelacao').hidden = true;
+    $('qtd-votos').textContent = '0';
+    document.body.classList.toggle('votos-ocultos', P.modo === 'live' && P.ocultos);
+    renderAjudas(); renderPlacar();
+    pararSom('tick');
+    atualizarRelogio();
+    clearInterval(cronometro);
+    cronometro = setInterval(() => {
+        P.restante = Math.max(0, P.restante - 0.1);
+        atualizarRelogio();
+        if (Math.abs(P.restante - 5) < 0.05) tocar('tick');
+        if (P.restante <= 0) encerrarPergunta();
+    }, 100);
+}
+function atualizarRelogio() {
+    const pct = P.restante / P.tempo * 100;
+    $('tempo-barra').style.width = pct + '%';
+    $('tempo-txt').textContent = Math.ceil(P.restante);
+    document.querySelector('.relogio').classList.toggle('urgente', P.restante <= 5 && P.atual && P.atual.aberta);
 }
 
-// INICIAR LIVE
-function iniciarJogoLive() {
-    const canalInput = document.getElementById('twitch-channel').value.trim();
-    if(!canalInput) {
-        mostrarAlerta("Digite o nome do canal da Twitch para conectar!");
+// pontos de um acerto: base 100 (x2 no bônus) + até 100 pela velocidade
+function pontosAcerto(segundosUsados, bonus) {
+    const vel = Math.max(0, 1 - segundosUsados / P.tempo);
+    return Math.round((100 + 100 * vel) * (bonus ? 2 : 1));
+}
+function multSequencia(seq) { return Math.min(2, 1 + 0.1 * Math.max(0, seq - 1)); }
+
+function responderSolo(letra) {
+    if (!P || P.modo !== 'solo' || !P.atual || !P.atual.aberta || P.atual.removidas.has(letra)) return;
+    P.atual.resposta = letra;
+    P.atual.tempoResposta = (Date.now() - P.atual.inicio) / 1000;
+    document.querySelector(`.alt[data-l="${letra}"]`).classList.add('escolhida');
+    encerrarPergunta();
+}
+function votar(user, letra) {
+    if (!P || P.modo !== 'live' || !P.atual || !P.atual.aberta) return false;
+    if (P.modoLive === '1v1' && !P.duelo.includes(user)) return false;
+    if (P.atual.votos[user] || P.atual.removidas.has(letra)) return false;
+    P.atual.votos[user] = { letra, t: (Date.now() - P.atual.inicio) / 1000 };
+    P.atual.contagem[letra]++;
+    renderVotos();
+    // no duelo, encerra quando os dois votarem
+    if (P.modoLive === '1v1' && P.duelo.every(u => P.atual.votos[u])) setTimeout(encerrarPergunta, 600);
+    return true;
+}
+function renderVotos() {
+    const total = Object.values(P.atual.contagem).reduce((a, b) => a + b, 0);
+    $('qtd-votos').textContent = total;
+    LETRAS.forEach(l => {
+        const el = document.querySelector(`.alt[data-l="${l}"] .alt-votos`); if (!el) return;
+        const n = P.atual.contagem[l], pct = total ? n / total * 100 : 0;
+        el.querySelector('b').textContent = `${n} · ${Math.round(pct)}%`;
+        el.querySelector('i').style.width = pct + '%';
+    });
+}
+
+function usarAjuda(tipo) {
+    if (!P || P.modo !== 'solo' || !P.atual.aberta || !P.ajudas[tipo]) return;
+    P.ajudas[tipo] = false;
+    if (tipo === '5050') {
+        const verdadeiras = embaralhar(LETRAS.filter(l => l !== P.atual.certa)).slice(0, 2);
+        verdadeiras.forEach(l => { P.atual.removidas.add(l); document.querySelector(`.alt[data-l="${l}"]`).classList.add('removida'); });
+    } else if (tipo === 'tempo') {
+        P.restante += 15; P.tempo = Math.max(P.tempo, P.restante);
+    } else if (tipo === 'pular') {
+        clearInterval(cronometro); P.atual.aberta = false;
+        // troca por outra pergunta da mesma categoria que ainda não está na partida
+        const usadas = new Set(P.lista.map(q => q.id));
+        const nova = embaralhar(PERGUNTAS.filter(q => !usadas.has(q.id) && !!q.bonus === !!P.atual.q.bonus && (q.bonus || catsEscolhidas.has(q.cat))))[0];
+        if (nova) P.lista[P.i] = nova; else P.lista.splice(P.i, 1);
+        P.tempo = +valorChip('tempo-pergunta');
+        P.i--; proximaPergunta(); return;
+    }
+    renderAjudas();
+}
+function renderAjudas() {
+    ['5050', 'tempo', 'pular'].forEach(t => { const b = $('aj-' + t); b.disabled = !P.ajudas[t] || !P.atual || !P.atual.aberta; b.classList.toggle('usada', !P.ajudas[t]); });
+}
+
+function encerrarPergunta() {
+    const A = P.atual; if (!A || !A.aberta) return;
+    A.aberta = false; clearInterval(cronometro); pararSom('tick');
+    P.tempo = +valorChip('tempo-pergunta');
+    document.querySelector('.relogio').classList.remove('urgente');
+    document.body.classList.remove('votos-ocultos');
+    if (P.modo === 'live') renderVotos();
+    document.querySelectorAll('.alt').forEach(el => {
+        el.disabled = true;
+        el.classList.add(el.dataset.l === A.certa ? 'certa' : 'errada');
+    });
+    const q = A.q;
+    let html = '', bom = false;
+    if (P.modo === 'solo') {
+        if (A.resposta === A.certa) {
+            P.sequencia++; P.melhorSeq = Math.max(P.melhorSeq, P.sequencia); P.acertos++;
+            const ganho = Math.round(pontosAcerto(A.tempoResposta, q.bonus) * multSequencia(P.sequencia));
+            P.pontos += ganho; bom = true;
+            html = `<i class="fa-solid fa-circle-check"></i><div><b>${esc(fraseAcerto())}</b><span>+${fmt(ganho)} pontos${P.sequencia > 1 ? ` · 🔥 ${P.sequencia} seguidas (x${multSequencia(P.sequencia).toFixed(1).replace('.', ',')})` : ''}</span></div>`;
+        } else {
+            P.sequencia = 0;
+            html = `<i class="fa-solid fa-circle-xmark"></i><div><b>${A.resposta ? esc(fraseErro()) : '⏰ O tempo acabou!'}</b><span>A falsa era a <b>${A.certa}</b>.</span></div>`;
+        }
+        P.historico.push({ q, ok: bom });
+    } else if (P.modoLive === 'coop') {
+        const total = Object.values(A.contagem).reduce((a, b) => a + b, 0);
+        const max = Math.max(...Object.values(A.contagem));
+        const empatadas = LETRAS.filter(l => A.contagem[l] === max);
+        const escolha = total ? empatadas[Math.floor(Math.random() * empatadas.length)] : null;
+        bom = escolha === A.certa;
+        if (bom) { P.coopAcertos++; P.sequencia++; P.melhorSeq = Math.max(P.melhorSeq, P.sequencia); } else P.sequencia = 0;
+        html = !total ? `<i class="fa-solid fa-ghost"></i><div><b>Ninguém votou...</b><span>A falsa era a <b>${A.certa}</b>.</span></div>`
+            : bom ? `<i class="fa-solid fa-circle-check"></i><div><b>O CHAT ACERTOU!</b><span>A maioria foi na <b>${escolha}</b>${empatadas.length > 1 ? ' (desempate no sorteio)' : ''}.</span></div>`
+                : `<i class="fa-solid fa-circle-xmark"></i><div><b>O CHAT ERROU!</b><span>A maioria foi na <b>${escolha}</b>, mas a falsa era a <b>${A.certa}</b>.</span></div>`;
+        P.historico.push({ q, ok: bom });
+    } else {
+        const acertaram = [];
+        Object.entries(A.votos).forEach(([user, v]) => {
+            const j = P.jogadores[user] || (P.jogadores[user] = { pontos: 0, acertos: 0, seq: 0, melhorSeq: 0, tempoTotal: 0 });
+            if (v.letra === A.certa) {
+                j.seq++; j.melhorSeq = Math.max(j.melhorSeq, j.seq); j.acertos++; j.tempoTotal += v.t;
+                const ganho = Math.round(pontosAcerto(v.t, q.bonus) * multSequencia(j.seq));
+                j.pontos += ganho; acertaram.push([user, v.t]);
+            } else j.seq = 0;
+        });
+        bom = acertaram.length > 0;
+        const total = Object.keys(A.votos).length;
+        acertaram.sort((a, b) => a[1] - b[1]);
+        html = !total ? `<i class="fa-solid fa-ghost"></i><div><b>Ninguém votou...</b><span>A falsa era a <b>${A.certa}</b>.</span></div>`
+            : bom ? `<i class="fa-solid fa-circle-check"></i><div><b>${acertaram.length} de ${total} acertaram!</b><span>⚡ Mais rápido: <b>${esc(acertaram[0][0])}</b> (${acertaram[0][1].toFixed(1).replace('.', ',')}s)</span></div>`
+                : `<i class="fa-solid fa-circle-xmark"></i><div><b>Ninguém acertou essa!</b><span>A falsa era a <b>${A.certa}</b>.</span></div>`;
+    }
+    tocar(bom ? 'vitoria' : 'derrota');
+    $('rev-resultado').className = 'rev-resultado ' + (bom ? 'bom' : 'ruim');
+    $('rev-resultado').innerHTML = html;
+    $('rev-explica').textContent = q.explica || 'Essa é a alternativa falsa.';
+    $('btn-proxima').innerHTML = P.i + 1 >= P.lista.length ? 'Ver resultado <kbd>Espaço</kbd>' : 'Próxima <kbd>Espaço</kbd>';
+    $('revelacao').hidden = false;
+    renderAjudas(); renderPlacar();
+    if (P.modo === 'live' && P.auto) {
+        let s = 12;
+        const passo = () => {
+            if (!P || P.atual !== A) return;
+            $('btn-proxima').innerHTML = `${P.i + 1 >= P.lista.length ? 'Ver resultado' : 'Próxima'} em ${s}s <kbd>Espaço</kbd>`;
+            if (s-- <= 0) return proximaPergunta();
+            autoAvanco = setTimeout(passo, 1000);
+        };
+        passo();
+    }
+}
+const ACERTOS = ['Na mosca!', 'Caçou o erro!', 'Detector de mentira ligado!', 'Ninguém te engana!', 'Mandou bem!', 'Brabo demais!', 'Sherlock de respeito!'];
+const ERROS = ['Caiu na pegadinha!', 'Quase!', 'Essa era verdade...', 'O erro escapou!', 'Foi enganado!', 'Não foi dessa vez!'];
+const fraseAcerto = () => ACERTOS[Math.floor(Math.random() * ACERTOS.length)];
+const fraseErro = () => ERROS[Math.floor(Math.random() * ERROS.length)];
+
+function rankingLive() {
+    return Object.entries(P.jogadores).sort((a, b) => b[1].pontos - a[1].pontos || b[1].acertos - a[1].acertos);
+}
+function renderPlacar() {
+    if (!P) return;
+    if (P.modo === 'solo') {
+        $('placar-topo').innerHTML = `<span class="pilula"><i class="fa-solid fa-star"></i> ${fmt(P.pontos)}</span>${P.sequencia > 1 ? `<span class="pilula fogo">🔥 ${P.sequencia}</span>` : ''}`;
         return;
     }
-    
-    if(canalTwitchAtual !== canalInput.toLowerCase()) {
-        ComfyJS.Init(canalInput.toLowerCase());
-        canalTwitchAtual = canalInput.toLowerCase();
+    if (P.modoLive === 'coop') {
+        $('placar-topo').innerHTML = `<span class="pilula"><i class="fa-solid fa-users"></i> Chat: ${P.coopAcertos} acertos</span>`;
+        $('ranking-vivo').innerHTML = `<div class="coop-placar"><b>${P.coopAcertos}</b> de ${Math.max(0, P.i + (P.atual && P.atual.aberta ? 0 : 1))} acertos</div>`;
+        return;
     }
+    const r = rankingLive();
+    $('placar-topo').innerHTML = `<span class="pilula"><i class="fa-solid fa-users"></i> ${r.length} jogando</span>`;
+    const lista = P.modoLive === '1v1' ? P.duelo.map(u => [u, P.jogadores[u] || { pontos: 0, acertos: 0 }]).sort((a, b) => b[1].pontos - a[1].pontos) : r.slice(0, 8);
+    $('ranking-vivo').innerHTML = lista.length ? lista.map(([u, j], k) => `
+        <div class="rank-linha"><span class="rank-pos">${k + 1}</span><img src="${avatar(u)}" alt="" onerror="this.src='${AVATAR_PADRAO}'"><span class="rank-nome">${esc(u)}</span><b>${fmt(j.pontos)}</b></div>`).join('')
+        : '<p class="vazio">Ninguém pontuou ainda.</p>';
+}
 
-    modoGlobal = 'live';
-    configAtual.modo = document.getElementById('modo-jogo').value;
-
-    if (configAtual.modo === '1v1') {
-        if (chatGeralParticipantes.length < 2) {
-            mostrarAlerta("Não há pelo menos 2 pessoas no chat para o Duelo! Peça para o chat digitar algo e tente novamente.");
-            return;
-        }
-        let embaralhados = [...chatGeralParticipantes].sort(() => 0.5 - Math.random());
-        jogadoresDuelo = [embaralhados[0], embaralhados[1]];
-    }
-
-    prepararPerguntas(
-        parseInt(document.getElementById('qtd-rodadas').value),
-        parseInt(document.getElementById('intervalo-bonus').value)
-    );
-
-    rodadaAtualIndex = -1; pontuacaoIndividual = {}; 
-    iniciarInterfaceJogo();
-    
-    if (configAtual.modo === '1v1') {
-        document.getElementById('dica-teclado').innerHTML = `<b>⚔️ DUELO SORTEADO: ${jogadoresDuelo[0]} VS ${jogadoresDuelo[1]}</b><br>Pressione [ESPAÇO] para iniciar!`;
+function fimDeJogo() {
+    clearInterval(cronometro); clearTimeout(autoAvanco);
+    const total = P.lista.length;
+    let titulo = '', html = '';
+    if (P.modo === 'solo') {
+        const pct = Math.round(P.acertos / total * 100);
+        const recorde = lerJSON(CHAVE_RECORDE, null);
+        const novo = !recorde || P.pontos > recorde.pontos;
+        if (novo && P.pontos > 0) gravarJSON(CHAVE_RECORDE, { pontos: P.pontos, nome: P.nome });
+        titulo = pct === 100 ? '🏆 Perfeito!' : pct >= 70 ? '🔥 Mandou muito!' : pct >= 40 ? '👍 Nada mal!' : '😅 Os erros te pegaram...';
+        html = `<div class="fim-placar"><span>${esc(P.nome)}</span><b>${fmt(P.pontos)}</b><small>pontos</small>${novo && P.pontos > 0 ? '<em>⭐ Novo recorde!</em>' : ''}</div>
+            <div class="fim-stats"><div><b>${P.acertos}/${total}</b><span>Acertos</span></div><div><b>${pct}%</b><span>Precisão</span></div><div><b>${P.melhorSeq}</b><span>Maior sequência</span></div></div>
+            <div class="fim-historico">${P.historico.map((h, k) => `<span class="${h.ok ? 'ok' : 'nao'}" title="${esc(h.q.texto)}">${k + 1}</span>`).join('')}</div>`;
+        tocar(pct >= 50 ? 'vitoria' : 'derrota');
+    } else if (P.modoLive === 'coop') {
+        const pct = Math.round(P.coopAcertos / total * 100);
+        titulo = pct >= 70 ? '🤝 O chat é brabo!' : pct >= 40 ? '🤝 O chat foi bem!' : '🤝 O chat passou vergonha...';
+        html = `<div class="fim-placar"><span>O chat acertou</span><b>${P.coopAcertos}/${total}</b><small>${pct}% de precisão</small></div>
+            <div class="fim-stats"><div><b>${P.melhorSeq}</b><span>Maior sequência</span></div></div>`;
+        tocar(pct >= 50 ? 'vitoria' : 'derrota');
+    } else if (P.modoLive === '1v1') {
+        const [a, b] = P.duelo.map(u => [u, P.jogadores[u] || { pontos: 0, acertos: 0 }]);
+        const venc = a[1].pontos === b[1].pontos ? null : a[1].pontos > b[1].pontos ? a : b;
+        titulo = venc ? `🎉 ${venc[0]} venceu o duelo!` : '🤝 Empate!';
+        html = `<div class="duelo-fim">${[a, b].map(([u, j]) => `<div class="${venc && venc[0] === u ? 'venceu' : ''}"><img src="${avatar(u)}" alt="" onerror="this.src='${AVATAR_PADRAO}'"><b>${esc(u)}</b><span>${fmt(j.pontos)} pts · ${j.acertos} acertos</span></div>`).join('<i>⚔️</i>')}</div>`;
+        tocar('vitoria');
     } else {
-        document.getElementById('dica-teclado').innerText = "Pressione [ESPAÇO] para iniciar a 1ª rodada!";
+        const r = rankingLive();
+        titulo = r.length ? `🏆 ${r[0][0]} venceu!` : 'Ninguém pontuou 😭';
+        const medalhas = ['🥇', '🥈', '🥉'];
+        html = r.length ? `<div class="podio">${r.slice(0, 3).map(([u, j], k) => `<div class="degrau d${k + 1}"><span class="medalha">${medalhas[k]}</span><img src="${avatar(u)}" alt="" onerror="this.src='${AVATAR_PADRAO}'"><b>${esc(u)}</b><small>${fmt(j.pontos)} pts</small></div>`).join('')}</div>
+            ${r.length > 3 ? `<div class="ranking-fim">${r.slice(3, 10).map(([u, j], k) => `<div class="rank-linha"><span class="rank-pos">${k + 4}</span><span class="rank-nome">${esc(u)}</span><b>${fmt(j.pontos)}</b></div>`).join('')}</div>` : ''}
+            <p class="texto-2">${r.length} pessoa${r.length > 1 ? 's' : ''} pontuaram nesta partida.</p>` : '<p class="texto-2">Ninguém acertou nenhuma pergunta.</p>';
+        tocar(r.length ? 'vitoria' : 'derrota');
     }
+    $('fim-titulo').textContent = titulo; $('fim-conteudo').innerHTML = html;
+    P.atual = null;
+    mudarTela('fim');
+}
+function sairPartida() {
+    alerta('Sair da partida? O progresso desta partida será perdido.', [['Continuar jogando', null, false], ['Sair', () => {
+        clearInterval(cronometro); clearTimeout(autoAvanco); pararSom('tick'); P = null; mudarTela('menu');
+    }, true]]);
+}
+function limparHistorico() {
+    alerta('Zerar o histórico de perguntas vistas e o recorde?', [['Cancelar', null, false], ['Zerar', () => {
+        localStorage.removeItem(CHAVE_VISTAS); localStorage.removeItem(CHAVE_RECORDE); atualizarMenu();
+    }, true]]);
 }
 
-// INICIAR SINGLEPLAYER
-function iniciarJogoSingle() {
-    nomeJogadorSingle = document.getElementById('nome-jogador').value.trim() || "Jogador 1";
-    modoGlobal = 'single';
-    pontuacaoSingle = 0;
-
-    prepararPerguntas(
-        parseInt(document.getElementById('qtd-rodadas-single').value),
-        parseInt(document.getElementById('intervalo-bonus-single').value)
-    );
-
-    rodadaAtualIndex = -1;
-    iniciarInterfaceJogo();
-    document.getElementById('dica-teclado').innerText = `Pressione [ESPAÇO] para iniciar a partida de ${nomeJogadorSingle}!`;
-}
-
-function iniciarInterfaceJogo() {
-    document.getElementById('caixa-pergunta').style.display = "none";
-    document.getElementById('container-tempo').style.display = "none";
-    document.getElementById('resultado').style.display = "none";
-    document.getElementById('btn-encerrar').style.display = "none";
-    document.getElementById('justificativa-box').style.display = "none";
-    esconderAlternativas();
-    
-    mudarTela('tela-jogo');
-    audioMusica.pause(); musicaTocando = false;
-}
-
-// FUNÇÃO DE CLIQUE SINGLEPLAYER (MODIFICADA PARA ENCERRAR A RODADA NA HORA)
-function votarSingleplayer(letra) {
-    if(modoGlobal !== 'single' || !jogoRodando) return;
-    
-    votoSingleplayer = letra;
-    ['A', 'B', 'C', 'D'].forEach(l => {
-        document.getElementById(`linha-${l.toLowerCase()}`).classList.remove('selecionada');
-    });
-    document.getElementById(`linha-${letra.toLowerCase()}`).classList.add('selecionada');
-
-    // MÁGICA AQUI: Pega a pergunta atual e aciona o fim da rodada imediatamente
-    const perguntaAtual = perguntasSorteadas[rodadaAtualIndex];
-    encerrarRodada(perguntaAtual);
-}
-
-
-document.addEventListener('keydown', (event) => {
-    if (event.code === 'Space' && telaDeJogoAtiva) {
-        event.preventDefault(); if (!jogoRodando) avancarRodada();
+// ---------------- Teclado ----------------
+document.addEventListener('keydown', e => {
+    if (e.target.matches('input, select, textarea')) return;
+    if (document.querySelector('.modal.aberto')) { if (e.key === 'Escape') document.querySelectorAll('.modal.aberto').forEach(m => fecharModal(m.id)); return; }
+    if (document.body.dataset.tela !== 'jogo' || !P) return;
+    if (e.code === 'Space') {
+        e.preventDefault();
+        if (P.i === -1 || (P.atual && !P.atual.aberta)) proximaPergunta();
+        return;
     }
+    const mapa = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', a: 'A', b: 'B', c: 'C', d: 'D' };
+    const l = mapa[e.key.toLowerCase()];
+    if (l && P.modo === 'solo') responderSolo(l);
 });
 
-function avancarRodada() {
-    rodadaAtualIndex++;
-    document.getElementById('resultado').style.display = "none";
-    document.getElementById('justificativa-box').style.display = "none";
-
-    // FIM DO JOGO
-    if (rodadaAtualIndex >= perguntasSorteadas.length) {
-        document.getElementById('caixa-pergunta').style.display = "block";
-        document.getElementById('texto-pergunta').innerText = "🏁 FIM DE JOGO! 🏁";
-        document.getElementById('texto-pergunta').style.color = "#fff";
-        document.getElementById('container-tempo').style.display = "none";
-        document.getElementById('dica-teclado').innerText = "Partida finalizada.";
-        esconderAlternativas();
-        
-        const resultadoDiv = document.getElementById('resultado');
-        resultadoDiv.style.display = "block";
-        resultadoDiv.className = "caixa-resultado";
-
-        if(modoGlobal === 'single') {
-            resultadoDiv.innerHTML = `🏆 RESULTADO FINAL 🏆<br><br><div class="podio-item">👤 ${nomeJogadorSingle}: ${pontuacaoSingle} pts</div>`;
-            tocarSFX(audioVitoria);
-        } 
-        else if (configAtual.modo === 'ffa') {
-            let rankingArray = Object.entries(pontuacaoIndividual).sort((a, b) => b[1] - a[1]);
-            let rankingHtml = "🏆 RANKING FINAL DO CHAT 🏆<br><br>";
-            if (rankingArray.length === 0) {
-                rankingHtml += "Ninguém pontuou nessa partida! 😭"; tocarSFX(audioDerrota); 
-            } else {
-                const top3 = rankingArray.slice(0, 3); const medalhas = ["🥇", "🥈", "🥉"];
-                top3.forEach((jogador, index) => { 
-                    const avatar = `https://decapi.me/twitch/avatar/${jogador[0].toLowerCase()}`;
-                    rankingHtml += `<div class="podio-item" style="display:flex; align-items:center; justify-content:center; gap:12px;">
-                        ${medalhas[index]} <img src="${avatar}" style="width:40px; height:40px; border-radius:50%; border:2px solid var(--sucesso); object-fit:cover;"> ${jogador[0]}: ${jogador[1]} pts
-                    </div>`; 
-                });
-                tocarSFX(audioVitoria); 
-            }
-            resultadoDiv.innerHTML = rankingHtml;
-        } else if (configAtual.modo === '1v1') {
-            let ptsJ1 = pontuacaoIndividual[jogadoresDuelo[0]] || 0;
-            let ptsJ2 = pontuacaoIndividual[jogadoresDuelo[1]] || 0;
-
-            let rankingHtml = `<div style="text-align:center;">🏆 RESULTADO DO DUELO 🏆<br><br>`;
-            rankingHtml += `<div style="display:flex; justify-content:center; gap:30px; margin-top:10px; align-items:center;">`;
-            rankingHtml += `<div><img src="https://decapi.me/twitch/avatar/${jogadoresDuelo[0].toLowerCase()}" style="width:70px; height:70px; object-fit:cover; border-radius:50%; border:3px solid ${ptsJ1 >= ptsJ2 ? 'var(--sucesso)' : 'var(--primary-color)'}"><br><b>${jogadoresDuelo[0]}</b><br>${ptsJ1} pts</div>`;
-            rankingHtml += `<div style="font-size:30px;">⚔️</div>`;
-            rankingHtml += `<div><img src="https://decapi.me/twitch/avatar/${jogadoresDuelo[1].toLowerCase()}" style="width:70px; height:70px; object-fit:cover; border-radius:50%; border:3px solid ${ptsJ2 >= ptsJ1 ? 'var(--sucesso)' : 'var(--primary-color)'}"><br><b>${jogadoresDuelo[1]}</b><br>${ptsJ2} pts</div>`;
-            rankingHtml += `</div>`;
-
-            if (ptsJ1 > ptsJ2) { rankingHtml += `<br>🎉 <b>${jogadoresDuelo[0]}</b> venceu o duelo!`; tocarSFX(audioVitoria); } 
-            else if (ptsJ2 > ptsJ1) { rankingHtml += `<br>🎉 <b>${jogadoresDuelo[1]}</b> venceu o duelo!`; tocarSFX(audioVitoria); } 
-            else { rankingHtml += `<br>🤝 <b>EMPATE!</b>`; tocarSFX(audioVitoria); }
-            
-            rankingHtml += `</div>`;
-            resultadoDiv.innerHTML = rankingHtml;
-        } else {
-            resultadoDiv.innerText = "Obrigado por jogarem no modo Unidos!"; tocarSFX(audioVitoria);
-        }
-
-        document.getElementById('btn-encerrar').style.display = "block";
-        return;
-    }
-
-    // PREPARA A NOVA RODADA
-    const pergunta = perguntasSorteadas[rodadaAtualIndex];
-    votosPorUsuario = {}; contagemVotos = { A: 0, B: 0, C: 0, D: 0 }; 
-    votoSingleplayer = null; // Reseta voto
-    tempoRestante = tempoTotal; jogoRodando = true;
-
-    ['a', 'b', 'c', 'd'].forEach(letra => {
-        const linha = document.getElementById(`linha-${letra}`);
-        linha.classList.remove('resposta-certa', 'resposta-errada', 'selecionada');
-        
-        if(modoGlobal === 'single') {
-            document.getElementById(`votos-${letra}`).parentElement.style.display = "none";
-            linha.classList.add('clicavel');
-        } else {
-            document.getElementById(`votos-${letra}`).innerText = "0";
-            document.getElementById(`votos-${letra}`).parentElement.style.display = "block";
-            linha.classList.remove('clicavel');
-        }
+// ---------------- Início ----------------
+function iniciar() {
+    aplicarVolume();
+    $('op-musica').checked = opcoes.musica; $('op-sfx').checked = opcoes.sfx; $('op-volume').value = opcoes.volume;
+    aplicarTema(opcoes.tema);
+    ligarChips('op-tema', aplicarTema);
+    ligarChips('qtd-perguntas', atualizarResumo);
+    ligarChips('tempo-pergunta', atualizarResumo);
+    ligarChips('modo-live');
+    $('intervalo-bonus').addEventListener('change', atualizarResumo);
+    $('categorias').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const c = b.dataset.cat;
+        if (catsEscolhidas.has(c)) catsEscolhidas.delete(c); else catsEscolhidas.add(c);
+        b.classList.toggle('ativo', catsEscolhidas.has(c)); atualizarResumo();
     });
-
-    document.getElementById('caixa-pergunta').style.display = "block";
-    const tituloDiv = document.getElementById('texto-pergunta');
-    
-    let textoIntro = `Rodada ${rodadaAtualIndex + 1}`;
-    if (modoGlobal === 'live' && configAtual.modo === '1v1') textoIntro = `Duelo (${jogadoresDuelo[0]} vs ${jogadoresDuelo[1]})`;
-
-    if (pergunta.isBonus) {
-        tituloDiv.innerHTML = `🌟 <span style="color:#ffcc00">BÔNUS - ${textoIntro}:</span> ${pergunta.texto}`;
-        document.getElementById('caixa-pergunta').style.borderColor = "#ffcc00";
-    } else {
-        tituloDiv.innerHTML = `<span style="color:var(--primary-color)">${textoIntro}:</span> ${pergunta.texto}`;
-        document.getElementById('caixa-pergunta').style.borderColor = "var(--primary-color)";
-    }
-
-    document.getElementById('texto-a').innerText = pergunta.opcoes.A;
-    document.getElementById('texto-b').innerText = pergunta.opcoes.B;
-    document.getElementById('texto-c').innerText = pergunta.opcoes.C;
-    document.getElementById('texto-d').innerText = pergunta.opcoes.D;
-    
-    mostrarAlternativas();
-    
-    document.getElementById('container-tempo').style.display = "block";
-    document.getElementById('timer-text').innerText = `Tempo: ${tempoRestante}s`;
-    const barraFill = document.getElementById('barra-tempo-fill');
-    barraFill.style.width = "100%";
-    barraFill.style.backgroundColor = "var(--primary-color)";
-    
-    if(modoGlobal === 'single') {
-        document.getElementById('dica-teclado').innerText = "Clique em uma alternativa para responder!";
-    } else {
-        document.getElementById('dica-teclado').innerText = configAtual.modo === '1v1' ? "Apenas os jogadores do Duelo podem votar!" : "Votações abertas no chat!";
-    }
-
-    clearInterval(intervalo);
-    intervalo = setInterval(() => {
-        tempoRestante--; 
-        document.getElementById('timer-text').innerText = `Tempo: ${tempoRestante}s`;
-        
-        const porcentagem = (tempoRestante / tempoTotal) * 100;
-        barraFill.style.width = `${porcentagem}%`;
-        
-        if (tempoRestante <= 5) { barraFill.style.backgroundColor = "#ff4444"; }
-        if (tempoRestante === 5) { tocarSFX(audioTick); }
-        
-        if (tempoRestante <= 0) encerrarRodada(pergunta);
-    }, 1000);
+    renderCategorias(); trocarModo('solo'); atualizarMenu();
+    prepararTwitch();
+    // conecta ao chat assim que o canal é digitado, para o duelo já ir juntando participantes
+    $('twitch-canal').addEventListener('change', () => { const c = $('twitch-canal').value.trim().toLowerCase(); if (c) conectarTwitch(c); });
+    document.querySelector('.abas [data-modo="live"]').addEventListener('click', () => { const c = $('twitch-canal').value.trim().toLowerCase(); if (c) conectarTwitch(c); });
 }
-
-function encerrarRodada(pergunta) {
-    jogoRodando = false; clearInterval(intervalo);
-    
-    // NOVO: Texto inteligente que detecta se foi clique ou se o tempo esgotou
-    if (modoGlobal === 'single' && votoSingleplayer) {
-        document.getElementById('timer-text').innerText = "RESPOSTA REGISTRADA!";
-    } else {
-        document.getElementById('timer-text').innerText = "TEMPO ESGOTADO!";
-    }
-    
-    document.getElementById('barra-tempo-fill').style.width = "0%";
-    document.getElementById('dica-teclado').innerText = "Pressione [ESPAÇO] para a próxima tela.";
-
-    const impostora = pergunta.impostora.toLowerCase();
-    
-    ['a', 'b', 'c', 'd'].forEach(letra => {
-        const card = document.getElementById(`linha-${letra}`);
-        card.classList.remove('clicavel'); // Trava os cliques
-        if (letra === impostora) { card.classList.add('resposta-certa'); } else { card.classList.add('resposta-errada'); }
-    });
-
-    const justiBox = document.getElementById('justificativa-box');
-    if (pergunta.justificativa) {
-        document.getElementById('justificativa-texto').innerText = pergunta.justificativa;
-        justiBox.style.display = "block";
-    } else { justiBox.style.display = "none"; }
-
-    const resultadoDiv = document.getElementById('resultado');
-    resultadoDiv.style.display = "block";
-
-    if(modoGlobal === 'single') {
-        if(votoSingleplayer === pergunta.impostora) {
-            pontuacaoSingle += pergunta.isBonus ? 2 : 1;
-            resultadoDiv.className = "caixa-resultado resultado-sucesso";
-            resultadoDiv.innerHTML = `<i class="fa-solid fa-check-circle"></i> Excelente, ${nomeJogadorSingle}!<br>Você encontrou a resposta errada.`;
-            tocarSFX(audioVitoria);
-        } else {
-            resultadoDiv.className = "caixa-resultado resultado-falha";
-            let votoMsg = votoSingleplayer ? `Você votou na ${votoSingleplayer}` : "Você não votou a tempo";
-            resultadoDiv.innerHTML = `<i class="fa-solid fa-skull"></i> Você errou!<br>${votoMsg}, mas a certa era a ${pergunta.impostora}.`;
-            tocarSFX(audioDerrota);
-        }
-    }
-    else if (configAtual.modo === 'coop') {
-        let alternativaVencedora = "A"; let maiorNumeroVotos = -1;
-        for (const letra in contagemVotos) {
-            if (contagemVotos[letra] > maiorNumeroVotos) { maiorNumeroVotos = contagemVotos[letra]; alternativaVencedora = letra; }
-        }
-        if (alternativaVencedora === pergunta.impostora) {
-            resultadoDiv.className = "caixa-resultado resultado-sucesso";
-            resultadoDiv.innerHTML = `<i class="fa-solid fa-check-circle"></i> O CHAT ACERTOU!<br>A resposta errada era a letra ${pergunta.impostora}.`;
-            tocarSFX(audioVitoria);
-        } else {
-            resultadoDiv.className = "caixa-resultado resultado-falha";
-            resultadoDiv.innerHTML = `<i class="fa-solid fa-skull"></i> O CHAT ERROU!<br>Vocês votaram na ${alternativaVencedora}, mas a certa era a ${pergunta.impostora}.`;
-            tocarSFX(audioDerrota);
-        }
-    } else {
-        let totalAcertos = 0;
-        for (const user in votosPorUsuario) {
-            if (votosPorUsuario[user] === pergunta.impostora) {
-                totalAcertos++;
-                if (!pontuacaoIndividual[user]) pontuacaoIndividual[user] = 0;
-                pontuacaoIndividual[user] += pergunta.isBonus ? 2 : 1; 
-            }
-        }
-
-        if (totalAcertos > 0) {
-            resultadoDiv.className = "caixa-resultado resultado-sucesso";
-            let textoPonto = pergunta.isBonus ? "garantiram 2 PONTOS BÔNUS!" : "acertaram e pontuaram!";
-            resultadoDiv.innerHTML = `<i class="fa-solid fa-trophy"></i> Excelente!<br>${totalAcertos} pessoa(s) ${textoPonto}`;
-            tocarSFX(audioVitoria);
-        } else {
-            resultadoDiv.className = "caixa-resultado resultado-falha";
-            resultadoDiv.innerHTML = `<i class="fa-solid fa-face-frown"></i> Ninguém acertou essa...<br>A resposta que vocês procuravam era a ${pergunta.impostora}!`;
-            tocarSFX(audioDerrota);
-        }
-    }
-}
-
-function mostrarAlternativas() { ['a', 'b', 'c', 'd'].forEach(letra => document.getElementById(`linha-${letra}`).style.display = "flex"); }
-function esconderAlternativas() { ['a', 'b', 'c', 'd'].forEach(letra => document.getElementById(`linha-${letra}`).style.display = "none"); }
-
-// --- EVENTOS DA TWITCH ---
-ComfyJS.onChat = (user, message, flags, self, extra) => {
-    mostrarBalaoChat(user, message);
-    if (!chatGeralParticipantes.includes(user)) chatGeralParticipantes.push(user);
-};
-
-ComfyJS.onCommand = (user, command, message, flags, extra) => {
-    let textoCompleto = "!" + command;
-    if (message) textoCompleto += " " + message;
-    mostrarBalaoChat(user, textoCompleto);
-    
-    if (!chatGeralParticipantes.includes(user)) chatGeralParticipantes.push(user);
-
-    if (!jogoRodando || modoGlobal === 'single') return; // Ignora votos do chat no singleplayer
-    
-    if (configAtual.modo === '1v1' && !jogadoresDuelo.includes(user)) return;
-
-    const voto = command.toUpperCase();
-    if (['A', 'B', 'C', 'D'].includes(voto)) {
-        if (!votosPorUsuario[user]) {
-            votosPorUsuario[user] = voto; contagemVotos[voto]++;
-            document.getElementById(`votos-${voto.toLowerCase()}`).innerText = contagemVotos[voto];
-        }
-    }
-};
+document.addEventListener('DOMContentLoaded', iniciar);

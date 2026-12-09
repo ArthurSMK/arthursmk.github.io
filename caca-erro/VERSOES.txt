@@ -54,3 +54,11 @@ Desenvolvedor Base: Arthur / Assistência IA: Gemini
 - **NOVO MODO - Duelo 1x1:** O sistema agora cria uma urna invisível na fase de menus com todos os inscritos que interagirem no chat. Ao selecionar o Duelo, o sistema randomiza 2 jogadores para embate direto, anulando os votos de não-participantes e gerando um pódio de duelo versus (⚔️) no fim.
 - Ajuste Geral Temporal: O Timer base de rodadas foi oficialmente escalado de 30 para 60 segundos por padrão para aumentar a interação narrativa.
 ===================================================================
+## [v2.0.0] - O Grande Reboot
+- HUD nova e moderna: menu, configuração, jogo, placar e tela de fim redesenhados (escuro e claro, PC e celular).
+- 216 perguntas em 9 categorias (antes 99, algumas repetidas). Escolha as categorias antes de jogar.
+- Alternativas embaralhadas a cada partida e prioridade para perguntas que você ainda não viu.
+- Pontuação por velocidade e sequência de acertos (até x2). Recorde salvo no navegador.
+- Solo: ajudas 50/50, +15s e Pular; responde também pelo teclado (1-4 ou A-D).
+- Live: vota com A/B/C/D com ou sem "!", placar ao vivo, opção de esconder votos e avanço automático.
+- Duelo 1x1 termina a rodada quando os dois votam. Correção de segurança nas mensagens do chat.

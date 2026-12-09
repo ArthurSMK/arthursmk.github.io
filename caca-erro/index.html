@@ -1,181 +1,236 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Caça-Erro</title>
-    
+    <meta name="description" content="Caça-Erro: três alternativas são verdadeiras e uma é mentira. Ache a falsa! Jogue sozinho ou com o chat da Twitch.">
+    <meta name="theme-color" content="#0d0b10">
     <link rel="icon" type="image/png" href="Icon.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Anta&display=swap" rel="stylesheet">
-    
-    <link rel="stylesheet" href="style.css">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Anta&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2">
     <script src="https://cdn.jsdelivr.net/npm/comfy.js/dist/comfy.min.js"></script>
 </head>
-<body>
+<body data-tela="menu">
+    <div class="fundo" aria-hidden="true"></div>
+    <div id="baloes" class="baloes" aria-live="polite"></div>
 
-    <div id="chat-bubbles-container" class="chat-bubbles-container"></div>
-
-    <div id="tela-menu" class="tela ativa">
-        <img src="Logo.png" alt="Logo Caça-Erro" class="logo-principal">
-        <h1>Caça-Erro</h1>
-        
-        <button onclick="mudarTela('tela-selecao-modo')">🎮 Jogar</button>
-        
-        <button onclick="mudarTela('tela-opcoes')">⚙️ Opções</button>
-        <div class="redes-sociais">
-            <a href="https://www.twitch.tv/gatinhodeterno18" target="_blank" rel="noopener noreferrer" class="icon-box"><i class="fa-brands fa-twitch"></i></a>
-            <a href="https://www.youtube.com/@arthursmk18" target="_blank" rel="noopener noreferrer" class="icon-box"><i class="fa-brands fa-youtube"></i></a>
-            <a href="https://www.tiktok.com/@arthursmk" target="_blank" rel="noopener noreferrer" class="icon-box"><i class="fa-brands fa-tiktok"></i></a>
-        </div>
-    </div>
-
-    <div id="tela-selecao-modo" class="tela">
-        <h2>Escolha a Experiência</h2>
-        <button onclick="mudarTela('tela-config-single')">👤 Singleplayer (Jogar Sozinho)</button>
-        <button onclick="mudarTela('tela-config')">🔴 Modo Live (Integração Twitch)</button>
-        <button class="btn-voltar" onclick="mudarTela('tela-menu')">⬅️ Voltar ao Menu</button>
-    </div>
-
-    <div id="tela-config" class="tela">
-        <h2>Configuração da Live</h2>
-        
-        <label for="twitch-channel">Canal da Twitch:</label>
-        <input type="text" id="twitch-channel" placeholder="Ex: gatinhodeterno18" value="gatinhodeterno18">
-        
-        <label for="modo-jogo">Modo de Jogo:</label>
-        <select id="modo-jogo">
-            <option value="ffa">Todos Contra Todos (Ranking Individual)</option>
-            <option value="1v1">Duelo 1x1 (Sorteio Aleatório)</option>
-            <option value="coop">Todos Unidos (O Chat vs O Jogo)</option>
-        </select>
-
-        <label for="qtd-rodadas">Quantidade de Perguntas Normais:</label>
-        <input type="number" id="qtd-rodadas" value="4" min="1" max="50" oninput="atualizarContagem('live')">
-        
-        <div class="caixa-bonus">
-            <label for="intervalo-bonus" style="color: #ffcc00; margin-bottom: 10px;">🌟 Frequência das Rodadas Bônus:</label>
-            <select id="intervalo-bonus" onchange="atualizarContagem('live')" style="margin-bottom: 0;">
-                <option value="0">Desativado (Sem Bônus)</option>
-                <option value="1">A cada 1 pergunta normal (1 por 1)</option>
-                <option value="2">A cada 2 perguntas normais</option>
-                <option value="3">A cada 3 perguntas normais</option>
-                <option value="4">A cada 4 perguntas normais</option>
-            </select>
-        </div>
-
-        <div id="aviso-total">Calculando...</div>
-
-        <button onclick="iniciarJogoLive()">🚀 Iniciar Partida Live</button>
-        <button class="btn-voltar" onclick="mudarTela('tela-selecao-modo')">⬅️ Voltar</button>
-    </div>
-
-    <div id="tela-config-single" class="tela">
-        <h2>Configuração Singleplayer</h2>
-        
-        <label for="nome-jogador">Nome do Jogador:</label>
-        <input type="text" id="nome-jogador" placeholder="Digite seu nome..." value="Jogador 1">
-
-        <label for="qtd-rodadas-single">Quantidade de Perguntas Normais:</label>
-        <input type="number" id="qtd-rodadas-single" value="4" min="1" max="50" oninput="atualizarContagem('single')">
-        
-        <div class="caixa-bonus">
-            <label for="intervalo-bonus-single" style="color: #ffcc00; margin-bottom: 10px;">🌟 Frequência das Rodadas Bônus:</label>
-            <select id="intervalo-bonus-single" onchange="atualizarContagem('single')" style="margin-bottom: 0;">
-                <option value="0">Desativado (Sem Bônus)</option>
-                <option value="1">A cada 1 pergunta normal (1 por 1)</option>
-                <option value="2">A cada 2 perguntas normais</option>
-                <option value="3">A cada 3 perguntas normais</option>
-                <option value="4">A cada 4 perguntas normais</option>
-            </select>
-        </div>
-
-        <div id="aviso-total-single">Calculando...</div>
-
-        <button onclick="iniciarJogoSingle()">🚀 Iniciar Singleplayer</button>
-        <button class="btn-voltar" onclick="mudarTela('tela-selecao-modo')">⬅️ Voltar</button>
-    </div>
-
-    <div id="tela-opcoes" class="tela">
-        <h2>Opções do Sistema</h2>
-        <div class="opcao-toggle">
-            <span>🎵 Música de Fundo (Menu)</span>
-            <input type="checkbox" id="check-musica" checked style="width: 25px; height: 25px;" onchange="gerenciarMusicaCheckbox()">
-        </div>
-        <div class="opcao-toggle">
-            <span>🔊 Efeitos Sonoros (Jogo)</span>
-            <input type="checkbox" id="check-sfx" checked style="width: 25px; height: 25px;">
-        </div>
-        <button class="btn-teste" onclick="testarAudios()">🔊 Testar Efeitos Sonoros</button>
-        <label for="tema-site" style="margin-top: 20px;">Tema Visual:</label>
-        <select id="tema-site" onchange="mudarTema()">
-            <option value="dark">🌙 Dark Mode (Preto)</option>
-            <option value="light">☀️ Light Mode (Branco)</option>
-        </select>
-        <button class="btn-voltar" onclick="mudarTela('tela-menu')" style="margin-top: 20px;">⬅️ Voltar ao Menu</button>
-    </div>
-
-    <div id="tela-jogo" class="tela">
-        <div class="pergunta-box" id="caixa-pergunta" style="display: none;">
-            <p class="pergunta-texto" id="texto-pergunta">Carregando...</p>
-        </div>
-        
-        <div class="alternativas-container">
-            <div class="alternativa-card" id="linha-a" style="display: none;" onclick="votarSingleplayer('A')">
-                <span class="alt-letra">!A</span>
-                <span class="alt-texto" id="texto-a"></span>
-                <div class="votos-badge"><span id="votos-a">0</span> <i class="fa-solid fa-users"></i></div>
+    <!-- ===================== MENU ===================== -->
+    <section id="tela-menu" class="tela ativa">
+        <div class="menu-caixa">
+            <a href="../" class="link-hub"><i class="fa-solid fa-arrow-left"></i> arthursmk.fun</a>
+            <img src="Logo.png" alt="" class="logo">
+            <h1>Caça-Erro</h1>
+            <p class="slogan">Três alternativas são verdade. <b>Uma é mentira.</b> Ache a falsa!</p>
+            <div class="menu-botoes">
+                <button class="btn btn-grande btn-primario" onclick="abrirConfig('solo')"><i class="fa-solid fa-user"></i> Jogar sozinho</button>
+                <button class="btn btn-grande btn-live" onclick="abrirConfig('live')"><i class="fa-brands fa-twitch"></i> Modo Live (com o chat)</button>
+                <div class="menu-linha">
+                    <button class="btn" onclick="abrirModal('modal-como')"><i class="fa-solid fa-circle-question"></i> Como jogar</button>
+                    <button class="btn" onclick="mudarTela('opcoes')"><i class="fa-solid fa-gear"></i> Opções</button>
+                </div>
             </div>
-            <div class="alternativa-card" id="linha-b" style="display: none;" onclick="votarSingleplayer('B')">
-                <span class="alt-letra">!B</span>
-                <span class="alt-texto" id="texto-b"></span>
-                <div class="votos-badge"><span id="votos-b">0</span> <i class="fa-solid fa-users"></i></div>
+            <div class="menu-info">
+                <span><i class="fa-solid fa-layer-group"></i> <b id="info-total">0</b> perguntas</span>
+                <span><i class="fa-solid fa-trophy"></i> Recorde: <b id="info-recorde">—</b></span>
             </div>
-            <div class="alternativa-card" id="linha-c" style="display: none;" onclick="votarSingleplayer('C')">
-                <span class="alt-letra">!C</span>
-                <span class="alt-texto" id="texto-c"></span>
-                <div class="votos-badge"><span id="votos-c">0</span> <i class="fa-solid fa-users"></i></div>
-            </div>
-            <div class="alternativa-card" id="linha-d" style="display: none;" onclick="votarSingleplayer('D')">
-                <span class="alt-letra">!D</span>
-                <span class="alt-texto" id="texto-d"></span>
-                <div class="votos-badge"><span id="votos-d">0</span> <i class="fa-solid fa-users"></i></div>
+            <div class="redes">
+                <a href="https://www.twitch.tv/gatinhodeterno18" target="_blank" rel="noopener noreferrer" aria-label="Twitch"><i class="fa-brands fa-twitch"></i></a>
+                <a href="https://www.youtube.com/@arthursmk18" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+                <a href="https://www.tiktok.com/@arthursmk" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
             </div>
         </div>
+    </section>
 
-        <div id="justificativa-box" class="justificativa-card" style="display: none;">
-            <div class="justi-header">
-                <i class="fa-solid fa-circle-info"></i> POR QUE ESSA É A FALSA?
+    <!-- ===================== CONFIGURAÇÃO ===================== -->
+    <section id="tela-config" class="tela">
+        <div class="painel painel-config">
+            <div class="painel-topo">
+                <button class="btn-icone" onclick="mudarTela('menu')" aria-label="Voltar"><i class="fa-solid fa-arrow-left"></i></button>
+                <h2 id="config-titulo">Nova partida</h2>
             </div>
-            <p id="justificativa-texto"></p>
+            <div class="abas" role="tablist">
+                <button data-modo="solo" onclick="trocarModo('solo')"><i class="fa-solid fa-user"></i> Sozinho</button>
+                <button data-modo="live" onclick="trocarModo('live')"><i class="fa-brands fa-twitch"></i> Live</button>
+            </div>
+
+            <div class="so-solo campo">
+                <label for="nome-jogador">Seu nome</label>
+                <input type="text" id="nome-jogador" maxlength="20" placeholder="Digite seu nome..." value="Jogador 1">
+            </div>
+
+            <div class="so-live">
+                <div class="campo">
+                    <label for="twitch-canal">Canal da Twitch</label>
+                    <div class="input-icone"><i class="fa-brands fa-twitch"></i><input type="text" id="twitch-canal" placeholder="Ex: gatinhodeterno18" value="gatinhodeterno18"></div>
+                    <small id="status-twitch" class="status-twitch">Desconectado</small>
+                </div>
+                <div class="campo">
+                    <label>Modo de jogo</label>
+                    <div class="cartoes-modo" id="modo-live">
+                        <button data-v="ffa" class="ativo"><b>🏆 Todos contra todos</b><small>Cada um no chat pontua sozinho</small></button>
+                        <button data-v="1v1"><b>⚔️ Duelo 1x1</b><small>Sorteia 2 pessoas do chat</small></button>
+                        <button data-v="coop"><b>🤝 Chat unido</b><small>A maioria decide a resposta</small></button>
+                    </div>
+                </div>
+                <div class="linha-toggles">
+                    <label class="toggle"><input type="checkbox" id="votos-ocultos"><span></span>Esconder votos até o fim</label>
+                    <label class="toggle"><input type="checkbox" id="avanco-auto" checked><span></span>Próxima pergunta automática</label>
+                </div>
+            </div>
+
+            <div class="grade-2">
+                <div class="campo">
+                    <label>Perguntas</label>
+                    <div class="chips" id="qtd-perguntas">
+                        <button data-v="5">5</button><button data-v="10" class="ativo">10</button><button data-v="15">15</button><button data-v="20">20</button><button data-v="30">30</button>
+                    </div>
+                </div>
+                <div class="campo">
+                    <label>Tempo por pergunta</label>
+                    <div class="chips" id="tempo-pergunta">
+                        <button data-v="15">15s</button><button data-v="20" class="ativo">20s</button><button data-v="30">30s</button><button data-v="45">45s</button><button data-v="60">60s</button>
+                    </div>
+                </div>
+            </div>
+            <div class="campo">
+                <label for="intervalo-bonus">🦋 Perguntas bônus sobre o canal (valem o dobro)</label>
+                <select id="intervalo-bonus">
+                    <option value="0">Sem bônus</option>
+                    <option value="2">Uma a cada 2 perguntas</option>
+                    <option value="3" selected>Uma a cada 3 perguntas</option>
+                    <option value="5">Uma a cada 5 perguntas</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label>Categorias <button class="link-mini" onclick="todasCategorias()">marcar todas</button></label>
+                <div class="chips chips-cat" id="categorias"></div>
+            </div>
+            <p id="resumo-partida" class="resumo"></p>
+            <button class="btn btn-grande btn-primario" onclick="iniciarPartida()"><i class="fa-solid fa-play"></i> Começar</button>
+        </div>
+    </section>
+
+    <!-- ===================== OPÇÕES ===================== -->
+    <section id="tela-opcoes" class="tela">
+        <div class="painel">
+            <div class="painel-topo">
+                <button class="btn-icone" onclick="mudarTela('menu')" aria-label="Voltar"><i class="fa-solid fa-arrow-left"></i></button>
+                <h2>Opções</h2>
+            </div>
+            <label class="toggle grande"><input type="checkbox" id="op-musica" checked onchange="salvarOpcoes()"><span></span>🎵 Música no menu</label>
+            <label class="toggle grande"><input type="checkbox" id="op-sfx" checked onchange="salvarOpcoes()"><span></span>🔊 Efeitos sonoros</label>
+            <div class="campo">
+                <label for="op-volume">Volume</label>
+                <input type="range" id="op-volume" min="0" max="100" value="40" oninput="salvarOpcoes()">
+            </div>
+            <div class="campo">
+                <label>Tema</label>
+                <div class="chips" id="op-tema"><button data-v="dark" class="ativo">🌙 Escuro</button><button data-v="light">☀️ Claro</button></div>
+            </div>
+            <div class="linha-botoes">
+                <button class="btn" onclick="tocar('vitoria')"><i class="fa-solid fa-volume-high"></i> Testar som</button>
+                <button class="btn btn-perigo" onclick="limparHistorico()"><i class="fa-solid fa-rotate-left"></i> Zerar perguntas vistas e recorde</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== JOGO ===================== -->
+    <section id="tela-jogo" class="tela">
+        <div class="jogo">
+            <header class="jogo-topo">
+                <button class="btn-icone" onclick="sairPartida()" aria-label="Sair da partida" title="Sair"><i class="fa-solid fa-xmark"></i></button>
+                <div class="pilula" id="rodada-txt">1/10</div>
+                <div class="pilula pilula-cat" id="categoria-txt"></div>
+                <div class="espaco"></div>
+                <div class="placar-topo" id="placar-topo"></div>
+            </header>
+
+            <div class="relogio">
+                <div class="relogio-barra"><i id="tempo-barra"></i></div>
+                <span id="tempo-txt">20</span>
+            </div>
+
+            <div class="jogo-corpo">
+                <main class="area-pergunta">
+                    <div class="pergunta" id="pergunta">
+                        <span class="pergunta-tag" id="pergunta-tag">Ache a FALSA</span>
+                        <p id="pergunta-texto">Preparando...</p>
+                    </div>
+                    <div class="alternativas" id="alternativas"></div>
+
+                    <div class="ajudas so-solo" id="ajudas">
+                        <button id="aj-5050" onclick="usarAjuda('5050')" title="Remove duas alternativas verdadeiras"><i class="fa-solid fa-scissors"></i> 50/50</button>
+                        <button id="aj-tempo" onclick="usarAjuda('tempo')" title="Ganha mais 15 segundos"><i class="fa-solid fa-stopwatch"></i> +15s</button>
+                        <button id="aj-pular" onclick="usarAjuda('pular')" title="Troca a pergunta sem perder a sequência"><i class="fa-solid fa-forward"></i> Pular</button>
+                    </div>
+
+                    <div class="revelacao" id="revelacao" hidden>
+                        <div class="rev-resultado" id="rev-resultado"></div>
+                        <div class="rev-explica"><b><i class="fa-solid fa-circle-info"></i> Por quê?</b><p id="rev-explica"></p></div>
+                        <button class="btn btn-primario btn-proxima" id="btn-proxima" onclick="proximaPergunta()">Próxima <kbd>Espaço</kbd></button>
+                    </div>
+                </main>
+
+                <aside class="lateral so-live" id="lateral">
+                    <h3><i class="fa-solid fa-ranking-star"></i> Placar do chat</h3>
+                    <div id="ranking-vivo" class="ranking-vivo"></div>
+                    <div class="votantes"><i class="fa-solid fa-users"></i> <b id="qtd-votos">0</b> votos nesta rodada</div>
+                    <div class="dica-chat">Vote digitando <b>A</b>, <b>B</b>, <b>C</b> ou <b>D</b> no chat</div>
+                </aside>
+            </div>
         </div>
 
-        <div class="tempo-container" id="container-tempo" style="display: none;">
-            <div id="timer-text">Tempo: 60s</div>
-            <div class="barra-tempo-fundo">
-                <div id="barra-tempo-fill"></div>
+        <div class="intro" id="intro" hidden>
+            <div class="intro-caixa">
+                <p id="intro-sub">Rodada 1</p>
+                <h2 id="intro-titulo">Prontos?</h2>
+                <small id="intro-dica">Pressione <kbd>Espaço</kbd> ou clique para começar</small>
             </div>
         </div>
+    </section>
 
-        <div id="resultado" class="caixa-resultado"></div>
-        <button id="btn-encerrar" class="btn-voltar" onclick="voltarMenuJogo()" style="margin-top:20px; display:none;">Voltar ao Menu Principal</button>
-        <div id="dica-teclado">Pressione [ESPAÇO] para iniciar!</div>
+    <!-- ===================== FIM ===================== -->
+    <section id="tela-fim" class="tela">
+        <div class="painel painel-fim">
+            <p class="fim-sub">🏁 Fim de jogo</p>
+            <h2 id="fim-titulo">Resultado</h2>
+            <div id="fim-conteudo"></div>
+            <div class="linha-botoes centro">
+                <button class="btn btn-primario" onclick="iniciarPartida()"><i class="fa-solid fa-rotate-right"></i> Jogar de novo</button>
+                <button class="btn" onclick="mudarTela('menu')"><i class="fa-solid fa-house"></i> Menu</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== MODAIS ===================== -->
+    <div id="modal-como" class="modal" onclick="if (event.target === this) fecharModal('modal-como')">
+        <div class="modal-caixa">
+            <h2>Como jogar</h2>
+            <ol class="como">
+                <li>Cada pergunta tem <b>4 alternativas</b>: três são <b>verdadeiras</b> e uma é <b>mentira</b>.</li>
+                <li>Seu objetivo é achar a <b>falsa</b>. Quanto mais rápido, mais pontos.</li>
+                <li>Acertos seguidos formam uma <b>sequência</b> 🔥, que multiplica os pontos (até x2).</li>
+                <li>As perguntas <b>🦋 bônus</b> são sobre o canal e valem o dobro.</li>
+                <li>Sozinho você tem 3 ajudas por partida: <b>50/50</b>, <b>+15s</b> e <b>Pular</b>.</li>
+                <li>No <b>Modo Live</b>, o chat vota digitando <b>A</b>, <b>B</b>, <b>C</b> ou <b>D</b> (com ou sem <b>!</b>). Vale o primeiro voto de cada pessoa.</li>
+            </ol>
+            <p class="atalhos">Atalhos: <kbd>1</kbd>–<kbd>4</kbd> ou <kbd>A</kbd>–<kbd>D</kbd> para responder · <kbd>Espaço</kbd> para avançar</p>
+            <button class="btn btn-primario" onclick="fecharModal('modal-como')">Entendi</button>
+        </div>
+    </div>
+    <div id="modal-alerta" class="modal">
+        <div class="modal-caixa centro">
+            <div class="modal-icone"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <p id="alerta-texto"></p>
+            <div class="linha-botoes centro" id="alerta-botoes"></div>
+        </div>
     </div>
 
-    <div id="modal-alerta" class="modal-overlay">
-        <div class="modal-box">
-            <i class="fa-solid fa-triangle-exclamation modal-icon"></i>
-            <p id="modal-mensagem"></p>
-            <button onclick="fecharModal()">Entendi</button>
-        </div>
-    </div>
-
-    <script src="perguntas.js"></script>
-    <script src="script.js"></script>
-    
+    <script src="perguntas.js?v=2"></script>
+    <script src="script.js?v=2"></script>
 </body>
 </html>
