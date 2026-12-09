@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Anta&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
     <script src="https://cdn.jsdelivr.net/npm/comfy.js/dist/comfy.min.js"></script>
 </head>
 <body data-tela="menu">
@@ -101,7 +101,7 @@
                 <div class="campo">
                     <label>Tempo por pergunta</label>
                     <div class="chips" id="tempo-pergunta">
-                        <button data-v="15">15s</button><button data-v="20" class="ativo">20s</button><button data-v="30">30s</button><button data-v="45">45s</button><button data-v="60">60s</button>
+                        <button data-v="15">15s</button><button data-v="20" class="ativo">20s</button><button data-v="30">30s</button><button data-v="45">45s</button><button data-v="60">60s</button><button data-v="0">∞ Sem tempo</button>
                     </div>
                 </div>
             </div>
@@ -161,6 +161,7 @@
             <div class="relogio">
                 <div class="relogio-barra"><i id="tempo-barra"></i></div>
                 <span id="tempo-txt">20</span>
+                <button id="btn-fechar-votos" class="btn btn-primario btn-mini" hidden onclick="encerrarPergunta()">Fechar votação <kbd>Espaço</kbd></button>
             </div>
 
             <div class="jogo-corpo">
@@ -240,7 +241,7 @@
         </div>
     </div>
 
-    <script src="perguntas.js?v=3"></script>
-    <script src="script.js?v=3"></script>
+    <script src="perguntas.js?v=4"></script>
+    <script src="script.js?v=4"></script>
 </body>
 </html>

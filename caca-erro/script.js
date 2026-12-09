@@ -121,7 +121,7 @@ function atualizarResumo() {
     const n = +valorChip('qtd-perguntas'), k = +$('intervalo-bonus').value;
     const disp = PERGUNTAS.filter(p => !p.bonus && doNivel(p) && catsEscolhidas.has(p.cat)).length;
     const bonus = k ? Math.floor(n / k) : 0;
-    $('resumo-partida').innerHTML = `${n} perguntas${bonus ? ` (${n - bonus} normais + ${bonus} 🦋 bônus)` : ''} · ${valorChip('tempo-pergunta')}s cada · ${disp} perguntas${dificuldade === 'hardcore' ? ' 💀 hardcore' : ''} nas categorias escolhidas`;
+    $('resumo-partida').innerHTML = `${n} perguntas${bonus ? ` (${n - bonus} normais + ${bonus} 🦋 bônus)` : ''} · ${+valorChip('tempo-pergunta') ? valorChip('tempo-pergunta') + 's cada' : (modo === 'live' ? 'sem tempo (você fecha a votação)' : 'sem tempo')} · ${disp} perguntas${dificuldade === 'hardcore' ? ' 💀 hardcore' : ''} nas categorias escolhidas`;
 }
 
 // ---------------- Twitch ----------------
@@ -264,6 +264,8 @@ function proximaPergunta() {
     pararSom('tick');
     atualizarRelogio();
     clearInterval(cronometro);
+    $('btn-fechar-votos').hidden = !(P.modo === 'live' && !P.tempo);
+    if (!P.tempo) return;            // sem tempo: só fecha quando responder (ou o streamer fechar a votação)
     cronometro = setInterval(() => {
         P.restante = Math.max(0, P.restante - 0.1);
         atualizarRelogio();
@@ -272,6 +274,8 @@ function proximaPergunta() {
     }, 100);
 }
 function atualizarRelogio() {
+    document.querySelector('.relogio').classList.toggle('sem-tempo', !P.tempo);
+    if (!P.tempo) { $('tempo-barra').style.width = '100%'; $('tempo-txt').textContent = '∞'; return; }
     const pct = P.restante / P.tempo * 100;
     $('tempo-barra').style.width = pct + '%';
     $('tempo-txt').textContent = Math.ceil(P.restante);
@@ -280,7 +284,8 @@ function atualizarRelogio() {
 
 // pontos de um acerto: base 100 (x2 no bônus) + até 100 pela velocidade
 function pontosAcerto(segundosUsados, bonus) {
-    const vel = Math.max(0, 1 - segundosUsados / P.tempo);
+    // sem tempo não tem bônus de velocidade
+    const vel = P.tempo ? Math.max(0, 1 - segundosUsados / P.tempo) : 0;
     return Math.round((100 + 100 * vel) * (bonus ? 2 : 1) * (P.hc ? 1.5 : 1));
 }
 function multSequencia(seq) { return Math.min(2, 1 + 0.1 * Math.max(0, seq - 1)); }
@@ -334,12 +339,12 @@ function usarAjuda(tipo) {
     renderAjudas();
 }
 function renderAjudas() {
-    ['5050', 'tempo', 'pular'].forEach(t => { const b = $('aj-' + t); b.disabled = !P.ajudas[t] || !P.atual || !P.atual.aberta; b.classList.toggle('usada', !P.ajudas[t]); });
+    ['5050', 'tempo', 'pular'].forEach(t => { const b = $('aj-' + t); b.disabled = !P.ajudas[t] || !P.atual || !P.atual.aberta || (t === 'tempo' && !P.tempo); b.classList.toggle('usada', !P.ajudas[t]); });
 }
 
 function encerrarPergunta() {
     const A = P.atual; if (!A || !A.aberta) return;
-    A.aberta = false; clearInterval(cronometro); pararSom('tick');
+    A.aberta = false; clearInterval(cronometro); pararSom('tick'); $('btn-fechar-votos').hidden = true;
     P.tempo = +valorChip('tempo-pergunta');
     document.querySelector('.relogio').classList.remove('urgente');
     document.body.classList.remove('votos-ocultos');
@@ -502,6 +507,7 @@ document.addEventListener('keydown', e => {
     if (e.code === 'Space') {
         e.preventDefault();
         if (P.i === -1 || (P.atual && !P.atual.aberta)) proximaPergunta();
+        else if (P.modo === 'live' && !P.tempo && P.atual && P.atual.aberta) encerrarPergunta();
         return;
     }
     const mapa = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', a: 'A', b: 'B', c: 'C', d: 'D' };

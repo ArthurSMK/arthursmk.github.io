@@ -122,6 +122,9 @@ input[type="range"] { width: 100%; accent-color: var(--rosa); }
 .relogio-barra { flex: 1; height: 10px; border-radius: 999px; background: var(--painel-2); border: 1px solid var(--borda); overflow: hidden; }
 .relogio-barra i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--rosa), var(--rosa-2)); transition: width 0.1s linear; }
 #tempo-txt { min-width: 44px; text-align: center; font-family: var(--titulo); font-size: 1.6rem; }
+.relogio.sem-tempo .relogio-barra i { opacity: 0.35; }
+.relogio.sem-tempo #tempo-txt { font-size: 1.4em; }
+.btn-mini { padding: 6px 12px; font-size: 0.8rem; }
 .relogio.urgente .relogio-barra i { background: var(--vermelho); }
 .relogio.urgente #tempo-txt { color: var(--vermelho); animation: pulsar 0.5s infinite alternate; }
 @keyframes pulsar { to { transform: scale(1.15); } }
