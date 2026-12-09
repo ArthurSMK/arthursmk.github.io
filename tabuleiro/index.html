@@ -4,350 +4,382 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>O Tabuleiro</title>
-    
     <link rel="icon" href="Icon.png" type="image/png">
-    <link rel="stylesheet" href="style.css">
-    
-    <script type="text/javascript" src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3">
+    <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
 </head>
 <body>
+    <div class="fundo-app"></div>
 
+    <!-- ============ MENU ============ -->
     <div id="tela-menu" class="tela ativa">
-        <img src="Logo.png" alt="Logo O Tabuleiro" class="logo-jogo">
-        <div class="caixa-menu">
-            <button id="btn-continuar-jogo" class="btn-padrao" style="display: none; background-color: var(--success); color: #111; margin-bottom: 15px; font-size: 1.2em;" onclick="carregarJogo()">💾 Continuar Jogo Salvo</button>
-            <button class="btn-padrao" onclick="mudarTela('tela-config')">Novo Jogo</button>
-            <button class="btn-padrao" style="background-color: #555; color: var(--text);" onclick="abrirModal('modal-como-jogar')">📜 Como Jogar</button>
+        <img src="Logo.png" alt="O Tabuleiro" class="logo-jogo">
+        <h1 class="titulo-hero">O Tabuleiro</h1>
+        <p class="sub-hero">O jogo em que o chat cria o mapa, as regras e os itens.</p>
+        <div class="card menu-card">
+            <button id="btn-continuar-jogo" class="btn btn-sucesso btn-bloco btn-lg" style="display: none;" onclick="carregarJogo()">💾 Continuar jogo salvo</button>
+            <button class="btn btn-primario btn-bloco btn-lg" onclick="mudarTela('tela-config')">▶ Novo jogo</button>
+            <button class="btn btn-fantasma btn-bloco" onclick="abrirModal('modal-como-jogar')">📜 Como jogar</button>
         </div>
+        <a class="link-voltar" href="../">← Voltar para arthursmk.fun</a>
     </div>
 
+    <!-- ============ CONFIGURAÇÃO ============ -->
     <div id="tela-config" class="tela">
-        <h1 class="titulo-jogo">Configurar Partida</h1>
-        <div class="caixa-menu caixa-config">
+        <h1 class="titulo-tela">Configurar Partida</h1>
+        <div class="card caixa-config">
             <div class="grade-config">
-                <div>
-                    <label class="rotulo">Seu Canal da Twitch:</label>
-                    <input type="text" id="config-twitch-canal" placeholder="Ex: seu_nome_na_twitch">
+                <div class="campo">
+                    <label>Canal da Twitch</label>
+                    <input type="text" id="config-twitch-canal" placeholder="ex: seu_nome_na_twitch">
                 </div>
-                <div>
-                    <label class="rotulo">Máximo de Jogadores:</label>
+                <div class="campo">
+                    <label>Máximo de jogadores</label>
                     <input type="number" id="config-max-jogadores" value="4" min="2" max="10" oninput="atualizarEstimativa()">
                 </div>
             </div>
 
-            <h3 class="titulo-secao">⚡ Ritmo da Partida</h3>
+            <h3 class="titulo-secao">⚡ Ritmo da partida</h3>
             <div class="presets">
-                <button class="btn-preset" data-preset="rapido" onclick="aplicarPreset('rapido')">🔥 Rápido<small>~30 min</small></button>
-                <button class="btn-preset" data-preset="normal" onclick="aplicarPreset('normal')">⚖️ Normal<small>~45-60 min</small></button>
-                <button class="btn-preset" data-preset="classico" onclick="aplicarPreset('classico')">♾️ Clássico<small>sem limite</small></button>
+                <button class="btn-preset" data-preset="rapido" onclick="aplicarPreset('rapido')"><span>🔥</span>Rápido<small>~30 min</small></button>
+                <button class="btn-preset" data-preset="normal" onclick="aplicarPreset('normal')"><span>⚖️</span>Normal<small>~45-60 min</small></button>
+                <button class="btn-preset" data-preset="classico" onclick="aplicarPreset('classico')"><span>♾️</span>Clássico<small>sem limite</small></button>
             </div>
 
             <div class="grade-config" oninput="atualizarEstimativa()" onchange="atualizarEstimativa()">
-                <div><label class="rotulo">❤️ Vida inicial</label><input type="number" id="config-vida" min="1"></div>
-                <div><label class="rotulo">💰 Dinheiro inicial</label><input type="number" id="config-dinheiro" min="0"></div>
-                <div><label class="rotulo">⏱️ Segundos por vez <small>(0 = sem)</small></label><input type="number" id="config-tempo" min="0" step="15"></div>
-                <div><label class="rotulo">🏁 Limite de rodadas <small>(0 = sem)</small></label><input type="number" id="config-limite" min="0"></div>
-                <label class="linha-check"><input type="checkbox" id="config-autopassar"> Passar a vez sozinho quando o tempo acabar</label>
-                <label class="linha-check"><input type="checkbox" id="config-tempestade"> 🌪️ Tempestade (dano em todos, cada vez maior)</label>
-                <div class="cfg-tempestade"><label class="rotulo">Tempestade começa na rodada</label><input type="number" id="config-tempestade-inicio" min="1"></div>
-                <div class="cfg-tempestade"><label class="rotulo">Dano +1 a cada X rodadas</label><input type="number" id="config-tempestade-aumento" min="1"></div>
+                <div class="campo"><label>❤️ Vida inicial</label><input type="number" id="config-vida" min="1"></div>
+                <div class="campo"><label>💰 Dinheiro inicial</label><input type="number" id="config-dinheiro" min="0"></div>
+                <div class="campo"><label>⏱️ Segundos por vez <small>(0 = sem)</small></label><input type="number" id="config-tempo" min="0" step="15"></div>
+                <div class="campo"><label>🏁 Limite de rodadas <small>(0 = sem)</small></label><input type="number" id="config-limite" min="0"></div>
+                <label class="interruptor"><input type="checkbox" id="config-autopassar"><span class="trilho"></span>Passar a vez sozinho quando o tempo acabar</label>
+                <label class="interruptor"><input type="checkbox" id="config-tempestade"><span class="trilho"></span>🌪️ Tempestade (dano em todos, cada vez maior)</label>
+                <div class="campo cfg-tempestade"><label>Tempestade começa na rodada</label><input type="number" id="config-tempestade-inicio" min="1"></div>
+                <div class="campo cfg-tempestade"><label>Dano +1 a cada X rodadas</label><input type="number" id="config-tempestade-aumento" min="1"></div>
             </div>
             <div id="estimativa-duracao" class="estimativa"></div>
 
-            <button class="btn-padrao" style="margin-top: 20px;" onclick="iniciarLobby()">Criar Sala</button>
-            <button class="btn-padrao" style="background-color: #555; color: var(--text);" onclick="mudarTela('tela-menu')">Voltar</button>
+            <div class="linha-botoes">
+                <button class="btn btn-fantasma" onclick="mudarTela('tela-menu')">← Voltar</button>
+                <button class="btn btn-primario btn-lg" style="flex: 1;" onclick="iniciarLobby()">Criar sala ➜</button>
+            </div>
         </div>
     </div>
 
+    <!-- ============ LOBBY ============ -->
     <div id="tela-lobby" class="tela">
-        <h1 class="titulo-jogo">Sala de Espera</h1>
-        <h2 id="status-twitch" style="color: var(--success);">Aguardando jogadores... Digitem !join</h2>
-        <div class="caixa-menu">
-            <h3 id="contador-jogadores">Jogadores: 0 / 4</h3>
-            <ul id="lista-lobby"></ul>
-            
-            <button class="btn-padrao" style="background-color: var(--turn-color); color: #111; margin-top: 10px; font-size: 1.1em;" onclick="adicionarStreamer()">👑 Entrar como Streamer (Arthur)</button>
-
-            <div style="border-top: 1px solid #555; padding-top: 15px; margin-top: 15px; text-align: left;">
-                <label style="font-size: 0.9em; color: #aaa;">*Simular Entrada Manual (!join):</label>
-                <div style="display: flex; gap: 10px; margin-top: 5px;">
-                    <input type="text" id="simulador-nick" placeholder="Nick do viewer" style="margin: 0;">
-                    <button class="btn-padrao" style="margin: 0; width: auto; padding: 0 20px;" onclick="simularJoin()">Add</button>
+        <h1 class="titulo-tela">Sala de Espera</h1>
+        <div id="status-twitch" class="status-twitch">Aguardando jogadores...</div>
+        <div class="card lobby-card">
+            <div class="lobby-topo">
+                <h3 id="contador-jogadores">Jogadores: 0 / 4</h3>
+                <span class="dica">Digite <code>!join</code> no chat</span>
+            </div>
+            <ul id="lista-lobby" class="lista-lobby"></ul>
+            <button class="btn btn-amarelo btn-bloco" onclick="adicionarStreamer()">👑 Entrar como Streamer (Arthur)</button>
+            <div class="campo" style="margin-top: 14px;">
+                <label>Adicionar manualmente</label>
+                <div class="linha">
+                    <input type="text" id="simulador-nick" placeholder="Nick do viewer">
+                    <button class="btn btn-fantasma" onclick="simularJoin()">Adicionar</button>
                 </div>
             </div>
-            <button id="btn-comecar-jogo" class="btn-padrao" onclick="sortearOrdem()" disabled style="margin-top: 25px; font-size: 1.2em; padding: 15px;">Começar Jogo</button>
+            <button id="btn-comecar-jogo" class="btn btn-primario btn-bloco btn-lg" onclick="sortearOrdem()" disabled style="margin-top: 18px;">Começar jogo</button>
+            <button class="btn btn-fantasma btn-bloco" onclick="mudarTela('tela-config')">← Voltar</button>
         </div>
     </div>
 
+    <!-- ============ SORTEIO DA ORDEM ============ -->
     <div id="tela-sorteio" class="tela">
-        <h1 id="titulo-sorteio" class="titulo-jogo">Sorteando a Ordem...</h1>
-        <div class="caixa-menu" style="text-align: center;">
-            <div id="roleta-nomes" style="font-size: 3em; color: var(--accent); margin: 30px 0; font-weight: bold; height: 60px;">???</div>
-            <ul id="ordem-final-lista"></ul>
+        <h1 id="titulo-sorteio" class="titulo-tela">Sorteando a ordem...</h1>
+        <div class="card sorteio-card">
+            <div id="roleta-nomes" class="roleta-nomes">???</div>
+            <ul id="ordem-final-lista" class="ordem-final"></ul>
         </div>
     </div>
 
+    <!-- ============ JOGO ============ -->
     <div id="container-jogo">
-        <div id="banner-turno">
-            <div id="banner-rodada">RODADA 1</div>
-            <div id="banner-vez">Aguardando Início...</div>
-            <div class="banner-direita">
-                <span id="banner-tempestade" class="tempestade" style="display:none;"></span>
-                <span id="banner-timer" class="timer" style="display:none;"></span>
-                <span id="twitch-dot" class="twitch-dot off" title="Twitch"></span>
-            </div>
-        </div>
-
-        <div id="tela-jogo-grade">
-            <div class="painel-lateral painel-mestre">
-                <h3 class="titulo-painel">MESTRE</h3>
-                
-                <div style="display: flex; gap: 5px; margin-bottom: 15px; flex-wrap: wrap;">
-                    <button class="btn-ferramenta" onclick="abrirModal('modal-criar')">➕ Criar</button>
-                    <button class="btn-ferramenta" onclick="abrirModal('modal-sorteio')">🎲 Sorteador</button>
-                    <button class="btn-ferramenta" onclick="abrirModal('modal-editar')" style="background-color: #89b4fa; color:#111;">✏️ Editar</button>
-                    <button class="btn-ferramenta" onclick="abrirModalCooldown()" style="background-color: #f38ba8; color:#111;">⏳ Bloquear Casa</button>
-                    <button class="btn-ferramenta" onclick="abrirModalChat()" style="background-color: var(--turn-color); color:#111; position: relative;">
-                        💬 Chat
-                        <span id="notificacao-chat" style="display: none; position: absolute; top: -8px; right: -8px; background: var(--accent); color: white; border-radius: 50%; padding: 3px 7px; font-size: 0.8em; font-weight: bold; border: 2px solid var(--bg-panel);">0</span>
-                    </button>
+        <header id="topbar">
+            <div class="tb-esq">
+                <img src="Logo.png" alt="" class="tb-logo">
+                <div class="tb-rodada">
+                    <span class="tb-rotulo">Rodada</span>
+                    <strong id="banner-rodada">1</strong>
+                    <div class="tb-progresso"><div id="progresso-rodadas"></div></div>
                 </div>
-                
-                <div class="caixa-interna" style="border: 2px solid var(--turn-color); margin-bottom: 15px;">
-                    <h4 class="subtitulo">Ação (Turno Atual)</h4>
-                    <div id="info-turno-master" style="color: var(--turn-color); font-weight: bold; margin-bottom: 8px; font-size: 1.1em;">Vez de: ???</div>
-                    <div id="ultima-msg-chat" class="ultima-msg" style="display:none;" onclick="abrirModalChat()"></div>
-                    <div id="checklist-turno" class="checklist"></div>
-                    <div id="controles-timer" class="controles-timer" style="display:none;">
-                        <span id="timer-master" class="timer"></span>
-                        <button id="btn-pausar" class="btn-ferramenta" onclick="pausarTimer()">⏸ Pausar</button>
-                        <button class="btn-ferramenta" onclick="adicionarTempo(30)">+30s</button>
+            </div>
+            <div class="tb-centro" id="banner-vez"></div>
+            <div class="tb-dir">
+                <span id="banner-tempestade" class="pill" style="display: none;"></span>
+                <div id="banner-timer" class="timer-anel" style="display: none;" title="Tempo da vez">
+                    <svg viewBox="0 0 36 36"><circle class="trilho" cx="18" cy="18" r="15.5"></circle><circle id="timer-arco" class="arco" cx="18" cy="18" r="15.5"></circle></svg>
+                    <span id="timer-texto">0:00</span>
+                </div>
+                <span class="pill pill-twitch"><span id="twitch-dot" class="twitch-dot off"></span><span id="twitch-texto">Twitch off</span></span>
+            </div>
+        </header>
+
+        <main id="tela-jogo-grade">
+            <!-- PAINEL DO MESTRE -->
+            <aside class="painel painel-mestre">
+                <div class="toolbar">
+                    <button class="ferramenta" onclick="abrirCriar()" title="Criar (C)"><span class="f-icone">➕</span>Criar<kbd>C</kbd></button>
+                    <button class="ferramenta" onclick="abrirModal('modal-sorteio')" title="Sorteador (S)"><span class="f-icone">🎲</span>Sortear<kbd>S</kbd></button>
+                    <button class="ferramenta" onclick="abrirModal('modal-editar')" title="Editar (E)"><span class="f-icone">✏️</span>Editar<kbd>E</kbd></button>
+                    <button class="ferramenta" onclick="abrirModalCooldown()" title="Bloquear casa (B)"><span class="f-icone">🔒</span>Bloquear<kbd>B</kbd></button>
+                    <button class="ferramenta" onclick="abrirModalChat()" title="Chat do jogador (T)"><span class="f-icone">💬</span>Chat<kbd>T</kbd><span id="notificacao-chat" class="badge" style="display: none;">0</span></button>
+                </div>
+
+                <section class="card turno-card">
+                    <div id="turno-cabeca" class="turno-cabeca"></div>
+                    <div id="ultima-msg-chat" class="ultima-msg" style="display: none;" onclick="abrirModalChat()"></div>
+                    <div id="checklist-turno" class="passos"></div>
+                    <div id="opcoes-movimento" class="destinos"></div>
+                    <div id="aviso-loja" class="vitrine" style="display: none;"></div>
+                    <div class="turno-rodape">
+                        <div id="controles-timer" class="controles-timer" style="display: none;">
+                            <span id="timer-master" class="timer-texto-m">0:00</span>
+                            <button id="btn-pausar" class="btn btn-fantasma btn-sm" onclick="pausarTimer()" title="Pausar (P)">⏸</button>
+                            <button class="btn btn-fantasma btn-sm" onclick="adicionarTempo(30)">+30s</button>
+                        </div>
+                        <button id="btn-concluir" class="btn btn-primario btn-concluir" onclick="passarTurno()" title="Ctrl + Enter">Concluir vez ➜</button>
                     </div>
-                    <div id="aviso-loja" style="display: none; margin-bottom: 10px;">🛒 Vitrine:</div>
-                    <div id="opcoes-movimento" style="margin-bottom: 10px; display: flex; flex-direction: column; gap: 5px; max-height: 150px; overflow-y: auto;"></div>
-                    <button class="btn-padrao" style="background-color: var(--accent);" onclick="passarTurno()">Concluir Turno ➜</button>
-                </div>
-                
-                <h4 class="subtitulo">Painel de Jogadores</h4>
-                <div id="controles-master-jogadores" style="overflow-y: auto; flex: 1; padding-right: 5px;"></div>
-            </div>
+                </section>
 
-            <div class="painel-lateral" style="background-color: transparent; padding: 0;">
-                <h3 class="titulo-painel titulo-mapa">O Mapa <button class="btn-ferramenta btn-centralizar" onclick="centralizarMapa()" title="Ver o mapa inteiro">🔍 Ver tudo</button></h3>
+                <div class="secao-titulo">Jogadores <small>clique para abrir</small></div>
+                <div id="controles-master-jogadores" class="lista-jogadores-master"></div>
+            </aside>
+
+            <!-- MAPA -->
+            <section class="painel-mapa">
                 <div id="tabuleiro-visual"></div>
-            </div>
+                <div id="mapa-modo" class="mapa-modo" style="display: none;"></div>
+                <div class="mapa-controles">
+                    <button onclick="zoomMapa(1.25)" title="Aproximar">＋</button>
+                    <button onclick="zoomMapa(0.8)" title="Afastar">－</button>
+                    <button onclick="centralizarMapa()" title="Ver tudo (V)">⛶</button>
+                    <button onclick="focarNaCasa(jogadorDaVez().local)" title="Focar na vez (F)">◎</button>
+                </div>
+                <div id="mapa-legenda" class="mapa-legenda"></div>
+                <div class="mapa-dica">Clique numa casa para ver detalhes · <b>Duplo clique</b> numa casa destacada para andar · <b>Duplo clique</b> no vazio para criar uma casa ali</div>
+                <div id="mapa-info" class="mapa-info" style="display: none;"></div>
+            </section>
 
-            <div class="painel-lateral painel-live">
-                <h3 class="titulo-painel">LIVE</h3>
-                <h4 class="subtitulo">Status dos Jogadores</h4>
-                <div id="jogadores-lista-live" style="flex:1; min-height: 220px; overflow-y: auto;"></div>
-                
-                <h4 class="subtitulo" style="margin-top: 15px;">Loja (Itens)</h4>
-                <div id="itens-lista" class="lista-cards" style="max-height: 150px; overflow-y: auto;"></div>
-                
-                <h4 class="subtitulo" style="margin-top: 15px;">Regras Ativas</h4>
-                <div id="regras-lista" class="lista-cards" style="max-height: 180px; overflow-y: auto;"></div>
-
-                <h4 class="subtitulo" style="margin-top: 15px;">Histórico</h4>
-                <div id="historico-lista" class="lista-cards" style="max-height: 150px; overflow-y: auto;"></div>
-            </div>
-        </div>
+            <!-- PAINEL DA LIVE -->
+            <aside class="painel painel-live">
+                <div class="live-titulo"><span class="ao-vivo"></span>AO VIVO</div>
+                <div id="jogadores-lista-live" class="lista-live"></div>
+                <div class="abas">
+                    <button id="aba-btn-regras" class="aba ativa" onclick="mudarAba('regras')">📜 Regras</button>
+                    <button id="aba-btn-loja" class="aba" onclick="mudarAba('loja')">🛒 Loja</button>
+                    <button id="aba-btn-historico" class="aba" onclick="mudarAba('historico')">🕑 Histórico</button>
+                </div>
+                <div class="aba-conteudo">
+                    <div id="regras-lista" class="lista-cards"></div>
+                    <div id="itens-lista" class="lista-cards" style="display: none;"></div>
+                    <div id="historico-lista" class="lista-cards" style="display: none;"></div>
+                </div>
+            </aside>
+        </main>
     </div>
 
-    <div id="modal-vitoria" class="modal-overlay" style="z-index: 3000; backdrop-filter: blur(10px);">
-        <div class="modal-content" style="max-width: 650px; text-align: center; border: 4px solid var(--turn-color); background: rgba(30, 30, 46, 0.95); padding: 50px;">
-            <h1 id="vitoria-titulo" style="color: var(--turn-color); font-size: 4em; margin-top: 0; margin-bottom: 10px; text-shadow: 0 0 20px rgba(249, 226, 175, 0.5);">👑 VITÓRIA! 👑</h1>
-            <p id="vitoria-sub" style="font-size: 1.5em; color: #ccc; margin: 0;">O único sobrevivente do tabuleiro é...</p>
-            <h2 id="vencedor-nome" style="color: white; font-size: 4em; margin: 20px 0; text-transform: uppercase; letter-spacing: 2px;">NOME</h2>
-            <p id="vitoria-rodape" style="font-size: 1.2em; color: var(--success); margin-bottom: 30px;">O jogo acabou. Todos os outros pereceram.</p>
-            <button class="btn-padrao" style="font-size: 1.5em; padding: 15px;" onclick="voltarAoMenu()">Voltar ao Menu Principal</button>
+    <div id="anuncio" class="anuncio"></div>
+    <div id="toasts" class="toasts"></div>
+    <canvas id="confete"></canvas>
+
+    <!-- ============ MODAIS ============ -->
+    <div id="modal-vitoria" class="modal-overlay" style="z-index: 3000;">
+        <div class="modal modal-vitoria">
+            <h1 id="vitoria-titulo">👑 VITÓRIA! 👑</h1>
+            <p id="vitoria-sub">O único sobrevivente do tabuleiro é...</p>
+            <h2 id="vencedor-nome">NOME</h2>
+            <p id="vitoria-rodape">O jogo acabou.</p>
+            <button class="btn btn-primario btn-lg btn-bloco" onclick="voltarAoMenu()">Voltar ao menu</button>
         </div>
     </div>
 
     <div id="modal-boas-vindas" class="modal-overlay">
-        <div class="modal-content" style="max-width: 500px; text-align: center; border-color: var(--success);">
-            <h1 style="color: var(--success); margin-top: 0; font-size: 2.5em;">O JOGO COMEÇOU!</h1>
-            <p style="font-size: 1.2em; color: #ccc;">Bem-vindos ao Tabuleiro Interativo!</p>
-            <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 8px; text-align: left; margin-bottom: 20px;">
-                <h4 style="color: var(--primary); margin-top: 0;">📜 O Objetivo:</h4>
-                <p>Ganha quem sobreviver por último!</p>
-                <h4 style="color: var(--primary);">🎮 Na sua vez:</h4>
-                <p>✅ <strong>Obrigatório:</strong> criar algo (uma casa, item, regra, status ou lembrete).<br>➕ <strong>Opcional:</strong> andar 1 casa no mapa.<br>Fale no chat o que quer fazer, o Mestre aplica!</p>
-                <div id="boas-vindas-ritmo"></div>
+        <div class="modal" style="max-width: 540px;">
+            <h2 class="modal-titulo" style="color: var(--success);">🎉 O jogo começou!</h2>
+            <div class="regras-intro">
+                <div class="regra-intro"><span>🏆</span><div><strong>Objetivo</strong>Ganha quem sobreviver por último.</div></div>
+                <div class="regra-intro"><span>✅</span><div><strong>Obrigatório na sua vez</strong>Criar algo: uma casa, item, regra, status ou lembrete.</div></div>
+                <div class="regra-intro"><span>👣</span><div><strong>Opcional na sua vez</strong>Andar 1 casa no mapa.</div></div>
             </div>
-            <button class="btn-padrao" style="font-size: 1.2em; padding: 15px;" onclick="fecharModal('modal-boas-vindas')">Entendido! Vamos Jogar!</button>
+            <div id="boas-vindas-ritmo"></div>
+            <p class="texto-2" style="text-align: center;">Fale no chat o que quer fazer, o Mestre aplica!</p>
+            <button class="btn btn-sucesso btn-lg btn-bloco" onclick="fecharModal('modal-boas-vindas')">Vamos jogar!</button>
         </div>
     </div>
 
     <div id="modal-alerta" class="modal-overlay" style="z-index: 2000;">
-        <div class="modal-content" style="max-width: 400px; text-align: center; border-color: #89b4fa;">
-            <h3 style="color: #89b4fa; margin-top: 0;">Aviso</h3>
-            <p id="alerta-msg" style="font-size: 1.1em;"></p>
-            <button class="btn-padrao" style="background-color: #89b4fa;" onclick="fecharAlerta()">OK</button>
+        <div class="modal modal-pequeno">
+            <h3 class="modal-titulo" style="color: var(--info);">Aviso</h3>
+            <p id="alerta-msg" class="texto-quebra"></p>
+            <button class="btn btn-info btn-bloco" onclick="fecharAlerta()">OK</button>
         </div>
     </div>
 
     <div id="modal-confirmacao" class="modal-overlay" style="z-index: 2000;">
-        <div class="modal-content" style="max-width: 400px; text-align: center; border-color: var(--accent);">
-            <h3 style="color: var(--accent); margin-top: 0;">Confirmação</h3>
-            <p id="confirm-msg" style="font-size: 1.1em;"></p>
-            <div style="display: flex; gap: 10px;">
-                <button class="btn-padrao" style="background-color: #555;" onclick="fecharConfirmacao(false)">Cancelar</button>
-                <button class="btn-padrao" style="background-color: var(--accent);" onclick="fecharConfirmacao(true)">Sim</button>
+        <div class="modal modal-pequeno">
+            <h3 class="modal-titulo" style="color: var(--accent);">Confirmação</h3>
+            <p id="confirm-msg" class="texto-quebra"></p>
+            <div class="linha-botoes">
+                <button class="btn btn-fantasma" style="flex: 1;" onclick="fecharConfirmacao(false)">Cancelar</button>
+                <button class="btn btn-perigo" style="flex: 1;" onclick="fecharConfirmacao(true)">Sim</button>
             </div>
         </div>
     </div>
 
     <div id="modal-prompt" class="modal-overlay" style="z-index: 2000;">
-        <div class="modal-content" style="max-width: 400px; text-align: center; border-color: var(--success);">
-            <h3 id="prompt-titulo" style="color: var(--success); margin-top: 0;">Pergunta</h3>
-            <input type="text" id="prompt-input" style="font-size: 1.1em; padding: 10px; margin-bottom: 15px;">
-            <div style="display: flex; gap: 10px;">
-                <button class="btn-padrao" style="background-color: #555;" onclick="fecharPrompt(null)">Cancelar</button>
-                <button class="btn-padrao" style="background-color: var(--success);" onclick="fecharPrompt(document.getElementById('prompt-input').value)">Confirmar</button>
+        <div class="modal modal-pequeno">
+            <h3 id="prompt-titulo" class="modal-titulo" style="color: var(--success);">Pergunta</h3>
+            <input type="text" id="prompt-input">
+            <div class="linha-botoes">
+                <button class="btn btn-fantasma" style="flex: 1;" onclick="fecharPrompt(null)">Cancelar</button>
+                <button class="btn btn-sucesso" style="flex: 1;" onclick="fecharPrompt(document.getElementById('prompt-input').value)">Confirmar</button>
             </div>
         </div>
     </div>
 
-    <div id="modal-criar" class="modal-overlay">
-        <div class="modal-content">
-            <span class="fechar-modal" onclick="fecharModal('modal-criar')">&times;</span>
-            <h2 style="color: var(--primary); margin-top: 0;">➕ Central de Criação</h2>
+    <div id="modal-criar" class="modal-overlay" data-fechavel="1">
+        <div class="modal" style="max-width: 620px;">
+            <button class="fechar-modal" onclick="fecharModal('modal-criar')">✕</button>
+            <h2 class="modal-titulo">➕ Criar</h2>
             <div id="aviso-criacao" class="aviso-criacao"></div>
-            <div class="grade-modal">
-                <div class="caixa-interna">
-                    <h4>Casa no Mapa</h4>
-                    <input type="text" id="casa-nome" placeholder="Nome da Casa">
-                    <input type="text" id="casa-efeito-master" placeholder="Efeito (ex: -2 Vida ao entrar)">
-                    <select id="casa-conexao1"><option value="Loja">Ligar à: Loja</option></select>
-                    <select id="casa-conexao2"><option value="">Conexão 2 (Op)</option></select>
-                    <button class="btn-padrao" id="btn-add-casa" onclick="criarCasa()">Adicionar ao Mapa</button>
-                </div>
-                <div class="caixa-interna">
-                    <h4>Item na Loja</h4>
-                    <input type="text" id="item-nome" placeholder="Nome do Item">
-                    <input type="number" id="item-preco" placeholder="Preço (Deixe 0 p/ Grátis)">
-                    <input type="text" id="item-efeito" placeholder="Efeito">
-                    <button class="btn-padrao" id="btn-add-item" onclick="criarItem()">Salvar Item</button>
-                </div>
-                <div class="caixa-interna">
-                    <h4>Nova Regra da Live</h4>
-                    <input type="text" id="regra-texto" placeholder="Ex: Proibido roubar...">
-                    <button class="btn-padrao" id="btn-add-regra" onclick="criarRegra()">Fixar</button>
-                    <hr style="border-color: #555; margin: 15px 0;">
-                    <h4>Criar Novo Status</h4>
-                    <input type="text" id="novo-status-nome" placeholder="Ex: Fome">
-                    <input type="number" id="novo-status-valor" placeholder="Valor Inicial">
-                    <button class="btn-padrao" id="btn-add-status" onclick="criarNovoStatus()">Add Status Global</button>
-                </div>
-                <div class="caixa-interna" style="border-color: var(--accent);">
-                    <h4 style="color: var(--accent);">⏰ Lembrete Automático</h4>
-                    <p style="font-size: 0.8em; color: #ccc; margin: 0 0 5px 0;">O jogo avisa na tela do mestre a cada X rodadas globais.</p>
-                    <input type="text" id="evento-msg" placeholder="Ex: Todos perdem 1 de Fome">
-                    <input type="number" id="evento-turnos" placeholder="Disparar a cada X Rodadas" min="1">
-                    <button class="btn-padrao" id="btn-add-evento" style="background-color: var(--accent);" onclick="criarEvento()">Criar Alarme</button>
-                </div>
+            <div class="abas abas-criar">
+                <button class="aba ativa" data-aba="casa" onclick="mudarAbaCriar('casa')">🏠 Casa</button>
+                <button class="aba" data-aba="item" onclick="mudarAbaCriar('item')">🎒 Item</button>
+                <button class="aba" data-aba="regra" onclick="mudarAbaCriar('regra')">📜 Regra</button>
+                <button class="aba" data-aba="status" onclick="mudarAbaCriar('status')">📊 Status</button>
+                <button class="aba" data-aba="evento" onclick="mudarAbaCriar('evento')">⏰ Lembrete</button>
             </div>
+
+            <form class="form-criar" data-aba="casa" onsubmit="event.preventDefault(); criarCasa();">
+                <div class="grade-config">
+                    <div class="campo" style="grid-column: 1 / -1;"><label>Nome da casa</label><input type="text" id="casa-nome" placeholder="ex: Pântano Sombrio" maxlength="40"></div>
+                    <div class="campo" style="grid-column: 1 / -1;"><label>Efeito / descrição</label><input type="text" id="casa-efeito-master" placeholder="ex: -2 Vida ao entrar" maxlength="120"></div>
+                    <div class="campo" style="grid-column: 1 / -1;"><label>Tipo</label><div id="casa-tipos" class="chips-tipo"></div></div>
+                    <div class="campo"><label>Ligar à</label><select id="casa-conexao1"></select></div>
+                    <div class="campo"><label>Ligar também à <small>(opcional)</small></label><select id="casa-conexao2"></select></div>
+                    <div class="campo"><label>Ícone <small>(emoji, opcional)</small></label><input type="text" id="casa-icone" placeholder="ex: 🐊" maxlength="4"></div>
+                </div>
+                <div id="casa-posicao-aviso" class="texto-2" style="display: none; margin-top: 8px;">📍 Será criada onde você deu duplo clique no mapa.</div>
+                <button type="submit" class="btn btn-primario btn-bloco btn-lg" style="margin-top: 16px;">Adicionar ao mapa</button>
+            </form>
+
+            <form class="form-criar" data-aba="item" onsubmit="event.preventDefault(); criarItem();" style="display: none;">
+                <div class="grade-config">
+                    <div class="campo"><label>Nome do item</label><input type="text" id="item-nome" placeholder="ex: Poção de Vida" maxlength="40"></div>
+                    <div class="campo"><label>Preço <small>(0 = grátis)</small></label><input type="number" id="item-preco" placeholder="0" min="0"></div>
+                    <div class="campo" style="grid-column: 1 / -1;"><label>Efeito</label><input type="text" id="item-efeito" placeholder="ex: +3 Vida ao usar" maxlength="120"></div>
+                </div>
+                <button type="submit" class="btn btn-primario btn-bloco btn-lg" style="margin-top: 16px;">Colocar na loja</button>
+            </form>
+
+            <form class="form-criar" data-aba="regra" onsubmit="event.preventDefault(); criarRegra();" style="display: none;">
+                <div class="campo"><label>Nova regra</label><textarea id="regra-texto" rows="3" placeholder="ex: Quem estiver na Loja no fim da rodada perde 1 Dinheiro" maxlength="240"></textarea></div>
+                <button type="submit" class="btn btn-primario btn-bloco btn-lg" style="margin-top: 16px;">Fixar regra</button>
+            </form>
+
+            <form class="form-criar" data-aba="status" onsubmit="event.preventDefault(); criarNovoStatus();" style="display: none;">
+                <div class="grade-config">
+                    <div class="campo"><label>Nome do status</label><input type="text" id="novo-status-nome" placeholder="ex: Fome" maxlength="20"></div>
+                    <div class="campo"><label>Valor inicial (para todos)</label><input type="number" id="novo-status-valor" placeholder="0"></div>
+                </div>
+                <button type="submit" class="btn btn-primario btn-bloco btn-lg" style="margin-top: 16px;">Criar status</button>
+            </form>
+
+            <form class="form-criar" data-aba="evento" onsubmit="event.preventDefault(); criarEvento();" style="display: none;">
+                <p class="texto-2" style="margin-top: 0;">O jogo lembra o Mestre a cada X rodadas.</p>
+                <div class="grade-config">
+                    <div class="campo" style="grid-column: 1 / -1;"><label>Mensagem</label><input type="text" id="evento-msg" placeholder="ex: Todos perdem 1 de Fome" maxlength="120"></div>
+                    <div class="campo"><label>A cada quantas rodadas?</label><input type="number" id="evento-turnos" placeholder="2" min="1"></div>
+                </div>
+                <button type="submit" class="btn btn-primario btn-bloco btn-lg" style="margin-top: 16px;">Criar lembrete</button>
+            </form>
         </div>
     </div>
 
-    <div id="modal-cooldown" class="modal-overlay">
-        <div class="modal-content" style="max-width: 400px; text-align: center; border-color: var(--accent);">
-            <span class="fechar-modal" onclick="fecharModal('modal-cooldown')">&times;</span>
-            <h2 style="color: var(--accent); margin-top: 0;">⏳ Bloquear Casa</h2>
-            <p style="font-size: 0.9em; color: #ccc; margin-bottom: 15px;">Impeça o acesso a uma casa por X rodadas.</p>
-
-            <div style="display: flex; flex-direction: column; gap: 10px; text-align: left;">
-                <label style="color: white; font-weight: bold;">Casa a ser bloqueada:</label>
-                <select id="cooldown-casa"></select>
-
-                <label style="color: white; font-weight: bold;">Bloquear para:</label>
-                <select id="cooldown-jogador">
-                    <option value="Todos">Todos os Jogadores</option>
-                    </select>
-
-                <label style="color: white; font-weight: bold;">Duração (Rodadas):</label>
-                <input type="number" id="cooldown-turnos" min="1" value="1">
-
-                <button class="btn-padrao" style="background-color: var(--accent); margin-top: 15px; padding: 15px;" onclick="aplicarCooldown()">Aplicar Bloqueio 🔒</button>
-            </div>
+    <div id="modal-cooldown" class="modal-overlay" data-fechavel="1">
+        <div class="modal modal-pequeno">
+            <button class="fechar-modal" onclick="fecharModal('modal-cooldown')">✕</button>
+            <h2 class="modal-titulo" style="color: var(--accent);">🔒 Bloquear casa</h2>
+            <p class="texto-2" style="margin-top: 0;">Impede o acesso a uma casa por X rodadas.</p>
+            <div class="campo"><label>Casa</label><select id="cooldown-casa"></select></div>
+            <div class="campo"><label>Bloquear para</label><select id="cooldown-jogador"></select></div>
+            <div class="campo"><label>Duração (rodadas)</label><input type="number" id="cooldown-turnos" min="1" value="1"></div>
+            <button class="btn btn-perigo btn-bloco btn-lg" style="margin-top: 16px;" onclick="aplicarCooldown()">Aplicar bloqueio</button>
         </div>
     </div>
 
-    <div id="modal-sorteio" class="modal-overlay">
-        <div class="modal-content" style="max-width: 450px; text-align: center;">
-            <span class="fechar-modal" onclick="fecharModal('modal-sorteio')">&times;</span>
-            <h2 style="color: var(--accent); margin-top: 0;">🎲 Mesa de Dados</h2>
-            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                <button class="btn-padrao" onclick="sortear('casa')">Sortear Casa</button>
-                <button class="btn-padrao" onclick="sortear('item')">Sortear Item</button>
-                <button class="btn-padrao" onclick="sortear('jogador')">Sortear Jogador</button>
+    <div id="modal-sorteio" class="modal-overlay" data-fechavel="1">
+        <div class="modal" style="max-width: 480px;">
+            <button class="fechar-modal" onclick="fecharModal('modal-sorteio')">✕</button>
+            <h2 class="modal-titulo">🎲 Sorteador</h2>
+            <div class="linha-botoes">
+                <button class="btn btn-fantasma" style="flex: 1;" onclick="sortear('casa')">🏠 Casa</button>
+                <button class="btn btn-fantasma" style="flex: 1;" onclick="sortear('item')">📦 Item</button>
+                <button class="btn btn-fantasma" style="flex: 1;" onclick="sortear('jogador')">🎮 Jogador</button>
             </div>
-            
-            <input type="text" id="input-sorteio-custom" placeholder="Ex: Ficar 25%, Morrer 75%">
-            
-            <div style="display: flex; gap: 5px; margin-top: 5px;">
-                <button class="btn-padrao" style="flex: 2; margin: 0;" onclick="sortear('custom')">Sortear Escrito</button>
-                <button class="btn-padrao" style="flex: 1; background-color: var(--success); color: #111; margin: 0;" onclick="salvarSorteioAtual()">💾 Salvar</button>
-            </div>
-
-            <div id="resultado-sorteio" style="margin-top: 20px; padding: 20px; background-color: rgba(0,0,0,0.6); border-radius: 8px; font-size: 1.5em; color: var(--success); font-weight: bold; min-height: 40px;">
-                <em>...</em>
-            </div>
-
-            <div style="margin-top: 20px; text-align: left;">
-                <h4 style="color: #ccc; border-bottom: 1px solid #444; padding-bottom: 5px; margin-bottom: 10px; font-size: 0.9em; text-transform: uppercase;">Salvos (Clique para sortear)</h4>
-                <div id="lista-sorteios-salvos" style="display: flex; flex-direction: column; gap: 5px; max-height: 150px; overflow-y: auto; padding-right: 5px;">
-                    <em style="color: #666; font-size: 0.85em;">Nenhum sorteio salvo.</em>
+            <div class="campo" style="margin-top: 12px;">
+                <label>Sorteio personalizado <small>(separe por vírgula, % opcional)</small></label>
+                <div class="linha">
+                    <input type="text" id="input-sorteio-custom" placeholder="ex: Ficar 25%, Morrer 75%" onkeydown="if(event.key==='Enter') sortear('custom')">
+                    <button class="btn btn-primario" onclick="sortear('custom')">Sortear</button>
+                    <button class="btn btn-fantasma" onclick="salvarSorteioAtual()" title="Salvar">💾</button>
                 </div>
             </div>
+            <div id="resultado-sorteio" class="resultado-sorteio"><em>...</em></div>
+            <div class="secao-titulo" style="margin-top: 16px;">Salvos <small>clique para sortear</small></div>
+            <div id="lista-sorteios-salvos" class="lista-sorteios"></div>
         </div>
     </div>
 
-    <div id="modal-editar" class="modal-overlay">
-        <div class="modal-content">
-            <span class="fechar-modal" onclick="fecharModal('modal-editar')">&times;</span>
-            <h2 style="color: #89b4fa; margin-top: 0;">✏️ Editor em Tempo Real</h2>
-            <p style="font-size: 0.9em; color: #aaa;">Selecione o que deseja editar.</p>
+    <div id="modal-editar" class="modal-overlay" data-fechavel="1">
+        <div class="modal" style="max-width: 860px;">
+            <button class="fechar-modal" onclick="fecharModal('modal-editar')">✕</button>
+            <h2 class="modal-titulo" style="color: var(--info);">✏️ Editor em tempo real</h2>
             <div class="grade-modal" id="listas-edicao"></div>
         </div>
     </div>
 
-    <div id="modal-como-jogar" class="modal-overlay">
-        <div class="modal-content" style="max-width: 600px;">
-            <span class="fechar-modal" onclick="fecharModal('modal-como-jogar')">&times;</span>
-            <h2 style="color: var(--primary); margin-top: 0;">📜 Como Jogar</h2>
+    <div id="modal-chat" class="modal-overlay" data-fechavel="1">
+        <div class="modal" style="max-width: 800px;">
+            <button class="fechar-modal" onclick="fecharModal('modal-chat')">✕</button>
+            <h2 class="modal-titulo" style="color: var(--turn-color);">💬 Chat da vez</h2>
+            <p id="chat-subtitulo" class="texto-2" style="margin-top: -6px;">Lendo mensagens de: ...</p>
+            <div id="chat-jogador-atual" class="chat-caixa"><em class="chat-vazio">Aguardando mensagens...</em></div>
+        </div>
+    </div>
+
+    <div id="modal-como-jogar" class="modal-overlay" data-fechavel="1">
+        <div class="modal" style="max-width: 620px;">
+            <button class="fechar-modal" onclick="fecharModal('modal-como-jogar')">✕</button>
+            <h2 class="modal-titulo">📜 Como jogar</h2>
             <p><strong>O Tabuleiro</strong> é um jogo para lives em que <strong>os próprios jogadores criam o mapa, as regras e os itens</strong>. O streamer é o Mestre e aplica tudo pelo painel.</p>
-            <h4 style="color: var(--turn-color);">As duas regras iniciais</h4>
-            <ol>
-                <li>Ganha quem sobreviver por último.</li>
-                <li>Na sua vez: <strong>1 ação obrigatória</strong> (Criar algo) e <strong>1 opcional</strong> (Andar 1 casa).</li>
-            </ol>
-            <h4 style="color: var(--turn-color);">⚡ Ritmo (para não durar horas)</h4>
-            <ul>
+            <div class="regras-intro">
+                <div class="regra-intro"><span>🏆</span><div><strong>Regra 1</strong>Ganha quem sobreviver por último.</div></div>
+                <div class="regra-intro"><span>🎯</span><div><strong>Regra 2</strong>Na sua vez: 1 ação obrigatória (criar algo) e 1 opcional (andar 1 casa).</div></div>
+            </div>
+            <h4 style="color: var(--turn-color); margin-bottom: 6px;">⚡ Ritmo (para não durar horas)</h4>
+            <ul class="lista-ritmo">
                 <li>⏱️ <strong>Cronômetro por vez:</strong> depois de criar, sobram só 20s para andar.</li>
                 <li>🌪️ <strong>Tempestade:</strong> a partir de certa rodada todos perdem Vida, e o dano cresce. Curar vira estratégia!</li>
                 <li>🏁 <strong>Limite de rodadas:</strong> chegou no fim, vence quem tiver mais Vida.</li>
             </ul>
-            <p style="color:#aaa; font-size: 0.9em;">Tudo isso é configurável ao criar a sala (o modo ♾️ Clássico desliga tudo).</p>
-            <h4 style="color: var(--turn-color);">Entrar</h4>
-            <p>No chat da Twitch, digite <code>!join</code> enquanto a sala está aberta.</p>
-            <button class="btn-padrao" onclick="fecharModal('modal-como-jogar')">Entendi!</button>
+            <p class="texto-2">Tudo isso é configurável ao criar a sala (o modo ♾️ Clássico desliga tudo).</p>
+            <h4 style="color: var(--turn-color); margin-bottom: 6px;">⌨️ Atalhos do Mestre</h4>
+            <p class="texto-2" style="margin-top: 0;"><kbd>C</kbd> criar · <kbd>S</kbd> sortear · <kbd>E</kbd> editar · <kbd>B</kbd> bloquear · <kbd>T</kbd> chat · <kbd>P</kbd> pausar · <kbd>F</kbd> focar · <kbd>V</kbd> ver mapa · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> concluir vez</p>
+            <h4 style="color: var(--turn-color); margin-bottom: 6px;">Entrar</h4>
+            <p style="margin-top: 0;">No chat da Twitch, digite <code>!join</code> enquanto a sala está aberta.</p>
+            <button class="btn btn-primario btn-bloco" onclick="fecharModal('modal-como-jogar')">Entendi!</button>
         </div>
     </div>
 
-    <div id="modal-chat" class="modal-overlay">
-        <div class="modal-content" style="max-width: 800px; border-color: var(--turn-color);">
-            <span class="fechar-modal" onclick="fecharModal('modal-chat')">&times;</span>
-            <h2 style="color: var(--turn-color); margin-top: 0; display: flex; align-items: center; gap: 10px; font-size: 2.2em;">💬 Chat do Turno</h2>
-            <p id="chat-subtitulo" style="font-size: 1.2em; color: #ccc; margin-top: -15px; margin-bottom: 20px;">Lendo mensagens de: ...</p>
-            
-            <div id="chat-jogador-atual" style="background-color: rgba(0,0,0,0.5); padding: 20px; border-radius: 8px; height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; border: 1px solid #444;">
-                <em class="chat-vazio">Aguardando mensagens...</em>
-            </div>
-        </div>
-    </div>
-
-    <script src="script.js"></script>
+    <script src="script.js?v=3"></script>
 </body>
 </html>
