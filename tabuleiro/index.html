@@ -2,14 +2,18 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0d0d14">
+    <meta name="description" content="O Tabuleiro: o jogo em que os jogadores criam o mapa, as regras e os itens. Jogue num aparelho, pela Twitch ou online com amigos.">
     <title>O Tabuleiro</title>
     <link rel="icon" href="Icon.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=7">
     <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
 <body>
     <div class="fundo-app"></div>
@@ -21,7 +25,8 @@
         <p class="sub-hero">O jogo em que o chat cria o mapa, as regras e os itens.</p>
         <div class="card menu-card">
             <button id="btn-continuar-jogo" class="btn btn-sucesso btn-bloco btn-lg" style="display: none;" onclick="carregarJogo()">💾 Continuar jogo salvo</button>
-            <button class="btn btn-primario btn-bloco btn-lg" onclick="mudarTela('tela-config')">▶ Novo jogo</button>
+            <button class="btn btn-primario btn-bloco btn-lg" onclick="mudarTela('tela-config')">▶ Criar partida</button>
+            <button class="btn btn-info btn-bloco btn-lg" onclick="mudarTela('tela-entrar')">🌐 Entrar numa sala</button>
             <button class="btn btn-fantasma btn-bloco" onclick="abrirModal('modal-como-jogar')">📜 Como jogar</button>
         </div>
         <a class="link-voltar" href="../">← Voltar para arthursmk.fun</a>
@@ -31,14 +36,25 @@
     <div id="tela-config" class="tela">
         <h1 class="titulo-tela">Configurar Partida</h1>
         <div class="card caixa-config">
+            <h3 class="titulo-secao" style="margin-top: 0;">🎮 Modo de jogo</h3>
+            <div class="modos">
+                <button class="modo" data-modo="local" onclick="escolherModo('local')"><span>🖥️</span><strong>Um aparelho</strong><small>Você controla tudo daqui</small></button>
+                <button class="modo" data-modo="online" onclick="escolherModo('online')"><span>🌐</span><strong>Online</strong><small>Cada amigo no seu aparelho</small></button>
+                <button class="modo" data-modo="twitch" onclick="escolherModo('twitch')"><span>📺</span><strong>Twitch</strong><small>O chat entra com !join</small></button>
+            </div>
+            <p id="dica-modo" class="texto-2 dica-modo"></p>
             <div class="grade-config">
                 <div class="campo">
-                    <label>Canal da Twitch</label>
-                    <input type="text" id="config-twitch-canal" placeholder="ex: seu_nome_na_twitch">
+                    <label>Seu nome</label>
+                    <input type="text" id="config-nome" maxlength="25" placeholder="ex: Arthur" autocomplete="nickname">
                 </div>
                 <div class="campo">
                     <label>Máximo de jogadores</label>
-                    <input type="number" id="config-max-jogadores" value="4" min="2" max="10" oninput="atualizarEstimativa()">
+                    <input type="number" id="config-max-jogadores" value="4" min="2" max="10" inputmode="numeric" oninput="atualizarEstimativa()">
+                </div>
+                <div class="campo" id="campo-twitch" style="grid-column: 1 / -1;">
+                    <label>Canal da Twitch</label>
+                    <input type="text" id="config-twitch-canal" placeholder="ex: seu_nome_na_twitch" autocapitalize="off">
                 </div>
             </div>
 
@@ -72,14 +88,23 @@
     <div id="tela-lobby" class="tela">
         <h1 class="titulo-tela">Sala de Espera</h1>
         <div id="status-twitch" class="status-twitch">Aguardando jogadores...</div>
+        <div class="lobby-wrap">
+        <div id="painel-sala" class="card painel-sala" style="display: none;">
+            <span class="sala-rotulo">Código da sala</span>
+            <div class="sala-codigo codigo-grande">-----</div>
+            <div class="sala-qr qr"></div>
+            <small class="sala-link"></small>
+            <button class="btn btn-primario btn-bloco" onclick="copiarLinkSala()">🔗 Copiar / compartilhar link</button>
+            <p class="texto-2" style="margin: 10px 0 0; text-align: center;">Os amigos abrem o link (ou o site e digitam o código) no celular, tablet ou PC.</p>
+        </div>
         <div class="card lobby-card">
             <div class="lobby-topo">
                 <h3 id="contador-jogadores">Jogadores: 0 / 4</h3>
-                <span class="dica">Digite <code>!join</code> no chat</span>
+                <span class="dica" id="dica-lobby">Digite <code>!join</code> no chat</span>
             </div>
             <ul id="lista-lobby" class="lista-lobby"></ul>
-            <button class="btn btn-amarelo btn-bloco" onclick="adicionarStreamer()">👑 Entrar como Streamer (Arthur)</button>
-            <div class="campo" style="margin-top: 14px;">
+            <button id="btn-entrar-host" class="btn btn-amarelo btn-bloco" onclick="adicionarStreamer()">👑 Entrar como Arthur</button>
+            <div class="campo" id="lobby-manual" style="margin-top: 14px;">
                 <label>Adicionar manualmente</label>
                 <div class="linha">
                     <input type="text" id="simulador-nick" placeholder="Nick do viewer">
@@ -87,7 +112,38 @@
                 </div>
             </div>
             <button id="btn-comecar-jogo" class="btn btn-primario btn-bloco btn-lg" onclick="sortearOrdem()" disabled style="margin-top: 18px;">Começar jogo</button>
-            <button class="btn btn-fantasma btn-bloco" onclick="mudarTela('tela-config')">← Voltar</button>
+            <button class="btn btn-fantasma btn-bloco" onclick="voltarAoMenu()">✕ Cancelar sala</button>
+        </div>
+        </div>
+    </div>
+
+    <!-- ============ ENTRAR NUMA SALA (convidado) ============ -->
+    <div id="tela-entrar" class="tela">
+        <h1 class="titulo-tela">Entrar numa sala</h1>
+        <div class="card lobby-card">
+            <div class="campo">
+                <label>Código da sala</label>
+                <input type="text" id="entrar-codigo" class="input-codigo" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            </div>
+            <div class="campo">
+                <label>Seu nome</label>
+                <input type="text" id="entrar-nome" maxlength="25" placeholder="Como quer ser chamado?" autocomplete="nickname">
+            </div>
+            <div id="entrar-status" class="entrar-status"></div>
+            <button id="btn-entrar" class="btn btn-primario btn-bloco btn-lg" onclick="acaoEntrar()">Entrar ➜</button>
+            <button class="btn btn-fantasma btn-bloco" onclick="sairDaSala()">← Voltar</button>
+        </div>
+    </div>
+
+    <!-- ============ SALA DE ESPERA (convidado) ============ -->
+    <div id="tela-espera" class="tela">
+        <h1 class="titulo-tela">Você está na sala! 🎉</h1>
+        <div class="codigo-grande" id="espera-codigo"></div>
+        <div class="card lobby-card">
+            <div class="lobby-topo"><h3 id="espera-contador">Jogadores</h3><span class="dica">⏳ Aguardando o anfitrião</span></div>
+            <ul id="espera-lista" class="lista-lobby"></ul>
+            <p class="texto-2" style="text-align: center;">A partida começa quando o anfitrião sortear a ordem. Deixe esta tela aberta!</p>
+            <button class="btn btn-fantasma btn-bloco" onclick="sairDaSala()">Sair da sala</button>
         </div>
     </div>
 
@@ -119,6 +175,7 @@
                     <span id="timer-texto">0:00</span>
                 </div>
                 <span class="pill pill-twitch"><span id="twitch-dot" class="twitch-dot off"></span><span id="twitch-texto">Twitch off</span></span>
+                <button id="pill-sala" class="pill pill-sala" style="display: none;" onclick="abrirModalSala()"><span id="sala-dot" class="twitch-dot"></span><span id="pill-sala-txt">Sala</span></button>
             </div>
         </header>
 
@@ -127,14 +184,15 @@
             <aside class="painel painel-mestre">
                 <div class="toolbar">
                     <button class="ferramenta" onclick="abrirCriar()" title="Criar (C)"><span class="f-icone">➕</span>Criar<kbd>C</kbd></button>
-                    <button class="ferramenta" onclick="abrirModal('modal-sorteio')" title="Sorteador (S)"><span class="f-icone">🎲</span>Sortear<kbd>S</kbd></button>
-                    <button class="ferramenta" onclick="abrirModal('modal-editar')" title="Editar (E)"><span class="f-icone">✏️</span>Editar<kbd>E</kbd></button>
-                    <button class="ferramenta" onclick="abrirModalCooldown()" title="Bloquear casa (B)"><span class="f-icone">🔒</span>Bloquear<kbd>B</kbd></button>
+                    <button class="ferramenta so-mestre" onclick="abrirModal('modal-sorteio')" title="Sorteador (S)"><span class="f-icone">🎲</span>Sortear<kbd>S</kbd></button>
+                    <button class="ferramenta so-mestre" onclick="abrirModal('modal-editar')" title="Editar (E)"><span class="f-icone">✏️</span>Editar<kbd>E</kbd></button>
+                    <button class="ferramenta so-mestre" onclick="abrirModalCooldown()" title="Bloquear casa (B)"><span class="f-icone">🔒</span>Bloquear<kbd>B</kbd></button>
                     <button class="ferramenta" onclick="abrirModalChat()" title="Chat do jogador (T)"><span class="f-icone">💬</span>Chat<kbd>T</kbd><span id="notificacao-chat" class="badge" style="display: none;">0</span></button>
                 </div>
 
-                <section class="card turno-card">
+                <section id="turno-card" class="card turno-card">
                     <div id="turno-cabeca" class="turno-cabeca"></div>
+                    <div id="aguardando-vez" class="aguardando-vez" style="display: none;"></div>
                     <div id="ultima-msg-chat" class="ultima-msg" style="display: none;" onclick="abrirModalChat()"></div>
                     <div id="checklist-turno" class="passos"></div>
                     <div id="opcoes-movimento" class="destinos"></div>
@@ -142,15 +200,16 @@
                     <div class="turno-rodape">
                         <div id="controles-timer" class="controles-timer" style="display: none;">
                             <span id="timer-master" class="timer-texto-m">0:00</span>
-                            <button id="btn-pausar" class="btn btn-fantasma btn-sm" onclick="pausarTimer()" title="Pausar (P)">⏸</button>
-                            <button class="btn btn-fantasma btn-sm" onclick="adicionarTempo(30)">+30s</button>
+                            <button id="btn-pausar" class="btn btn-fantasma btn-sm so-mestre" onclick="pausarTimer()" title="Pausar (P)">⏸</button>
+                            <button class="btn btn-fantasma btn-sm so-mestre" onclick="adicionarTempo(30)">+30s</button>
                         </div>
                         <button id="btn-concluir" class="btn btn-primario btn-concluir" onclick="passarTurno()" title="Ctrl + Enter">Concluir vez ➜</button>
                     </div>
                 </section>
 
-                <div class="secao-titulo">Jogadores <small>clique para abrir</small></div>
-                <div id="controles-master-jogadores" class="lista-jogadores-master"></div>
+                <div id="minha-ficha" style="display: none;"></div>
+                <div class="secao-titulo so-mestre">Jogadores <small>toque para abrir</small></div>
+                <div id="controles-master-jogadores" class="lista-jogadores-master so-mestre"></div>
             </aside>
 
             <!-- MAPA -->
@@ -164,7 +223,7 @@
                     <button onclick="focarNaCasa(jogadorDaVez().local)" title="Focar na vez (F)">◎</button>
                 </div>
                 <div id="mapa-legenda" class="mapa-legenda"></div>
-                <div class="mapa-dica">Clique numa casa para ver detalhes · <b>Duplo clique</b> numa casa destacada para andar · <b>Duplo clique</b> no vazio para criar uma casa ali</div>
+                <div class="mapa-dica">Toque numa casa para ver detalhes · <b>Duplo clique</b> numa casa destacada para andar · <b>Duplo clique</b> no vazio para criar uma casa ali</div>
                 <div id="mapa-info" class="mapa-info" style="display: none;"></div>
             </section>
 
@@ -184,6 +243,21 @@
                 </div>
             </aside>
         </main>
+    </div>
+
+    <nav id="nav-mobile">
+        <button data-vista="acoes" onclick="mudarVista('acoes')"><span class="nav-icone">🎯</span><span id="nav-vez-label">Mestre</span><i id="nav-badge-vez" class="nav-badge" style="display: none;"></i></button>
+        <button data-vista="mapa" class="ativa" onclick="mudarVista('mapa')"><span class="nav-icone">🗺️</span>Mapa</button>
+        <button data-vista="live" onclick="mudarVista('live')"><span class="nav-icone">👥</span>Jogadores</button>
+    </nav>
+
+    <div id="overlay-rede" class="overlay-rede" style="display: none;">
+        <div class="card overlay-card">
+            <div class="spinner"></div>
+            <strong>Conexão perdida</strong>
+            <span class="texto-2">Tentando voltar para a sala... Se o anfitrião fechou o jogo, peça para ele abrir de novo.</span>
+            <button class="btn btn-fantasma" onclick="sairDaSala()">Sair</button>
+        </div>
     </div>
 
     <div id="anuncio" class="anuncio"></div>
@@ -210,7 +284,7 @@
                 <div class="regra-intro"><span>👣</span><div><strong>Opcional na sua vez</strong>Andar 1 casa no mapa.</div></div>
             </div>
             <div id="boas-vindas-ritmo"></div>
-            <p class="texto-2" style="text-align: center;">Fale no chat o que quer fazer, o Mestre aplica!</p>
+            <p id="boas-vindas-dica" class="texto-2" style="text-align: center;">Fale no chat o que quer fazer, o Mestre aplica!</p>
             <button class="btn btn-sucesso btn-lg btn-bloco" onclick="fecharModal('modal-boas-vindas')">Vamos jogar!</button>
         </div>
     </div>
@@ -350,9 +424,31 @@
     <div id="modal-chat" class="modal-overlay" data-fechavel="1">
         <div class="modal" style="max-width: 800px;">
             <button class="fechar-modal" onclick="fecharModal('modal-chat')">✕</button>
-            <h2 class="modal-titulo" style="color: var(--turn-color);">💬 Chat da vez</h2>
+            <h2 id="chat-titulo" class="modal-titulo" style="color: var(--turn-color);">💬 Chat da vez</h2>
             <p id="chat-subtitulo" class="texto-2" style="margin-top: -6px;">Lendo mensagens de: ...</p>
             <div id="chat-jogador-atual" class="chat-caixa"><em class="chat-vazio">Aguardando mensagens...</em></div>
+            <form id="chat-form" class="chat-form" style="display: none;" onsubmit="event.preventDefault(); enviarChat();">
+                <input type="text" id="chat-input" maxlength="200" placeholder="Escreva uma mensagem..." autocomplete="off">
+                <button class="btn btn-primario" type="submit">Enviar</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-sala" class="modal-overlay" data-fechavel="1">
+        <div class="modal" style="max-width: 520px;">
+            <button class="fechar-modal" onclick="fecharModal('modal-sala')">✕</button>
+            <h2 class="modal-titulo">🌐 Sala online</h2>
+            <div id="sala-convite-host" class="painel-sala-modal">
+                <div>
+                    <span class="sala-rotulo">Código</span>
+                    <div class="sala-codigo codigo-grande"></div>
+                    <small class="sala-link"></small>
+                </div>
+                <div class="sala-qr qr"></div>
+            </div>
+            <div class="secao-titulo" style="margin-top: 14px;">Conexões</div>
+            <div id="sala-lista" class="lista-cards" style="margin-top: 8px;"></div>
+            <p class="texto-2">Caiu a internet? É só abrir o mesmo link, no mesmo aparelho e com o mesmo nome, que a pessoa volta para o jogo.</p>
         </div>
     </div>
 
@@ -365,6 +461,12 @@
                 <div class="regra-intro"><span>🏆</span><div><strong>Regra 1</strong>Ganha quem sobreviver por último.</div></div>
                 <div class="regra-intro"><span>🎯</span><div><strong>Regra 2</strong>Na sua vez: 1 ação obrigatória (criar algo) e 1 opcional (andar 1 casa).</div></div>
             </div>
+            <h4 style="color: var(--turn-color); margin-bottom: 6px;">🎮 Modos de jogo</h4>
+            <ul class="lista-ritmo">
+                <li>🖥️ <strong>Um aparelho:</strong> você adiciona os jogadores e controla tudo daqui.</li>
+                <li>🌐 <strong>Online:</strong> você cria a sala e manda o link ou código. Cada amigo joga no próprio celular, tablet ou PC: cria, anda e usa itens pelo aparelho dele. Você continua sendo o Mestre.</li>
+                <li>📺 <strong>Twitch:</strong> o chat da live entra com <code>!join</code> e diz as jogadas; você aplica.</li>
+            </ul>
             <h4 style="color: var(--turn-color); margin-bottom: 6px;">⚡ Ritmo (para não durar horas)</h4>
             <ul class="lista-ritmo">
                 <li>⏱️ <strong>Cronômetro por vez:</strong> depois de criar, sobram só 20s para andar.</li>
@@ -375,11 +477,12 @@
             <h4 style="color: var(--turn-color); margin-bottom: 6px;">⌨️ Atalhos do Mestre</h4>
             <p class="texto-2" style="margin-top: 0;"><kbd>C</kbd> criar · <kbd>S</kbd> sortear · <kbd>E</kbd> editar · <kbd>B</kbd> bloquear · <kbd>T</kbd> chat · <kbd>P</kbd> pausar · <kbd>F</kbd> focar · <kbd>V</kbd> ver mapa · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> concluir vez</p>
             <h4 style="color: var(--turn-color); margin-bottom: 6px;">Entrar</h4>
-            <p style="margin-top: 0;">No chat da Twitch, digite <code>!join</code> enquanto a sala está aberta.</p>
+            <p style="margin-top: 0;">Online: abra o link que o anfitrião mandou, ou toque em <strong>🌐 Entrar numa sala</strong> e digite o código. Twitch: digite <code>!join</code> no chat enquanto a sala está aberta.</p>
             <button class="btn btn-primario btn-bloco" onclick="fecharModal('modal-como-jogar')">Entendi!</button>
         </div>
     </div>
 
-    <script src="script.js?v=3"></script>
+    <script src="rede.js?v=7"></script>
+    <script src="script.js?v=7"></script>
 </body>
 </html>

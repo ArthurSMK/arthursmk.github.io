@@ -12,7 +12,9 @@ const CONFIG_PADRAO = {
     tempestade: true,        // dano automático e crescente em todos
     tempestadeInicio: 4,     // rodada em que a tempestade começa
     tempestadeAumento: 3,    // a cada X rodadas o dano sobe +1
-    limiteRodadas: 12        // 0 = sem limite
+    limiteRodadas: 12,       // 0 = sem limite
+    modo: 'local',           // 'local' (um aparelho) | 'twitch' | 'online'
+    nomeHost: 'Arthur'
 };
 
 const PRESETS = {
@@ -55,6 +57,9 @@ let dadosCasas = novaLoja();
 let historico = [];
 let estadoTurno = { criou: false, moveu: false };
 let jogoAcabou = false;
+let faseJogo = 'menu';   // menu | lobby | sorteio | jogo
+let dadosVitoria = null;
+let modoEscolhido = 'local';
 
 let sorteiosSalvos = [];
 let mapaNetwork = null, nodesMap = null, edgesMap = null;
@@ -66,6 +71,7 @@ let timer = { restante: 0, pausado: false, id: null, esgotado: false };
 let casaSelecionada = null, modoConexao = null, posicaoNovaCasa = null;
 let abaLive = 'regras', abaCriar = 'casa', tipoNovaCasa = 'normal';
 let jogadoresAbertos = new Set();
+let observadorMapa = null;
 const flashes = {};
 
 function novaLoja() { return { "Loja": { id: "Loja", conexoes: [], descricao: "Mercado e Ponto Inicial", cooldowns: [], tipo: 'loja' } }; }
@@ -84,7 +90,19 @@ function algumModalAberto() { return [...document.querySelectorAll('.modal-overl
 function tipoDe(casa) { return TIPOS_CASA[casa && casa.tipo] || TIPOS_CASA.normal; }
 function iconeDe(casa) { return (casa && casa.icone) || tipoDe(casa).icone; }
 function inicial(nome) { return esc((Array.from(String(nome).trim())[0] || '?').toUpperCase()); }
-function avatar(j, tam = '', extra = '') { return `<span class="avatar ${tam} ${extra}" style="--cor:${j.cor || '#cba6f7'}">${inicial(j.nome)}</span>`; }
+function corSegura(c) { return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '#cba6f7'; }
+function avatar(j, tam = '', extra = '') { return `<span class="avatar ${tam} ${extra}" style="--cor:${corSegura(j.cor)}">${inicial(j.nome)}</span>`; }
+const tem = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
+function nomeProibido(n) { return n === '__proto__' || n in Object.prototype; }
+function souHost() { return typeof Rede !== 'undefined' && Rede.papel === 'host'; }
+function souCliente() { return typeof Rede !== 'undefined' && Rede.papel === 'cliente'; }
+function meuJogador() { return souCliente() ? jogadores.find(j => j.nome.toLowerCase() === String(Rede.meuNome).toLowerCase()) || null : null; }
+function ehMinhaVez() {
+    const j = jogadorDaVez();
+    if (!j || j.morto || jogoAcabou) return false;
+    return souCliente() ? j === meuJogador() : true;
+}
+function seloOffline(j) { return j.online === false ? '<span class="selo-offline" title="Desconectado">📴</span>' : ''; }
 
 let audioCtx = null;
 function bip(freq = 880, dur = 0.15) {
@@ -112,12 +130,15 @@ function toast(msg, tipo = 'info') {
 }
 
 const filaAnuncios = []; let anunciando = false;
-// subHtml deve vir já escapado
-function anunciar(titulo, subHtml = '', tipo = 'info', dur = 1800) {
+// sub é texto puro (quebras de linha com \n). O anfitrião repassa para a sala.
+function anunciar(titulo, sub = '', tipo = 'info', dur = 1800) {
+    tipo = ['info', 'vez', 'rodada', 'perigo'].includes(tipo) ? tipo : 'info';
+    dur = Math.min(9000, Math.max(800, Number(dur) || 1800));
+    if (souHost()) Rede.broadcast({ t: 'anuncio', titulo, sub, tipo, dur });
     // Um "Vez de X" novo substitui os que ainda estavam esperando na fila
     if (tipo === 'vez') for (let i = filaAnuncios.length - 1; i >= 0; i--) if (filaAnuncios[i].tipo === 'vez') filaAnuncios.splice(i, 1);
     if (filaAnuncios.length > 4) filaAnuncios.splice(0, filaAnuncios.length - 4);
-    filaAnuncios.push({ titulo, subHtml, tipo, dur });
+    filaAnuncios.push({ titulo: String(titulo), sub: String(sub || ''), tipo, dur });
     if (!anunciando) proximoAnuncio();
 }
 function proximoAnuncio() {
@@ -126,7 +147,7 @@ function proximoAnuncio() {
     if (!a) { anunciando = false; return; }
     anunciando = true;
     el.className = 'anuncio ' + a.tipo;
-    el.innerHTML = `<div class="anuncio-titulo">${esc(a.titulo)}</div>${a.subHtml ? `<div class="anuncio-sub">${a.subHtml}</div>` : ''}`;
+    el.innerHTML = `<div class="anuncio-titulo">${esc(a.titulo)}</div>${a.sub ? `<div class="anuncio-sub">${esc(a.sub).replace(/\n/g, '<br>')}</div>` : ''}`;
     void el.offsetWidth;
     el.classList.add('mostrar');
     setTimeout(() => { el.classList.remove('mostrar'); setTimeout(proximoAnuncio, 320); }, a.dur);
@@ -144,16 +165,17 @@ window.onload = () => {
     document.addEventListener('keydown', atalhosTeclado);
     document.querySelectorAll('.modal-overlay[data-fechavel]').forEach(o => o.addEventListener('mousedown', e => { if (e.target === o) fecharModal(o.id); }));
     if (document.fonts) document.fonts.ready.then(() => mapaNetwork && mapaNetwork.redraw());
+    iniciarInterface();
 };
 
 function salvarJogo() {
-    if (!nodesMap || !mapaNetwork) return;
+    if (!nodesMap || !mapaNetwork || souCliente()) return;
     const pos = mapaNetwork.getPositions();
     const nodes = nodesMap.get().map(n => ({ id: n.id, x: pos[n.id] ? pos[n.id].x : n.x, y: pos[n.id] ? pos[n.id].y : n.y, fixed: n.fixed || false }));
     const edges = edgesMap.get().map(e => ({ id: e.id, from: e.from, to: e.to }));
     const saveObj = {
         versao: 3, configPartida, jogadores, turnoAtualIndex, statusGlobais, itensCriados, regrasAtivas, dadosCasas,
-        rodadaGlobal, eventos, historico, estadoTurno, canalTwitch, nodes, edges
+        rodadaGlobal, eventos, historico, estadoTurno, canalTwitch, nodes, edges, codigoSala: souHost() ? Rede.codigo : null
     };
     try { localStorage.setItem('rpgTwitchSave', JSON.stringify(saveObj)); } catch (e) { console.warn('Falha ao salvar', e); }
 }
@@ -171,6 +193,7 @@ function carregarJogo() {
     rodadaGlobal = data.rodadaGlobal || 1; eventos = data.eventos || []; historico = data.historico || [];
     estadoTurno = data.estadoTurno || { criou: false, moveu: false };
     canalTwitch = data.canalTwitch || "";
+    if (!data.configPartida || !data.configPartida.modo) configPartida.modo = canalTwitch ? 'twitch' : 'local';
     Object.entries(dadosCasas).forEach(([id, c]) => {
         if (!c.cooldowns) c.cooldowns = [];
         if (!c.conexoes) c.conexoes = [];
@@ -181,6 +204,7 @@ function carregarJogo() {
         if (!j.stats) j.stats = {};
         if (!j.cor) j.cor = CORES_JOGADOR[i % CORES_JOGADOR.length];
         j.inventario = j.inventario.map(it => typeof it === 'string' ? { nome: it, efeito: 'Sem efeito', preco: 0 } : it);
+        if (j.remoto) j.online = false; // até reconectar
     });
 
     mudarTela('container-jogo');
@@ -190,10 +214,16 @@ function carregarJogo() {
     jogadoresAbertos = new Set([turnoAtualIndex]);
     limparChatDoTurno();
     reiniciarTimer();
-    if (canalTwitch) conectarTwitchNativo(); else setStatusTwitch('off');
+    faseJogo = 'jogo';
+    if (configPartida.modo === 'online') {
+        hospedarSala(data.codigoSala || undefined).then(c => { toast(`🌐 Sala ${c} aberta de novo — os amigos reconectam sozinhos`, 'sucesso'); aplicarModoNaInterface(); }).catch(() => { });
+    } else if (configPartida.modo === 'twitch' && canalTwitch) conectarTwitchNativo();
+    else setStatusTwitch('local');
+    aplicarModoNaInterface();
     atualizarTudo();
     setTimeout(() => focarNaCasa(jogadorDaVez().local), 300);
     toast('Jogo carregado!', 'sucesso');
+    manterTelaLigada();
 }
 
 // ==========================================
@@ -210,6 +240,7 @@ function fecharPrompt(resultado) { $('modal-prompt').style.display = 'none'; if 
 function mudarTela(idTela) {
     document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativa'));
     $('container-jogo').style.display = 'none';
+    document.body.classList.toggle('em-jogo', idTela === 'container-jogo');
     if (idTela === 'container-jogo') $('container-jogo').style.display = 'flex';
     else $(idTela).classList.add('ativa');
 }
@@ -247,7 +278,9 @@ function atalhosTeclado(e) {
         b: () => abrirModalCooldown(), t: () => abrirModalChat(), p: pausarTimer,
         f: () => focarNaCasa(jogadorDaVez().local), v: centralizarMapa
     };
-    const fn = acoes[e.key.toLowerCase()];
+    const tecla = e.key.toLowerCase();
+    if (souCliente() && !['c', 't', 'f', 'v'].includes(tecla)) return;
+    const fn = acoes[tecla];
     if (fn) { e.preventDefault(); fn(); }
 }
 
@@ -268,8 +301,21 @@ function aplicarPreset(nome) {
     atualizarEstimativa();
 }
 
+function escolherModo(modo) {
+    modoEscolhido = modo;
+    document.querySelectorAll('.modo').forEach(b => b.classList.toggle('selecionado', b.dataset.modo === modo));
+    $('campo-twitch').style.display = modo === 'twitch' ? '' : 'none';
+    $('dica-modo').textContent = {
+        local: '🖥️ Tudo acontece neste aparelho: você adiciona os jogadores e aplica as jogadas.',
+        online: '🌐 Você abre uma sala e manda o link/código. Cada amigo joga no próprio celular, tablet ou PC.',
+        twitch: '📺 O chat da sua live entra com !join e fala as jogadas; você aplica tudo aqui.'
+    }[modo];
+}
+
 function lerConfigDaTela() {
     return {
+        modo: modoEscolhido,
+        nomeHost: ($('config-nome').value.trim().replace(/\s+/g, ' ') || 'Arthur').slice(0, 25),
         maxJogadores: Math.min(10, Math.max(2, num('config-max-jogadores', 4))),
         vidaInicial: Math.max(1, num('config-vida', 6)),
         dinheiroInicial: Math.max(0, num('config-dinheiro', 5)),
@@ -314,18 +360,29 @@ function atualizarEstimativa() {
 // ==========================================
 // LOBBY E TWITCH
 // ==========================================
-function iniciarLobby() {
-    configPartida = lerConfigDaTela();
-    canalTwitch = $('config-twitch-canal').value.trim().toLowerCase()
-        .replace(/^https?:\/\/(www\.)?twitch\.tv\//, '').replace('@', '').replace(/\/.*$/, '');
+async function iniciarLobby() {
+    const cfg = lerConfigDaTela();
+    let canal = '';
+    if (cfg.modo === 'twitch') {
+        canal = $('config-twitch-canal').value.trim().toLowerCase().replace(/^https?:\/\/(www\.)?twitch\.tv\//, '').replace('@', '').replace(/\/.*$/, '');
+        if (!canal) { toast('Digite o nome do seu canal da Twitch.', 'erro'); return; }
+    }
+    configPartida = cfg; canalTwitch = canal;
+    localStorage.setItem('tabuleiroNome', cfg.nomeHost);
 
-    jogadores = []; rodadaGlobal = 1; eventos = []; itensCriados = []; historico = []; jogoAcabou = false;
+    jogadores = []; rodadaGlobal = 1; eventos = []; itensCriados = []; historico = []; jogoAcabou = false; dadosVitoria = null;
     statusGlobais = ["Vida", "Dinheiro"]; regrasAtivas = [...REGRAS_BASE]; dadosCasas = novaLoja();
     estadoTurno = { criou: false, moveu: false };
+    faseJogo = 'lobby';
 
+    $('painel-sala').style.display = 'none';
+    aplicarModoNaInterface();
     atualizarLobby(); mudarTela('tela-lobby'); aceitandoJoins = true;
-    if (canalTwitch !== "") conectarTwitchNativo();
-    else setStatusTwitch('off');
+    if (cfg.modo === 'twitch') conectarTwitchNativo();
+    else if (cfg.modo === 'online') {
+        try { const codigo = await hospedarSala(); mostrarConviteSala(codigo); aplicarModoNaInterface(); }
+        catch (e) { /* status já mostra o erro */ }
+    } else setStatusTwitch('local');
 }
 
 function setStatusTwitch(estado) {
@@ -335,7 +392,8 @@ function setStatusTwitch(estado) {
         ok: [`✅ Conectado à Twitch: ${canalTwitch} (digitem !join)`, "var(--success)", `Twitch: ${canalTwitch}`],
         caiu: ["❌ Conexão caiu. Tentando reconectar...", "var(--accent)", "Reconectando..."],
         erro: ["❌ Erro de conexão com a Twitch.", "var(--accent)", "Erro na Twitch"],
-        off: ["⚠️ Twitch não conectada. Use o botão Adicionar.", "var(--accent)", "Twitch off"]
+        off: ["⚠️ Twitch não conectada. Use o botão Adicionar.", "var(--accent)", "Twitch off"],
+        local: ["🖥️ Um aparelho: adicione os jogadores abaixo.", "var(--texto-2)", "Local"]
     };
     const [txt, cor, curto] = mapa[estado] || mapa.off;
     s.innerText = txt; s.style.color = cor;
@@ -393,25 +451,39 @@ function receberMensagemChat(nick, texto) {
     if (!modalAberto('modal-chat')) { mensagensNaoLidas++; $('notificacao-chat').innerText = mensagensNaoLidas; $('notificacao-chat').style.display = 'flex'; }
 }
 
-function adicionarJogadorGlobal(nick) {
-    nick = String(nick).trim().slice(0, 25);
-    if (!aceitandoJoins || !nick) return;
-    if (jogadores.length >= configPartida.maxJogadores) return;
-    if (jogadores.some(j => j.nome.toLowerCase() === nick.toLowerCase())) return;
+function adicionarJogadorGlobal(nick, extra = {}) {
+    nick = String(nick).trim().replace(/\s+/g, ' ').slice(0, 25);
+    if (!aceitandoJoins) return 'A sala está fechada.';
+    if (!nick || nomeProibido(nick)) return 'Nome inválido.';
+    if (jogadores.length >= configPartida.maxJogadores) return 'A sala está cheia.';
+    if (jogadores.some(j => j.nome.toLowerCase() === nick.toLowerCase())) return 'Já tem alguém com esse nome na sala.';
     const usadas = jogadores.map(j => j.cor);
     const cor = CORES_JOGADOR.find(c => !usadas.includes(c)) || CORES_JOGADOR[jogadores.length % CORES_JOGADOR.length];
-    const novo = { id: jogadores.length, nome: nick, local: "Loja", inventario: [], stats: {}, morto: false, cor };
+    const novo = { id: jogadores.length, nome: nick, local: "Loja", inventario: [], stats: {}, morto: false, cor, ...extra };
     statusGlobais.forEach(s => novo.stats[s] = s === 'Vida' ? configPartida.vidaInicial : s === 'Dinheiro' ? configPartida.dinheiroInicial : 10);
     jogadores.push(novo); atualizarLobby(); bip(700, 0.08);
+    if (souHost()) Rede.agendarEstado();
+    return true;
 }
 
-function simularJoin() { const nick = $('simulador-nick').value.trim(); if (nick) { adicionarJogadorGlobal(nick); $('simulador-nick').value = ''; } }
-function adicionarStreamer() { adicionarJogadorGlobal("Arthur"); }
-function removerDoLobby(i) { jogadores.splice(i, 1); atualizarLobby(); }
+function simularJoin() {
+    const nick = $('simulador-nick').value.trim(); if (!nick) return;
+    const r = adicionarJogadorGlobal(nick);
+    if (r === true) $('simulador-nick').value = ''; else toast(r, 'erro');
+}
+function adicionarStreamer() { const r = adicionarJogadorGlobal(configPartida.nomeHost || 'Arthur'); if (r !== true) toast(r, 'erro'); }
+function removerDoLobby(i) {
+    const j = jogadores[i]; if (!j) return;
+    if (j.remoto && souHost()) Rede.expulsar(j.nome);
+    jogadores.splice(i, 1); atualizarLobby();
+    if (souHost()) { Rede.agendarEstado(); atualizarPillSala(); }
+}
 
 function atualizarLobby() {
     const btn = $('btn-comecar-jogo');
-    $('lista-lobby').innerHTML = jogadores.map((j, i) => `<li>${avatar(j)}<span class="nome">${esc(j.nome)}</span><button class="btn-remover" title="Remover" onclick="removerDoLobby(${i})">✕</button></li>`).join('');
+    $('lista-lobby').innerHTML = jogadores.map((j, i) => `<li>${avatar(j)}<span class="nome">${esc(j.nome)}</span>${j.remoto ? '<span class="tag-online">🌐 online</span>' : ''}<button class="btn-remover" title="Remover" onclick="removerDoLobby(${i})">✕</button></li>`).join('');
+    const hostNaSala = jogadores.some(j => j.nome.toLowerCase() === (configPartida.nomeHost || 'Arthur').toLowerCase());
+    $('btn-entrar-host').style.display = hostNaSala ? 'none' : '';
     $('contador-jogadores').innerText = `Jogadores: ${jogadores.length} / ${configPartida.maxJogadores}`;
     if (jogadores.length >= 2) {
         btn.disabled = false;
@@ -421,6 +493,7 @@ function atualizarLobby() {
 
 function sortearOrdem() {
     aceitandoJoins = false; mudarTela('tela-sorteio');
+    faseJogo = 'sorteio'; if (souHost()) Rede.agendarEstado();
     const roleta = $('roleta-nomes'), listaFinal = $('ordem-final-lista');
     const embaralhados = [...jogadores]; let tempo = 0;
     roleta.style.display = 'block'; listaFinal.style.display = 'none'; $('titulo-sorteio').innerText = "Sorteando a ordem...";
@@ -441,6 +514,7 @@ function sortearOrdem() {
 
 function iniciarJogoDeFato() {
     mudarTela('container-jogo'); turnoAtualIndex = 0; jogoAcabou = false;
+    faseJogo = 'jogo'; aplicarModoNaInterface(); manterTelaLigada();
     renderizarBoasVindas();
     setTimeout(() => {
         criarMapa([{ id: "Loja", x: 0, y: 0 }], []);
@@ -455,11 +529,19 @@ function renderizarBoasVindas() {
     if (c.tempoTurno > 0) extras.push(`⏱️ Cada vez dura <strong>${c.tempoTurno}s</strong>${c.autoPassar ? ' — acabou o tempo, perdeu a vez!' : ''}`);
     if (c.tempestade) extras.push(`🌪️ A partir da rodada <strong>${c.tempestadeInicio}</strong> a Tempestade tira Vida de todo mundo, e piora com o tempo.`);
     if (c.limiteRodadas > 0) extras.push(`🏁 Na rodada <strong>${c.limiteRodadas}</strong> o jogo acaba: vence quem tiver mais Vida.`);
+    $('boas-vindas-dica').textContent = configPartida.modo === 'online'
+        ? 'Na sua vez, toque em ➕ Criar e depois escolha para onde andar (ou toque numa casa destacada no mapa).'
+        : 'Fale no chat o que quer fazer, o Mestre aplica!';
     $('boas-vindas-ritmo').innerHTML = extras.length ? `<div class="ritmo-box"><strong style="color: var(--turn-color);">⚡ Ritmo da partida</strong><br>${extras.join('<br>')}</div>` : '';
 }
 
 function voltarAoMenu() {
-    fecharModal('modal-vitoria'); localStorage.removeItem('rpgTwitchSave'); window.location.reload();
+    fecharModal('modal-vitoria');
+    if (souCliente()) { Rede.sair(); location.href = location.pathname; return; }
+    localStorage.removeItem('rpgTwitchSave');
+    if (souHost()) Rede.sair();
+    faseJogo = 'menu';
+    location.href = location.pathname;
 }
 
 // ==========================================
@@ -514,7 +596,7 @@ function desenharCasa({ ctx, id, x, y, state }) {
     const atual = jogadorDaVez();
     const aqui = jogadores.filter(j => !j.morto && j.local === id);
     const ehVez = atual && !atual.morto && atual.local === id;
-    const alcancavel = podeAndarPara(id);
+    const alcancavel = podeAndarPara(id) && (!souCliente() || ehMinhaVez());
     const bloqueadoProAtual = atual && bloqueio(id, atual);
     const conectando = modoConexao && modoConexao !== id;
 
@@ -613,26 +695,45 @@ function noDoMapa(id, x, y, fixed) {
     return n;
 }
 
-function criarMapa(nodes, edges) {
-    nodesMap = new vis.DataSet(nodes.map(n => noDoMapa(n.id, n.x, n.y, n.fixed)));
+function criarMapa(nodes, edges, cliente = false) {
+    if (mapaNetwork) { try { mapaNetwork.destroy(); } catch (e) { } }
+    nodesMap = new vis.DataSet(nodes.map(n => noDoMapa(n.id, n.x, n.y, cliente ? { x: true, y: true } : n.fixed)));
     edgesMap = new vis.DataSet(edges);
     const options = {
         nodes: { shape: 'custom', ctxRenderer: desenharCasa },
         edges: { width: 2.5, color: { color: '#3b3b55', highlight: '#cdd6f4', hover: '#6c7086' }, smooth: false, selectionWidth: 0 },
-        physics: { enabled: true, solver: 'barnesHut', barnesHut: { gravitationalConstant: -16000, centralGravity: 0.12, springLength: 270, springConstant: 0.025, damping: 0.45, avoidOverlap: 1 }, stabilization: { iterations: 120 } },
-        interaction: { hover: true, selectConnectedEdges: false, zoomSpeed: 0.6, tooltipDelay: 300 }
+        physics: cliente ? { enabled: false } : { enabled: true, solver: 'barnesHut', barnesHut: { gravitationalConstant: -16000, centralGravity: 0.12, springLength: 270, springConstant: 0.025, damping: 0.45, avoidOverlap: 1 }, stabilization: { iterations: 120 } },
+        interaction: { hover: !ehToque(), dragNodes: !cliente, selectConnectedEdges: false, zoomSpeed: 0.6, tooltipDelay: 300 }
     };
     mapaNetwork = new vis.Network($('tabuleiro-visual'), { nodes: nodesMap, edges: edgesMap }, options);
-    mapaNetwork.on("dragStart", p => { if (p.nodes.length > 0) nodesMap.update({ id: p.nodes[0], fixed: false }); });
-    mapaNetwork.on("dragEnd", p => { if (p.nodes.length > 0) { nodesMap.update({ id: p.nodes[0], fixed: { x: true, y: true } }); salvarJogo(); } });
+    // Acompanha mudanças de tamanho (girar o celular, trocar de aba no celular, redimensionar janela)
+    if (window.ResizeObserver) {
+        if (observadorMapa) observadorMapa.disconnect();
+        let tamAnterior = '';
+        observadorMapa = new ResizeObserver(([e]) => {
+            const { width, height } = e.contentRect;
+            if (!width || !height || !mapaNetwork) return;
+            const tam = `${Math.round(width)}x${Math.round(height)}`;
+            if (tam === tamAnterior) return;
+            const primeira = !tamAnterior; tamAnterior = tam;
+            mapaNetwork.setSize('100%', '100%'); mapaNetwork.redraw();
+            if (!primeira) centralizarMapa();
+        });
+        observadorMapa.observe($('tabuleiro-visual'));
+    }
+    if (!cliente) {
+        mapaNetwork.on("dragStart", p => { if (p.nodes.length > 0) nodesMap.update({ id: p.nodes[0], fixed: false }); });
+        mapaNetwork.on("dragEnd", p => { if (p.nodes.length > 0) { nodesMap.update({ id: p.nodes[0], fixed: { x: true, y: true } }); salvarJogo(); if (souHost()) Rede.agendarEstado(); } });
+        mapaNetwork.on("stabilized", () => { if (souHost()) Rede.agendarEstado(); });
+    }
     mapaNetwork.on("click", p => {
         if (modoConexao) { if (p.nodes.length) conectarCasas(modoConexao, p.nodes[0]); return; }
         if (p.nodes.length) selecionarCasa(p.nodes[0]); else fecharInfoCasa();
     });
     mapaNetwork.on("doubleClick", p => {
         if (modoConexao) return;
-        if (p.nodes.length) { if (podeAndarPara(p.nodes[0])) moverJogador(p.nodes[0]); }
-        else abrirCriar('casa', p.pointer.canvas);
+        if (p.nodes.length) { if (podeAndarPara(p.nodes[0]) && ehMinhaVez()) moverJogador(p.nodes[0]); }
+        else if (ehMinhaVez()) abrirCriar('casa', p.pointer.canvas);
     });
     mapaNetwork.on("hoverNode", () => { $('tabuleiro-visual').style.cursor = 'pointer'; });
     mapaNetwork.on("blurNode", () => { $('tabuleiro-visual').style.cursor = ''; });
@@ -690,7 +791,26 @@ function renderizarInfoCasa() {
     const tipos = Object.entries(TIPOS_CASA).filter(([k]) => k !== 'loja' || id === 'Loja')
         .map(([k, t]) => `<button class="chip-tipo ${casa.tipo === k ? 'ativo' : ''}" style="--cor:${t.cor}" onclick="mudarTipoCasa(${jsArg(id)}, '${k}')">${t.icone} ${t.nome}</button>`).join('');
 
+    const cliente = souCliente();
     let acoes = '';
+    if (cliente) {
+        if (alcancavel && ehMinhaVez()) acoes = `<button class="btn btn-amarelo largo" onclick="moverJogador(${jsArg(id)})">➜ Andar para cá</button>`;
+        div.innerHTML = `
+        <div class="info-cabeca" style="--cor:${tipo.cor}">
+            <span class="info-icone">${esc(iconeDe(casa))}</span>
+            <div><h3>${esc(id)}</h3><span class="info-tipo">${tipo.nome}</span></div>
+            <button class="info-fechar" onclick="fecharInfoCasa()" title="Fechar">✕</button>
+        </div>
+        <div class="info-corpo">
+            ${casa.descricao ? `<p class="info-desc">${esc(casa.descricao)}</p>` : ''}
+            <div class="info-sec"><label>Quem está aqui</label><div class="info-lista">${pessoas}</div></div>
+            <div class="info-sec"><label>Caminhos</label><div class="info-lista">${casa.conexoes.map(c => `<span class="info-chip">${esc(iconeDe(dadosCasas[c]))} ${esc(c)}</span>`).join('') || '<span class="vazio" style="padding:0;">Sem caminhos</span>'}</div></div>
+            ${casa.cooldowns.length ? `<div class="info-sec"><label>Bloqueios</label><div class="info-lista">${casa.cooldowns.map(b => `<span class="info-chip">🔒 ${esc(b.alvo)} · ${b.turnos}R</span>`).join('')}</div></div>` : ''}
+            ${acoes ? `<div class="info-acoes">${acoes}</div>` : ''}
+        </div>`;
+        div.style.display = 'block';
+        return;
+    }
     if (alcancavel) acoes += `<button class="btn btn-amarelo largo" onclick="moverJogador(${jsArg(id)})">➜ Andar com ${esc(atual.nome)} para cá</button>`;
     else if (atual && !atual.morto && atual.local !== id) acoes += `<button class="btn btn-fantasma largo" onclick="teleportarPara(${turnoAtualIndex}, ${jsArg(id)})">🌀 Teleportar ${esc(atual.nome)} para cá</button>`;
     acoes += `<button class="btn btn-info" onclick="iniciarConexao(${jsArg(id)})">🔗 Novo caminho</button>`;
@@ -720,7 +840,7 @@ function mudarTipoCasa(id, tipo) { if (!dadosCasas[id]) return; dadosCasas[id].t
 async function renomearCasa(id) {
     const novo = (await mostrarPrompt(`Novo nome para "${id}":`, id) || '').trim();
     if (!novo || novo === id) return;
-    if (dadosCasas[novo]) { toast('Já existe uma casa com esse nome.', 'erro'); return; }
+    if (nomeProibido(novo) || tem(dadosCasas, novo)) { toast('Já existe uma casa com esse nome.', 'erro'); return; }
     const pos = mapaNetwork.getPositions([id])[id];
     dadosCasas[novo] = { ...dadosCasas[id], id: novo };
     delete dadosCasas[id];
@@ -776,6 +896,7 @@ function iniciarTurno() {
 }
 
 function limparChatDoTurno() {
+    if (configPartida.modo === 'online') return; // no online o chat é da sala inteira
     const j = jogadorDaVez(); if (!j) return;
     $('chat-subtitulo').innerText = `Lendo mensagens de: ${j.nome}`;
     $('chat-jogador-atual').innerHTML = `<em class="chat-vazio">Aguardando mensagens de ${esc(j.nome)}...</em>`;
@@ -783,6 +904,12 @@ function limparChatDoTurno() {
 }
 
 async function passarTurno(forcado = false) {
+    if (souCliente()) {
+        if (!ehMinhaVez()) return;
+        if (!estadoTurno.criou && !(await mostrarConfirmacao('Você ainda não criou nada (ação obrigatória). Passar a vez mesmo assim?'))) return;
+        Rede.enviarAcao({ a: 'concluir' });
+        return;
+    }
     if (jogoAcabou || vivos().length <= 1) return;
     const atual = jogadorDaVez();
     if (!forcado && !estadoTurno.criou && !atual.morto) {
@@ -802,7 +929,7 @@ async function passarTurno(forcado = false) {
 
     iniciarTurno();
     atualizarTudo(); focarNaCasa(jogadorDaVez().local);
-    anunciar(`Vez de ${jogadorDaVez().nome}`, `📍 ${esc(jogadorDaVez().local)}`, 'vez', 1500);
+    anunciar(`Vez de ${jogadorDaVez().nome}`, `📍 ${jogadorDaVez().local}`, 'vez', 1500);
 }
 
 // Retorna true se o jogo terminou.
@@ -813,7 +940,7 @@ function novaRodada() {
 
     if (configPartida.limiteRodadas > 0 && rodadaGlobal > configPartida.limiteRodadas) { finalizarPorLimite(); return true; }
 
-    eventos.forEach(e => { if (rodadaGlobal % e.frequencia === 0) msgs.push(`⏰ ${esc(e.mensagem)}`); });
+    eventos.forEach(e => { if (rodadaGlobal % e.frequencia === 0) msgs.push(`⏰ ${e.mensagem}`); });
 
     Object.values(dadosCasas).forEach(casa => {
         casa.cooldowns.forEach(c => c.turnos--);
@@ -823,11 +950,11 @@ function novaRodada() {
     const dano = danoTempestade(rodadaGlobal);
     if (dano > 0 && statusGlobais.includes('Vida')) {
         vivos().forEach((j, _, arr) => { j.stats['Vida'] -= dano; flashes[jogadores.indexOf(j)] = { tipo: 'dano', valor: -dano, ts: Date.now() }; });
-        msgs.push(`🌪️ <b style="color:var(--accent)">TEMPESTADE!</b> Todos perderam <b>${dano}</b> de Vida.`);
+        msgs.push(`🌪️ TEMPESTADE! Todos perderam ${dano} de Vida.`);
         addHistorico(`🌪️ Tempestade: todos perderam ${dano} de Vida.`);
         perigo = true;
     } else if (configPartida.tempestade && rodadaGlobal === configPartida.tempestadeInicio - 1) {
-        msgs.push(`🌪️ A Tempestade chega na <b>próxima</b> rodada!`);
+        msgs.push(`🌪️ A Tempestade chega na próxima rodada!`);
     }
 
     const semVida = vivos().filter(j => j.stats['Vida'] !== undefined && j.stats['Vida'] <= 0);
@@ -835,12 +962,12 @@ function novaRodada() {
         finalizarPorPontos("🌪️ A Tempestade derrubou todo mundo! Quem resistiu mais foi...", `Todos caíram juntos na rodada ${rodadaGlobal}.`);
         return true;
     }
-    if (semVida.length) { msgs.push(`☠️ Sem vida: <b>${semVida.map(j => esc(j.nome)).join(', ')}</b> — o Mestre decide (um item pode salvar!)`); perigo = true; }
+    if (semVida.length) { msgs.push(`☠️ Sem vida: ${semVida.map(j => j.nome).join(', ')} — o Mestre decide (um item pode salvar!)`); perigo = true; }
 
-    if (configPartida.limiteRodadas > 0 && rodadaGlobal === configPartida.limiteRodadas) msgs.push(`🏁 <b>ÚLTIMA RODADA!</b> No fim dela vence quem tiver mais Vida.`);
+    if (configPartida.limiteRodadas > 0 && rodadaGlobal === configPartida.limiteRodadas) msgs.push(`🏁 ÚLTIMA RODADA! No fim dela vence quem tiver mais Vida.`);
 
     bip(520, 0.3);
-    anunciar(`Rodada ${rodadaGlobal}`, msgs.join('<br>'), perigo ? 'perigo' : 'rodada', msgs.length ? 2500 + msgs.length * 900 : 1400);
+    anunciar(`Rodada ${rodadaGlobal}`, msgs.join('\n'), perigo ? 'perigo' : 'rodada', msgs.length ? 2500 + msgs.length * 900 : 1400);
     return false;
 }
 
@@ -865,6 +992,8 @@ function finalizarPorPontos(sub, rodape) {
 
 function mostrarVitoria(titulo, sub, nome, rodape, cor) {
     jogoAcabou = true; pararTimer();
+    dadosVitoria = { titulo, sub, nome, rodape, cor };
+    if (souHost()) Rede.agendarEstado();
     $('vitoria-titulo').innerText = titulo; $('vitoria-sub').innerText = sub;
     $('vencedor-nome').innerText = nome; $('vencedor-nome').style.color = cor || '#fff';
     $('vitoria-rodape').innerText = rodape;
@@ -928,6 +1057,7 @@ function tickTimer() {
 }
 
 function renderizarTimer() {
+    if (souHost()) Rede.enviarTimer();
     const anel = $('banner-timer'), m = $('timer-master');
     if (configPartida.tempoTurno <= 0 || jogadores.length === 0) { anel.style.display = 'none'; $('controles-timer').style.display = 'none'; return; }
     anel.style.display = ''; $('controles-timer').style.display = 'flex';
@@ -960,6 +1090,13 @@ function registrarCriacao(descricao) {
 }
 
 async function moverJogador(destino) {
+    if (souCliente()) {
+        if (!ehMinhaVez()) return toast('Espere a sua vez.', 'erro');
+        if (estadoTurno.moveu) return toast('Você já andou nesta vez.', 'erro');
+        if (!podeAndarPara(destino)) return toast('Não dá para andar até lá agora.', 'erro');
+        Rede.enviarAcao({ a: 'mover', destino });
+        return;
+    }
     if (estadoTurno.moveu) { toast("Já andou neste turno. Use 🌀 Teleportar para eventos.", 'erro'); return; }
     if (!podeAndarPara(destino)) { toast("Não dá para andar até lá agora.", 'erro'); return; }
     const j = jogadorDaVez();
@@ -1001,27 +1138,32 @@ function alterarStatus(index, atr, val, ev) {
     jogadores[index].stats[atr] += val;
     if (atr === 'Vida') flashes[index] = { tipo: val < 0 ? 'dano' : 'cura', valor: val, ts: Date.now() };
     atualizarHUD(); atualizarBanner(); salvarJogo();
+    if (souHost()) Rede.agendarEstado();
 }
 
 function toggleJogador(i) { jogadoresAbertos.has(i) ? jogadoresAbertos.delete(i) : jogadoresAbertos.add(i); atualizarHUD(); }
 
 async function comprarItemDaLoja(itemIndex) {
-    const jogador = jogadorDaVez(), item = itensCriados[itemIndex]; if (!item) return;
+    if (souCliente()) { Rede.enviarAcao({ a: 'comprar', item: itemIndex }); return; }
+    const jogador = jogadorDaVez(), item = itensCriados[itemIndex];
+    if (!item) return 'Esse item não existe mais.';
     if (jogador.stats["Dinheiro"] !== undefined) {
-        if (jogador.stats["Dinheiro"] < item.preco) { toast(`Dinheiro insuficiente! Custa 💰${item.preco}.`, 'erro'); return; }
+        if (jogador.stats["Dinheiro"] < item.preco) { const m = `Dinheiro insuficiente! Custa 💰${item.preco}.`; toast(m, 'erro'); return m; }
         jogador.stats["Dinheiro"] -= item.preco;
     }
     jogador.inventario.push({ ...item }); itensCriados.splice(itemIndex, 1);
     addHistorico(`🛒 ${jogador.nome} comprou ${item.nome}.`);
     toast(`🛒 ${jogador.nome} comprou ${item.nome}`, 'sucesso');
     atualizarTudo();
+    return true;
 }
 
 function usarItem(jogadorIndex, itemIndex) {
+    if (souCliente()) { Rede.enviarAcao({ a: 'usar', item: itemIndex }); return; }
     const item = jogadores[jogadorIndex].inventario[itemIndex]; if (!item) return;
     jogadores[jogadorIndex].inventario.splice(itemIndex, 1);
     addHistorico(`✨ ${jogadores[jogadorIndex].nome} usou ${item.nome}.`);
-    anunciar(`✨ ${jogadores[jogadorIndex].nome} usou ${item.nome}`, item.efeito && item.efeito !== 'Nenhum' ? esc(item.efeito) : '', 'info', 2200);
+    anunciar(`✨ ${jogadores[jogadorIndex].nome} usou ${item.nome}`, item.efeito && item.efeito !== 'Nenhum' ? item.efeito : '', 'info', 2200);
     atualizarTudo();
 }
 
@@ -1132,6 +1274,8 @@ function sortear(tipo) {
 // ==========================================
 function abrirCriar(aba = abaCriar, posicao = null) {
     if (jogoAcabou) return;
+    if (souCliente() && !ehMinhaVez()) { toast('Espere a sua vez para criar.', 'erro'); return; }
+    if (souCliente() && estadoTurno.criou) { toast('Você já criou algo nesta vez.', 'erro'); return; }
     posicaoNovaCasa = posicao;
     $('casa-posicao-aviso').style.display = posicao ? 'block' : 'none';
     atualizarSelectsDeCasas();
@@ -1162,69 +1306,99 @@ function renderizarAvisoCriacao() {
     div.className = 'aviso-criacao' + (estadoTurno.criou ? ' ja-criou' : '');
 }
 
-async function criarNovoStatus() {
-    const nome = $('novo-status-nome').value.trim(), valorInicial = parseInt($('novo-status-valor').value) || 0;
-    if (!nome) { toast("Preencha o nome do status.", 'erro'); return; }
-    if (statusGlobais.includes(nome)) { toast("Esse status já existe.", 'erro'); return; }
-    if (!(await podeCriar())) return;
-    statusGlobais.push(nome); jogadores.forEach(j => j.stats[nome] = valorInicial);
-    registrarCriacao(`o status "${nome}"`);
-    $('novo-status-nome').value = ''; $('novo-status-valor').value = '';
-    fecharModal('modal-criar'); atualizarTudo();
-}
-
-async function criarRegra() {
-    const i = $('regra-texto'); if (i.value.trim() === '') { toast("A regra não pode ser vazia.", 'erro'); return; }
-    if (!(await podeCriar())) return;
-    regrasAtivas.push(i.value.trim());
-    registrarCriacao(`a regra ${regrasAtivas.length}`);
-    anunciar(`📜 Nova regra!`, esc(i.value.trim()), 'rodada', 3000);
-    i.value = ''; fecharModal('modal-criar'); mudarAba('regras'); atualizarTudo();
-}
-
-async function criarItem() {
-    const n = $('item-nome').value.trim(), e = $('item-efeito').value.trim(), pStr = $('item-preco').value.trim();
-    if (!n) { toast("Dê um nome para o item!", 'erro'); return; }
-    if (!(await podeCriar())) return;
-    itensCriados.push({ nome: n, efeito: e || "Nenhum", preco: Math.max(0, parseInt(pStr) || 0) });
-    registrarCriacao(`o item "${n}"`);
-    $('item-nome').value = ''; $('item-efeito').value = ''; $('item-preco').value = '';
-    fecharModal('modal-criar'); mudarAba('loja'); atualizarTudo();
-}
-
-async function criarCasa() {
-    const nome = $('casa-nome').value.trim(), descricao = $('casa-efeito-master').value.trim(), icone = $('casa-icone').value.trim();
-    if (!nome) { toast("Dê um nome para a casa!", 'erro'); return; }
-    if (dadosCasas[nome]) { toast("Esta casa já existe!", 'erro'); return; }
-    const con1 = $('casa-conexao1').value, con2 = $('casa-conexao2').value;
-    const pos = posicaoNovaCasa;
-    if (!(await podeCriar())) return;
-
-    dadosCasas[nome] = { id: nome, conexoes: [], descricao: descricao || "", cooldowns: [], tipo: tipoNovaCasa, icone: icone || undefined };
-    let x, y;
-    if (pos) { x = pos.x; y = pos.y; }
-    else if (con1 && mapaNetwork) {
-        const p = mapaNetwork.getPositions([con1])[con1] || { x: 0, y: 0 };
-        const ang = Math.random() * Math.PI * 2; x = p.x + Math.cos(ang) * 260; y = p.y + Math.sin(ang) * 200;
+// Lê o formulário e envia (convidado) ou executa (anfitrião / um aparelho).
+async function enviarCriacao(tipo, dados, limpar) {
+    if (souCliente()) {
+        if (!ehMinhaVez()) { toast('Espere a sua vez.', 'erro'); return; }
+        if (estadoTurno.criou) { toast('Você já criou algo nesta vez.', 'erro'); return; }
+        const obrigatorio = { casa: dados.nome, item: dados.nome, regra: dados.texto, status: dados.nome, evento: dados.mensagem && dados.frequencia }[tipo];
+        if (!String(obrigatorio || '').trim()) { toast('Preencha os campos obrigatórios.', 'erro'); return; }
+        if (tipo === 'casa' && tem(dadosCasas, dados.nome.trim())) { toast('Já existe uma casa com esse nome!', 'erro'); return; }
+        Rede.enviarAcao({ a: 'criar', tipo, dados });
+        limpar(); fecharModal('modal-criar');
+        return;
     }
-    nodesMap.add(noDoMapa(nome, x, y, pos ? { x: true, y: true } : false));
-    [con1, con2].filter((c, i, arr) => c && dadosCasas[c] && c !== nome && arr.indexOf(c) === i).forEach(c => {
-        edgesMap.add({ from: c, to: nome }); dadosCasas[nome].conexoes.push(c); dadosCasas[c].conexoes.push(nome);
-    });
-    registrarCriacao(`a casa "${nome}"`);
-    $('casa-nome').value = ''; $('casa-efeito-master').value = ''; $('casa-icone').value = ''; $('casa-conexao2').value = '';
-    fecharModal('modal-criar'); atualizarTudo();
-    setTimeout(() => focarNaCasa(nome), 300);
+    const r = await executarCriacao(tipo, dados, true);
+    if (r === true) { limpar(); fecharModal('modal-criar'); }
+    else if (r) toast(r, 'erro');
 }
 
-async function criarEvento() {
-    const msg = $('evento-msg').value.trim(), turnos = parseInt($('evento-turnos').value);
-    if (!msg || !turnos || turnos < 1) { toast("Preencha a mensagem e a frequência.", 'erro'); return; }
-    if (!(await podeCriar())) return;
-    eventos.push({ mensagem: msg, frequencia: turnos });
-    registrarCriacao(`um lembrete (a cada ${turnos} rodadas)`);
-    $('evento-msg').value = ''; $('evento-turnos').value = '';
-    fecharModal('modal-criar'); atualizarTudo();
+// Valida e aplica uma criação. "local" = feita pelo Mestre neste aparelho.
+// Retorna true, uma mensagem de erro, ou false (cancelado).
+async function executarCriacao(tipo, d, local) {
+    if (jogoAcabou) return 'O jogo acabou.';
+    d = d && typeof d === 'object' ? d : {};
+    const txt = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+    let aplicar;
+
+    if (tipo === 'casa') {
+        const nome = txt(d.nome, 40);
+        if (!nome) return 'Dê um nome para a casa!';
+        if (nomeProibido(nome) || tem(dadosCasas, nome)) return 'Já existe uma casa com esse nome!';
+        const tipoCasa = tem(TIPOS_CASA, d.tipo) && d.tipo !== 'loja' ? d.tipo : 'normal';
+        const cons = [d.con1, d.con2].map(c => txt(c, 40)).filter((c, i, arr) => c && tem(dadosCasas, c) && arr.indexOf(c) === i);
+        const pos = d.pos && Number.isFinite(+d.pos.x) && Number.isFinite(+d.pos.y) ? { x: +d.pos.x, y: +d.pos.y } : null;
+        const icone = txt(d.icone, 4), descricao = txt(d.descricao, 120);
+        aplicar = () => {
+            dadosCasas[nome] = { id: nome, conexoes: [], descricao, cooldowns: [], tipo: tipoCasa };
+            if (icone) dadosCasas[nome].icone = icone;
+            let x, y;
+            if (pos) { x = pos.x; y = pos.y; }
+            else if (cons[0] && mapaNetwork) {
+                const p = mapaNetwork.getPositions([cons[0]])[cons[0]] || { x: 0, y: 0 };
+                const ang = Math.random() * Math.PI * 2; x = p.x + Math.cos(ang) * 260; y = p.y + Math.sin(ang) * 200;
+            }
+            nodesMap.add(noDoMapa(nome, x, y, pos ? { x: true, y: true } : false));
+            cons.forEach(c => { edgesMap.add({ from: c, to: nome }); dadosCasas[nome].conexoes.push(c); dadosCasas[c].conexoes.push(nome); });
+            registrarCriacao(`a casa "${nome}"`);
+            setTimeout(() => focarNaCasa(nome), 300);
+        };
+    } else if (tipo === 'item') {
+        const nome = txt(d.nome, 40);
+        if (!nome) return 'Dê um nome para o item!';
+        const efeito = txt(d.efeito, 120) || 'Nenhum', preco = Math.min(9999, Math.max(0, parseInt(d.preco) || 0));
+        aplicar = () => { itensCriados.push({ nome, efeito, preco }); registrarCriacao(`o item "${nome}"`); mudarAba('loja'); };
+    } else if (tipo === 'regra') {
+        const texto = txt(d.texto, 240);
+        if (!texto) return 'A regra não pode ser vazia.';
+        aplicar = () => { regrasAtivas.push(texto); registrarCriacao(`a regra ${regrasAtivas.length}`); anunciar('📜 Nova regra!', texto, 'rodada', 3000); mudarAba('regras'); };
+    } else if (tipo === 'status') {
+        const nome = txt(d.nome, 20);
+        if (!nome) return 'Preencha o nome do status.';
+        if (nomeProibido(nome) || statusGlobais.some(x => x.toLowerCase() === nome.toLowerCase())) return 'Esse status já existe.';
+        const valor = Math.max(-9999, Math.min(9999, parseInt(d.valor) || 0));
+        aplicar = () => { statusGlobais.push(nome); jogadores.forEach(j => j.stats[nome] = valor); registrarCriacao(`o status "${nome}"`); };
+    } else if (tipo === 'evento') {
+        const msg = txt(d.mensagem, 120), freq = Math.min(99, parseInt(d.frequencia) || 0);
+        if (!msg || freq < 1) return 'Preencha a mensagem e a frequência.';
+        aplicar = () => { eventos.push({ mensagem: msg, frequencia: freq }); registrarCriacao(`um lembrete (a cada ${freq} rodadas)`); };
+    } else return 'Tipo de criação inválido.';
+
+    if (estadoTurno.criou) {
+        if (!local) return 'Você já criou algo nesta vez.';
+        if (!(await podeCriar())) return false;
+    }
+    aplicar();
+    atualizarTudo();
+    return true;
+}
+
+function criarCasa() {
+    enviarCriacao('casa', { nome: $('casa-nome').value, descricao: $('casa-efeito-master').value, icone: $('casa-icone').value, tipo: tipoNovaCasa, con1: $('casa-conexao1').value, con2: $('casa-conexao2').value, pos: posicaoNovaCasa },
+        () => { $('casa-nome').value = ''; $('casa-efeito-master').value = ''; $('casa-icone').value = ''; $('casa-conexao2').value = ''; });
+}
+function criarItem() {
+    enviarCriacao('item', { nome: $('item-nome').value, efeito: $('item-efeito').value, preco: $('item-preco').value },
+        () => { $('item-nome').value = ''; $('item-efeito').value = ''; $('item-preco').value = ''; });
+}
+function criarRegra() { enviarCriacao('regra', { texto: $('regra-texto').value }, () => { $('regra-texto').value = ''; }); }
+function criarNovoStatus() {
+    enviarCriacao('status', { nome: $('novo-status-nome').value, valor: $('novo-status-valor').value },
+        () => { $('novo-status-nome').value = ''; $('novo-status-valor').value = ''; });
+}
+function criarEvento() {
+    enviarCriacao('evento', { mensagem: $('evento-msg').value, frequencia: $('evento-turnos').value },
+        () => { $('evento-msg').value = ''; $('evento-turnos').value = ''; });
 }
 
 function atualizarSelectsDeCasas() {
@@ -1240,9 +1414,11 @@ function atualizarSelectsDeCasas() {
 function atualizarTudo() {
     if (jogadores.length === 0) return;
     atualizarBanner(); atualizarHUD(); atualizarTurnoUI(); atualizarMarcadoresNoMapa();
-    renderizarRegrasLive(); renderizarLoja(); renderizarHistorico(); renderizarTimer();
+    renderizarRegrasLive(); renderizarLoja(); renderizarHistorico(); renderizarTimer(); atualizarNavMobile();
     if (casaSelecionada) renderizarInfoCasa();
+    if (souCliente()) return; // o anfitrião decide fim de jogo e salva
     salvarJogo();
+    if (souHost()) { Rede.agendarEstado(); atualizarPillSala(); }
 
     if (jogoAcabou) return;
     const v = vivos();
@@ -1264,30 +1440,41 @@ function atualizarBanner() {
     if (!configPartida.tempestade) { t.style.display = 'none'; return; }
     t.style.display = '';
     const danoAgora = danoTempestade(rodadaGlobal), danoProx = danoTempestade(rodadaGlobal + 1);
-    if (danoAgora > 0) { t.textContent = `🌪️ −${danoAgora} Vida/rodada` + (danoProx > danoAgora ? ` · próx. −${danoProx}` : ''); t.className = 'pill tempestade-ativa'; }
-    else { const faltam = configPartida.tempestadeInicio - rodadaGlobal; t.textContent = `🌪️ Tempestade em ${faltam} rodada${faltam > 1 ? 's' : ''}`; t.className = 'pill'; }
+    if (danoAgora > 0) {
+        t.innerHTML = `🌪️ −${danoAgora}<span class="longo"> Vida/rodada${danoProx > danoAgora ? ` · próx. −${danoProx}` : ''}</span>`;
+        t.title = `Tempestade: −${danoAgora} de Vida por rodada`; t.className = 'pill tempestade-ativa';
+    } else {
+        const faltam = configPartida.tempestadeInicio - rodadaGlobal;
+        t.innerHTML = `🌪️<span class="longo"> Tempestade em</span> ${faltam}<span class="longo"> rodada${faltam > 1 ? 's' : ''}</span>`;
+        t.title = `A Tempestade começa em ${faltam} rodada(s)`; t.className = 'pill';
+    }
 }
 
 function atualizarTurnoUI() {
     const j = jogadorDaVez();
     const casa = dadosCasas[j.local];
+    const cliente = souCliente(), minha = ehMinhaVez(), podeAgir = !cliente || minha;
+
+    $('turno-card').classList.toggle('minha-vez', cliente && minha);
     $('turno-cabeca').innerHTML = `${avatar(j, 'lg')}
-        <div class="info"><div class="turno-rotulo">Vez de</div><div class="turno-nome">${esc(j.nome)}</div>
+        <div class="info"><div class="turno-rotulo">${cliente && minha ? '🎯 Sua vez!' : 'Vez de'}</div><div class="turno-nome">${esc(j.nome)} ${seloOffline(j)}</div>
         <div class="turno-local">${esc(iconeDe(casa))} ${esc(j.local)}</div></div>`;
+    $('aguardando-vez').style.display = cliente && !minha ? '' : 'none';
+    $('aguardando-vez').innerHTML = jogoAcabou ? '🏁 A partida acabou.' : `⏳ Aguardando <strong>${esc(j.nome)}</strong> jogar...`;
 
     $('checklist-turno').innerHTML = `
         <div class="passo obrigatorio ${estadoTurno.criou ? 'feito' : 'pendente'}">
             <div class="passo-num">${estadoTurno.criou ? '✓' : '1'}</div>
             <div class="passo-txt"><strong>Criar algo</strong><small>Obrigatório · casa, item, regra, status ou lembrete</small></div>
-            <button class="btn ${estadoTurno.criou ? 'btn-fantasma' : 'btn-amarelo'} btn-sm" onclick="abrirCriar()">${estadoTurno.criou ? 'Outro' : '➕ Criar'}</button>
+            ${podeAgir && !(cliente && estadoTurno.criou) ? `<button class="btn ${estadoTurno.criou ? 'btn-fantasma' : 'btn-amarelo'} btn-sm" onclick="abrirCriar()">${estadoTurno.criou ? 'Outro' : '➕ Criar'}</button>` : ''}
         </div>
         <div class="passo ${estadoTurno.moveu ? 'feito' : 'pendente'}">
             <div class="passo-num">${estadoTurno.moveu ? '✓' : '2'}</div>
-            <div class="passo-txt"><strong>Andar 1 casa</strong><small>${estadoTurno.moveu ? `Foi para ${esc(j.local)}` : 'Opcional · escolha abaixo ou clique no mapa'}</small></div>
+            <div class="passo-txt"><strong>Andar 1 casa</strong><small>${estadoTurno.moveu ? `Foi para ${esc(j.local)}` : 'Opcional · escolha abaixo ou toque numa casa'}</small></div>
         </div>`;
 
     const div = $('opcoes-movimento');
-    if (estadoTurno.moveu) div.innerHTML = '';
+    if (estadoTurno.moveu || !podeAgir) div.innerHTML = '';
     else {
         const conectados = casa ? casa.conexoes : [];
         div.innerHTML = conectados.length === 0
@@ -1299,7 +1486,7 @@ function atualizarTurnoUI() {
     }
 
     const avisoLoja = $('aviso-loja');
-    if (j.local === 'Loja') {
+    if (j.local === 'Loja' && podeAgir) {
         avisoLoja.innerHTML = `<div class="vitrine-titulo">🛒 Vitrine da loja · 💰${j.stats['Dinheiro'] ?? '—'}</div>` + (itensCriados.length
             ? itensCriados.map((item, idx) => `<button class="btn-compra" onclick="comprarItemDaLoja(${idx})" title="${esc(item.efeito)}"><span>${esc(item.nome)}</span><span class="preco">💰${item.preco}</span></button>`).join('')
             : `<span class="destinos-vazio">Sem estoque — crie um item!</span>`);
@@ -1307,6 +1494,7 @@ function atualizarTurnoUI() {
     } else avisoLoja.style.display = 'none';
 
     const btn = $('btn-concluir');
+    btn.style.display = podeAgir && !jogoAcabou ? '' : 'none';
     btn.classList.toggle('sem-criar', !estadoTurno.criou);
     btn.textContent = estadoTurno.criou ? 'Concluir vez ➜' : 'Pular vez (sem criar)';
 }
@@ -1333,7 +1521,7 @@ function atualizarHUD() {
 
         htmlLive += `<div class="card-live ${ativo ? 'ativo' : ''} ${jog.morto ? 'morto' : ''} ${fl ? fl.tipo : ''}">
             <div class="live-topo">${avatar(jog, '', ativo ? 'vez' : '')}
-                <div class="live-nome"><strong>${esc(jog.nome)}</strong><small>📍 ${esc(jog.local)}</small></div>
+                <div class="live-nome"><strong>${esc(jog.nome)} ${seloOffline(jog)}${souCliente() && jog === meuJogador() ? '<span class="tag-voce">VOCÊ</span>' : ''}</strong><small>📍 ${esc(jog.local)}</small></div>
                 ${ativo ? '<span class="tag-jogando">JOGANDO</span>' : ''}
             </div>
             ${barraVida(jog)}
@@ -1359,7 +1547,7 @@ function atualizarHUD() {
         htmlMaster += `<div class="jog-linha ${ativo ? 'ativo' : ''} ${jog.morto ? 'morto' : ''} ${aberto ? 'aberto' : ''}">
             <div class="jog-cabeca" onclick="toggleJogador(${index})">
                 ${avatar(jog, 'sm')}
-                <div class="jog-info"><div class="jog-nome">${esc(jog.nome)} ${ativo ? '<span class="tag-vez">VEZ</span>' : ''}${jog.morto ? ' ☠️' : ''}</div><div class="jog-local">📍 ${esc(jog.local)}</div></div>
+                <div class="jog-info"><div class="jog-nome">${esc(jog.nome)} ${seloOffline(jog)}${ativo ? '<span class="tag-vez">VEZ</span>' : ''}${jog.morto ? ' ☠️' : ''}</div><div class="jog-local">📍 ${esc(jog.local)}</div></div>
                 <div class="mini-vida">${alertaVida}${vida !== undefined ? `❤️ ${vida}` : ''}</div>
                 <span class="seta">▼</span>
             </div>
@@ -1374,6 +1562,28 @@ function atualizarHUD() {
     });
     $('jogadores-lista-live').innerHTML = htmlLive;
     $('controles-master-jogadores').innerHTML = htmlMaster;
+    renderizarMinhaFicha();
+}
+
+// Convidado: a própria ficha (vida, status e mochila com botão Usar)
+function renderizarMinhaFicha() {
+    const div = $('minha-ficha');
+    if (!souCliente()) { div.style.display = 'none'; return; }
+    div.style.display = '';
+    const eu = meuJogador();
+    if (!eu) { div.innerHTML = '<div class="vazio">Você está só assistindo.</div>'; return; }
+    const idx = jogadores.indexOf(eu);
+    const stats = Object.keys(eu.stats).filter(s => s !== 'Vida').map(s => `<span class="stat-chip">${s === 'Dinheiro' ? '💰' : esc(s) + ':'} ${eu.stats[s]}</span>`).join('');
+    const itens = eu.inventario.length && !eu.morto
+        ? eu.inventario.map((it, ii) => `<div class="mochila-item"><span title="${esc(it.efeito || '')}">🎒 ${esc(it.nome)}<small style="display:block;">${esc(it.efeito || '')}</small></span><button class="btn btn-sucesso btn-sm" onclick="usarItem(${idx}, ${ii})">Usar</button></div>`).join('')
+        : `<div class="vazio">${eu.morto ? '☠️ Você foi eliminado. Dá para continuar assistindo!' : 'Mochila vazia.'}</div>`;
+    div.innerHTML = `<div class="secao-titulo">Você</div>
+        <div class="card ficha-card ${eu.morto ? 'morto' : ''}">
+            <div class="live-topo">${avatar(eu)}<div class="live-nome"><strong>${esc(eu.nome)}</strong><small>📍 ${esc(eu.local)}</small></div></div>
+            ${barraVida(eu)}
+            ${stats ? `<div class="live-extras">${stats}</div>` : ''}
+            <div class="mochila" style="margin-top:10px;">${itens}</div>
+        </div>`;
 }
 
 function mudarAba(aba) {
