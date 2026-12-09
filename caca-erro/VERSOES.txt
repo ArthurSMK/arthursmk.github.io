@@ -62,3 +62,10 @@ Desenvolvedor Base: Arthur / Assistência IA: Gemini
 - Solo: ajudas 50/50, +15s e Pular; responde também pelo teclado (1-4 ou A-D).
 - Live: vota com A/B/C/D com ou sem "!", placar ao vivo, opção de esconder votos e avanço automático.
 - Duelo 1x1 termina a rodada quando os dois votam. Correção de segurança nas mensagens do chat.
+
+## [v2.1.0] - Modo Hardcore
+- Nova escolha de dificuldade na tela de partida: 😎 Normal e 💀 Hardcore.
+- 189 perguntas novas só do Hardcore, com mentiras sutis (ano trocado, nome parecido, número perto do certo). Total: 405 perguntas.
+- Hardcore sozinho: sem ajudas, 3 vidas (errar 3 vezes elimina), pontos x1,5 e recorde separado.
+- Hardcore na live: perguntas difíceis e pontos x1,5 para o chat.
+- Tempo padrão do Hardcore: 15 segundos. A dificuldade escolhida fica salva.

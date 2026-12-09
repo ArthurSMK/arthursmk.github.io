@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Anta&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
     <script src="https://cdn.jsdelivr.net/npm/comfy.js/dist/comfy.min.js"></script>
 </head>
 <body data-tela="menu">
@@ -36,6 +36,7 @@
             <div class="menu-info">
                 <span><i class="fa-solid fa-layer-group"></i> <b id="info-total">0</b> perguntas</span>
                 <span><i class="fa-solid fa-trophy"></i> Recorde: <b id="info-recorde">—</b></span>
+                <span>💀 Hardcore: <b id="info-recorde-hc">—</b></span>
             </div>
             <div class="redes">
                 <a href="https://www.twitch.tv/gatinhodeterno18" target="_blank" rel="noopener noreferrer" aria-label="Twitch"><i class="fa-brands fa-twitch"></i></a>
@@ -79,6 +80,14 @@
                 <div class="linha-toggles">
                     <label class="toggle"><input type="checkbox" id="votos-ocultos"><span></span>Esconder votos até o fim</label>
                     <label class="toggle"><input type="checkbox" id="avanco-auto" checked><span></span>Próxima pergunta automática</label>
+                </div>
+            </div>
+
+            <div class="campo">
+                <label>Dificuldade</label>
+                <div class="cartoes-modo cartoes-dif" id="dificuldade">
+                    <button data-v="normal" class="ativo"><b>😎 Normal</b><small>Perguntas para todo mundo, com 3 ajudas</small></button>
+                    <button data-v="hardcore"><b>💀 Hardcore</b><small>Mentiras bem escondidas e pontos x1,5. Sozinho: sem ajudas e só 3 vidas</small></button>
                 </div>
             </div>
 
@@ -216,6 +225,7 @@
                 <li>Acertos seguidos formam uma <b>sequência</b> 🔥, que multiplica os pontos (até x2).</li>
                 <li>As perguntas <b>🦋 bônus</b> são sobre o canal e valem o dobro.</li>
                 <li>Sozinho você tem 3 ajudas por partida: <b>50/50</b>, <b>+15s</b> e <b>Pular</b>.</li>
+                <li>No <b>💀 Hardcore</b> as mentiras são bem mais difíceis de achar e os pontos valem x1,5. Jogando sozinho, não tem ajuda e você só tem <b>3 vidas</b>: errou três vezes, acabou.</li>
                 <li>No <b>Modo Live</b>, o chat vota digitando <b>A</b>, <b>B</b>, <b>C</b> ou <b>D</b> (com ou sem <b>!</b>). Vale o primeiro voto de cada pessoa.</li>
             </ol>
             <p class="atalhos">Atalhos: <kbd>1</kbd>–<kbd>4</kbd> ou <kbd>A</kbd>–<kbd>D</kbd> para responder · <kbd>Espaço</kbd> para avançar</p>
@@ -230,7 +240,7 @@
         </div>
     </div>
 
-    <script src="perguntas.js?v=2"></script>
-    <script src="script.js?v=2"></script>
+    <script src="perguntas.js?v=3"></script>
+    <script src="script.js?v=3"></script>
 </body>
 </html>
