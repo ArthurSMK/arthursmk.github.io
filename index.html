@@ -2,78 +2,80 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ArthurSMK - Jogos e Interações</title>
-    <link rel="icon" type="image/png" href="logo.png">
-    <link rel="stylesheet" href="style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>ArthurSMK · Jogos e interações</title>
+    <meta name="description" content="Jogos e interações da comunidade do ArthurSMK: O Tabuleiro, Jogo dos 100, SMKlicker, Caça-Erro e mais.">
+    <meta name="theme-color" content="#0b0b0f">
+    <meta property="og:title" content="ArthurSMK · Jogos e interações">
+    <meta property="og:description" content="Jogos feitos para a live e para jogar com os amigos.">
+    <meta property="og:image" content="https://arthursmk.fun/logo-sm.png">
+    <link rel="icon" type="image/png" href="logo-sm.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anta&family=Inter:wght@400;500;600;700;800&family=Silkscreen&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3">
+    <script>
+        // Aplica o tema antes de desenhar a página (evita "piscar")
+        (function () {
+            var t = localStorage.getItem('theme');
+            if (t === 'light' || (!t && window.matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.setAttribute('data-theme', 'light');
+        })();
+    </script>
 </head>
 <body>
+    <div class="fundo-brilho" aria-hidden="true"></div>
 
-    <button id="theme-toggle" class="theme-btn" aria-label="Alternar Tema">🌓</button>
-
-    <header>
-        <div class="logo-container">
-            <div class="logo-img" style="-webkit-mask-image: url('logo.png'); mask-image: url('logo.png');"></div>
-            <h1 class="brand-name">ArthurSMK</h1>
+    <nav class="topo">
+        <a href="./" class="marca" aria-label="ArthurSMK - início">
+            <span class="logo-img" aria-hidden="true"></span>
+            <span class="marca-nome">ArthurSMK</span>
+        </a>
+        <div class="topo-acoes">
+            <a class="btn-live" href="https://twitch.tv/arthursmk" target="_blank" rel="noopener"><span class="ponto-live"></span>Twitch</a>
+            <button id="theme-toggle" class="btn-icone" aria-label="Alternar tema claro/escuro" title="Alternar tema">
+                <svg class="ic-lua" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                <svg class="ic-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+            </button>
         </div>
-        <p>Projetos, interações e jogos da comunidade</p>
+    </nav>
+
+    <header class="hero">
+        <div class="hero-texto">
+            <span class="sobretitulo">🦋 Hub de jogos da comunidade</span>
+            <h1>Jogos feitos para a <span class="destaque-cor">live</span> e para jogar com os <span class="destaque-cor">amigos</span>.</h1>
+            <p>Escolha um jogo e entre. Sem cadastro, sem download: funciona no PC, no celular e no tablet.</p>
+            <div class="hero-numeros" id="hero-numeros"></div>
+        </div>
+        <a id="destaque" class="destaque" href="#"></a>
     </header>
 
-    <main class="games-grid">
-        <a href="jogodos100/index.html" class="game-link">
-            <div class="game-card jogodos100-bg">
-                <span class="tag-novo">🌟 Novo</span>
-                <span class="tag-dev">🛠️ Em Desenvolvimento</span>
-                
-                <h2>Jogo dos 100</h2>
-                <p>Adivinhe o que 100 pessoas responderam.</p>
-            </div>
-        </a>
-        
-        <a href="smklicker/index.html" class="game-link">
-            <div class="game-card smklicker-bg">
-                <span class="tag-dev">🛠️ Em Desenvolvimento</span>
-                
-                <h2>SMKlicker</h2>
-                <p>Jogo Clicker baseado na minha live</p>
-            </div>
-        </a>
-
-        <a href="caca-erro/index.html" class="game-link">
-            <div class="game-card caca-erro-bg">
-                
-                <h2>Caça-Erro</h2>
-                <p>Encontre a resposta incorreta!</p>
-            </div>
-        </a>
-
-        <a href="tabuleiro/index.html" class="game-link">
-            <div class="game-card tabuleiro-bg">
-                
-                <h2>O Tabuleiro</h2>
-                <p>O jogo de regras da comunidade</p>
-            </div>
-        </a>
-
-        <a href="#" class="game-link em-breve">
-            <div class="game-card futsal-bg">
-                <h2>Em Breve</h2>
-                <p>Novos projetos em desenvolvimento...</p>
-            </div>
-        </a>
-
+    <main>
+        <div class="secao-topo">
+            <h2>Todos os jogos</h2>
+            <div class="filtros" id="filtros" role="tablist" aria-label="Filtrar jogos"></div>
+        </div>
+        <div class="grade-jogos" id="grade-jogos"></div>
+        <p class="sem-resultado" id="sem-resultado" hidden>Nenhum jogo nessa categoria ainda... mas vem aí!</p>
     </main>
 
     <footer>
-        <div class="social-links">
-            <a href="https://youtube.com/@arthursmk18" target="_blank">YouTube</a>
-            <a href="https://instagram.com/ArthurSMK18" target="_blank">Instagram</a>
-            <a href="https://tiktok.com/@arthursmk" target="_blank">TikTok</a>
-            <a href="https://twitch.tv/arthursmk" target="_blank">Twitch</a>
+        <div class="rodape-marca">
+            <span class="logo-img" aria-hidden="true"></span>
+            <div>
+                <strong>ArthurSMK</strong>
+                <p>Projetos, interações e jogos da comunidade.</p>
+            </div>
         </div>
-        <p>© 2026 ArthurSMK</p>
+        <div class="social-links">
+            <a href="https://twitch.tv/arthursmk" target="_blank" rel="noopener" style="--rede:#9146ff">Twitch</a>
+            <a href="https://youtube.com/@arthursmk18" target="_blank" rel="noopener" style="--rede:#ff0033">YouTube</a>
+            <a href="https://instagram.com/ArthurSMK18" target="_blank" rel="noopener" style="--rede:#e1306c">Instagram</a>
+            <a href="https://tiktok.com/@arthursmk" target="_blank" rel="noopener" style="--rede:#25f4ee">TikTok</a>
+        </div>
+        <p class="copy">© <span id="ano">2026</span> ArthurSMK</p>
     </footer>
 
-    <script src="script.js"></script>
+    <script src="jogos.js?v=2"></script>
+    <script src="script.js?v=2"></script>
 </body>
 </html>

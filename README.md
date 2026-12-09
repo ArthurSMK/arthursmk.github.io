@@ -13,6 +13,13 @@ Atualmente, o hub conta com os seguintes projetos:
 * **SMKlicker:** Um jogo clicker baseado nas minhas lives da Twitch.
 * *(Mais projetos e interações em desenvolvimento!)*
 
+## ➕ Como adicionar um jogo novo na HUB
+
+1. Coloque o jogo numa pasta própria (ex: `meujogo/index.html`).
+2. Abra `jogos.js` e copie um dos blocos da lista `JOGOS`.
+3. Troque `id`, `nome`, `descricao`, `url`, `cor` (a cor do jogo) e `tags`.
+4. Pronto: o card, os filtros e os números do topo se atualizam sozinhos. Para virar o banner grande, use `destaque: true`.
+
 ## ✨ Funcionalidades do Site
 
 * **Modo Claro / Escuro:** Adaptação automática à preferência do sistema do usuário ou via botão (salvando a escolha no `localStorage`).

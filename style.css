@@ -1,274 +1,291 @@
-/* Declaração de Variáveis de Cores (Modo Claro) */
+/* ==========================================================
+   ArthurSMK · HUB
+   A cor da marca é #fd0041. Cada card usa --cor e --fundo do jogo (jogos.js).
+   ========================================================== */
 :root {
-    --bg-color: #fdfdfd;
-    --text-color: #111;
-    --text-muted: #555;
-    --card-bg: #fff;
-    --card-border: #111;
-    --shadow-color: #111;
-    
-    /* A cor da sua marca no modo claro (Rosa) */
-    --brand-color: #fd0041; 
-    --caca-erro: #fd0041;
-    --jogodos100: #fd0041;
-    --tabuleiro: #cba6f7;
-    --smklicker: #fd0041;
-    --em-breve: #e0e0e0;
+    --marca: #fd0041;
+    --marca-2: #ff3d6e;
+    --bg: #0b0b0f;
+    --bg-2: #131318;
+    --superficie: rgba(255,255,255,0.04);
+    --borda: rgba(255,255,255,0.09);
+    --texto: #f5f5f7;
+    --texto-2: #a1a1ad;
+    --sombra: 0 20px 50px -20px rgba(0,0,0,0.7);
+    --raio: 22px;
+    color-scheme: dark;
+}
+[data-theme="light"] {
+    --bg: #f6f5f7;
+    --bg-2: #ffffff;
+    --superficie: rgba(0,0,0,0.035);
+    --borda: rgba(0,0,0,0.09);
+    --texto: #141418;
+    --texto-2: #5d5d69;
+    --sombra: 0 20px 45px -22px rgba(30,10,20,0.35);
+    color-scheme: light;
 }
 
-/* Variáveis para o Modo Escuro */
-[data-theme="dark"] {
-    --bg-color: #121212;
-    --text-color: #fdfdfd;
-    --text-muted: #aaa;
-    --card-bg: #1e1e1e;
-    --card-border: #fdfdfd;
-    --shadow-color: #fdfdfd;
-
-    /* A cor da sua marca no modo escuro (Branco) */
-    --brand-color: #ffffff;
-
-    --caca-erro: #fd0041;
-    --tabuleiro: #cba6f7;
-    --smklicker: #fd0041;
-    --jogodos100: #fd0041;
-    --em-breve: #333333;
-}
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    transition: background-color 0.3s ease, color 0.3s ease; /* Transição suave */
-}
-
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body {
-    background-color: var(--bg-color);
-    color: var(--text-color);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: 100vh;
-    padding: 50px 20px 0 20px;
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg); color: var(--texto);
+    min-height: 100vh; overflow-x: hidden;
+    padding: 0 max(20px, env(safe-area-inset-left)) env(safe-area-inset-bottom);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color .3s, color .3s;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; border-radius: 8px; }
+
+.fundo-brilho {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+        radial-gradient(700px 420px at 12% -5%, rgba(253,0,65,0.20), transparent 70%),
+        radial-gradient(600px 400px at 95% 10%, rgba(253,0,65,0.08), transparent 70%);
+}
+.fundo-brilho::after {
+    content: ""; position: absolute; inset: 0; opacity: .5;
+    background-image: radial-gradient(var(--borda) 1px, transparent 1px); background-size: 26px 26px;
+    mask-image: linear-gradient(to bottom, #000, transparent 60%); -webkit-mask-image: linear-gradient(to bottom, #000, transparent 60%);
 }
 
-#img-css {
-    width: 4%;
+/* ---------- Topo ---------- */
+.topo {
+    max-width: 1180px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 0 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
-
-/* Botão de Tema */
-.theme-btn {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    background: none;
-    border: 2px solid var(--card-border);
-    font-size: 1.5rem;
-    cursor: pointer;
-    border-radius: 50%;
-    width: 45px;
-    height: 45px;
-    color: var(--text-color);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.theme-btn:hover {
-    background-color: var(--card-border);
-    color: var(--bg-color);
-}
-
-header {
-    text-align: center;
-    margin-top: 30px;
-    margin-bottom: 60px;
-}
-
-header h1 {
-    font-size: 3.5rem;
-    font-weight: 800;
-    letter-spacing: -1px;
-    margin-bottom: 10px;
-}
-
-header p {
-    color: var(--text-muted);
-    font-size: 1.2rem;
-}
-
-.games-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 30px;
-    width: 100%;
-    max-width: 1100px;
-    flex-grow: 1; /* Empurra o rodapé pro fundo */
-}
-
-.game-link {
-    text-decoration: none;
-    color: var(--text-color);
-    display: block;
-}
-
-.game-card {
-    border: 3px solid var(--card-border);
-    border-radius: 12px;
-    height: 180px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    padding: 20px;
-    transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
-    background-color: var(--card-bg);
-    box-shadow: 4px 4px 0px var(--shadow-color); 
-}
-
-.game-card:hover {
-    transform: translate(-4px, -4px);
-    box-shadow: 8px 8px 0px var(--shadow-color);
-}
-
-.game-card:active {
-    transform: translate(0px, 0px);
-    box-shadow: 0px 0px 0px var(--shadow-color);
-}
-
-.game-card h2 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
-.game-card p { font-size: 1.1rem; font-weight: 500; opacity: 0.85; }
-
-/* Aplicando as variáveis de cor nos cards */
-.caca-erro-bg { background-color: var(--caca-erro); }
-.tabuleiro-bg { background-color: var(--tabuleiro); }
-.smklicker-bg { background-color: var(--smklicker); }
-.jogodos100-bg { background-color: var(--jogodos100); }
-.futsal-bg { background-color: var(--em-breve); border-style: dashed; }
-
-.em-breve { cursor: default; opacity: 0.7; }
-.em-breve .game-card:hover { transform: none; box-shadow: 4px 4px 0px var(--shadow-color); }
-
-/* Estilos do Rodapé (Footer) e Redes Sociais */
-footer {
-    width: 100%;
-    text-align: center;
-    padding: 40px 20px 20px 20px;
-    margin-top: 60px;
-    border-top: 2px dashed var(--card-border);
-}
-
-.social-links {
-    display: flex;
-    justify-content: center;
-    gap: 15px;
-    margin-bottom: 20px;
-    flex-wrap: wrap; /* Quebra linha no celular se precisar */
-}
-
-.social-links a {
-    text-decoration: none;
-    color: var(--text-color);
-    font-weight: 700;
-    border: 2px solid var(--card-border);
-    padding: 8px 20px;
-    border-radius: 30px;
-    transition: all 0.2s ease;
-}
-
-.social-links a:hover {
-    background-color: var(--text-color);
-    color: var(--bg-color);
-    transform: translateY(-3px);
-}
-
-footer p {
-    color: var(--text-muted);
-    font-size: 0.9rem;
-    font-weight: 500;
-}
-
-/* =========================================
-   ESTILOS DA LOGO E NOME DA MARCA
-   ========================================= */
-.logo-container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 15px; /* Espaço entre a logo e o nome */
-    margin-bottom: 10px;
-}
-
-.brand-name {
-    font-size: 3.5rem;
-    font-weight: 800;
-    letter-spacing: -1px;
-    color: var(--brand-color);
-    transition: color 0.3s ease;
-}
-
+.marca { display: flex; align-items: center; gap: 10px; }
 .logo-img {
-    width: 60px; /* Tamanho da logo */
-    height: 60px;
-    /* O background define a cor que a logo vai ter */
-    background-color: var(--brand-color);
-    /* A máscara usa o formato do seu PNG para "cortar" essa cor */
-    -webkit-mask-size: contain;
-    -webkit-mask-repeat: no-repeat;
-    -webkit-mask-position: center;
-    mask-size: contain;
-    mask-repeat: no-repeat;
-    mask-position: center;
-    transition: background-color 0.3s ease;
+    display: block; width: 38px; height: 29px; background: var(--marca);
+    -webkit-mask: url('logo-sm.png') center / contain no-repeat; mask: url('logo-sm.png') center / contain no-repeat;
 }
-
-/* Esconde o h1 antigo do cabeçalho caso tenha sobrado no código */
-header h1:not(.brand-name) {
-    display: none; 
+.marca-nome { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.35rem; letter-spacing: -0.5px; }
+.topo-acoes { display: flex; align-items: center; gap: 8px; }
+.btn-live {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px;
+    background: var(--superficie); border: 1px solid var(--borda); font-weight: 700; font-size: .9rem; transition: .2s;
 }
-
-
-/* =========================================
-   ESTILOS DAS TAGS DENTRO DOS CARDS
-   ========================================= */
-.game-card {
-    position: relative; /* Isso é crucial para as tags ficarem no lugar certo */
-    /* ... o resto do estilo do game-card já está lá em cima ... */
+.btn-live:hover { border-color: #9146ff; background: rgba(145,70,255,0.15); }
+.ponto-live { width: 8px; height: 8px; border-radius: 50%; background: #9146ff; box-shadow: 0 0 0 0 rgba(145,70,255,.6); animation: pulso 2s infinite; }
+@keyframes pulso { 70% { box-shadow: 0 0 0 8px rgba(145,70,255,0); } 100% { box-shadow: 0 0 0 0 rgba(145,70,255,0); } }
+.btn-icone {
+    width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+    background: var(--superficie); border: 1px solid var(--borda); transition: .2s;
 }
+.btn-icone:hover { border-color: var(--marca); }
+.btn-icone svg { width: 18px; height: 18px; fill: none; stroke: var(--texto); stroke-width: 2; stroke-linecap: round; }
+.ic-lua { fill: var(--texto) !important; stroke: none !important; }
+.ic-sol { display: none; }
+[data-theme="light"] .ic-sol { display: block; }
+[data-theme="light"] .ic-lua { display: none; }
 
-/* Estilo base compartilhado pelas tags */
-.tag-novo, .tag-dev {
-    position: absolute;
-    top: -12px; /* Faz a tag pular um pouquinho pra fora do card */
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 0.75rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border: 2px solid var(--card-border);
-    box-shadow: 2px 2px 0px var(--shadow-color);
-    z-index: 10;
-    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+/* ---------- Hero ---------- */
+.hero {
+    max-width: 1180px; margin: 0 auto; padding: 48px 0 56px;
+    display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center;
 }
-
-/* Posição e cor específica da tag NOVO */
-.tag-novo {
-    left: -10px;
-    background-color: #ffde59; /* Amarelo chamativo */
-    color: #111; /* Texto sempre escuro para ler bem no amarelo */
+.sobretitulo {
+    display: inline-block; font-size: .82rem; font-weight: 700; letter-spacing: .4px; color: var(--marca);
+    background: rgba(253,0,65,0.1); border: 1px solid rgba(253,0,65,0.25); padding: 6px 12px; border-radius: 999px; margin-bottom: 18px;
 }
+.hero h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(2.1rem, 4.6vw, 3.6rem); line-height: 1.05; letter-spacing: -1.5px; font-weight: 700; }
+.destaque-cor { color: var(--marca); }
+.hero p { margin-top: 18px; color: var(--texto-2); font-size: 1.08rem; line-height: 1.6; max-width: 480px; }
+.hero-numeros { display: flex; gap: 28px; margin-top: 30px; flex-wrap: wrap; }
+.numero strong { display: block; font-family: 'Space Grotesk', sans-serif; font-size: 1.7rem; }
+.numero span { color: var(--texto-2); font-size: .85rem; }
 
-/* Posição e cor específica da tag EM DESENVOLVIMENTO */
-.tag-dev {
-    right: -10px;
-    background-color: #38b6ff; /* Azul claro estilo blueprint */
-    color: #111;
+/* Banner do jogo em destaque */
+.destaque {
+    position: relative; display: block; aspect-ratio: 16 / 11; border-radius: 28px; overflow: hidden; isolation: isolate;
+    background: var(--fundo); color: #fff; box-shadow: var(--sombra), 0 0 0 1px rgba(255,255,255,0.08) inset;
+    transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s;
 }
+.destaque::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(500px circle at var(--mx, 70%) var(--my, 30%), color-mix(in srgb, var(--cor) 22%, transparent), transparent 60%);
+}
+.destaque:hover { transform: translateY(-6px); box-shadow: 0 30px 70px -25px color-mix(in srgb, var(--cor) 55%, transparent), 0 0 0 1px color-mix(in srgb, var(--cor) 50%, transparent) inset; }
+.destaque .card-arte { position: absolute; inset: 0; height: auto; }
+.destaque-info {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 26px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+    background: linear-gradient(to top, var(--fundo) 25%, transparent);
+}
+.destaque-rotulo { font-size: .75rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--cor); }
+.destaque-nome { font-family: 'Space Grotesk', sans-serif; font-size: 2.2rem; letter-spacing: -1px; line-height: 1.1; }
+.destaque-novidade { color: rgba(255,255,255,0.75); font-size: .95rem; }
+.destaque-btn {
+    margin-top: 10px; padding: 11px 20px; border-radius: 999px; font-weight: 800; font-size: .95rem;
+    background: var(--cor); color: var(--fundo); transition: .2s;
+}
+.destaque:hover .destaque-btn { padding-right: 26px; }
 
-/* Ajuste no texto dos cards para não encostar nas tags */
-.game-card h2 {
-    margin-top: 15px; 
+/* ---------- Lista de jogos ---------- */
+main { max-width: 1180px; margin: 0 auto; }
+.secao-topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+.secao-topo h2 { font-family: 'Space Grotesk', sans-serif; font-size: 1.6rem; letter-spacing: -0.5px; }
+.filtros { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.filtros::-webkit-scrollbar { display: none; }
+.filtro {
+    flex: 0 0 auto; padding: 9px 16px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: .9rem;
+    background: var(--superficie); border: 1px solid var(--borda); color: var(--texto-2); transition: .2s;
+}
+.filtro:hover { color: var(--texto); }
+.filtro.ativo { background: var(--marca); border-color: var(--marca); color: #fff; }
+
+.grade-jogos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.card-jogo {
+    position: relative; display: flex; flex-direction: column; border-radius: var(--raio); overflow: hidden; isolation: isolate;
+    background: var(--fundo); color: #fff; min-height: 360px;
+    box-shadow: var(--sombra), 0 0 0 1px rgba(255,255,255,0.07) inset;
+    transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s;
+    animation: entrar .6s backwards cubic-bezier(.2,.8,.2,1);
+}
+.card-jogo[hidden] { display: none; }
+@keyframes entrar { from { opacity: 0; transform: translateY(18px); } }
+.card-jogo::before {
+    content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--cor) 18%, transparent), transparent 60%);
+}
+a.card-jogo:hover { transform: translateY(-6px); box-shadow: 0 28px 60px -24px color-mix(in srgb, var(--cor) 60%, transparent), 0 0 0 1px color-mix(in srgb, var(--cor) 55%, transparent) inset; }
+a.card-jogo:hover::before { opacity: 1; }
+a.card-jogo:active { transform: translateY(-2px) scale(.99); }
+
+.card-arte { position: relative; height: 190px; overflow: hidden; display: grid; place-items: center; }
+.arte-icone { font-size: 4rem; filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--cor) 50%, transparent)); }
+.arte-imagem { max-width: 70%; max-height: 75%; object-fit: contain; }
+.card-corpo { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; padding: 4px 22px 20px; }
+.card-nome { font-size: 1.45rem; letter-spacing: -0.4px; margin-bottom: 6px; }
+.card-desc { color: rgba(255,255,255,0.68); font-size: .93rem; line-height: 1.5; flex: 1; }
+.card-rodape { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.card-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.card-tags span { font-size: .72rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.8); }
+.card-jogar { font-weight: 800; font-size: .9rem; color: var(--cor); white-space: nowrap; transition: transform .2s; }
+a.card-jogo:hover .card-jogar { transform: translateX(4px); }
+
+.selos { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 4; display: flex; gap: 6px; flex-wrap: wrap; }
+.selo { font-size: .7rem; font-weight: 800; letter-spacing: .3px; padding: 5px 10px; border-radius: 999px; backdrop-filter: blur(8px); }
+.selo-novo { background: var(--marca); color: #fff; }
+.selo-dev { background: rgba(56,182,255,0.18); color: #7fd0ff; border: 1px solid rgba(56,182,255,0.35); }
+.selo-save { background: rgba(0,0,0,0.45); color: #fff; border: 1px solid rgba(255,255,255,0.15); }
+
+.card-em-breve { background: transparent; color: var(--texto); box-shadow: none; border: 2px dashed var(--borda); animation-delay: .3s; }
+.card-em-breve .card-desc { color: var(--texto-2); }
+.card-em-breve .arte-icone { filter: none; animation: flutuar 3s ease-in-out infinite; }
+.sem-resultado { text-align: center; color: var(--texto-2); padding: 40px 0; }
+
+/* ==========================================================
+   IDENTIDADE DE CADA JOGO
+   ========================================================== */
+
+/* --- O Tabuleiro: grafo roxo, fundo azul-noite --- */
+[data-jogo="tabuleiro"] .card-arte {
+    background:
+        radial-gradient(circle at 70% 30%, rgba(203,166,247,0.25), transparent 60%),
+        radial-gradient(rgba(203,166,247,0.12) 1px, transparent 1px) 0 0 / 18px 18px;
+}
+[data-jogo="tabuleiro"] .card-nome, [data-jogo="tabuleiro"] .destaque-nome { font-family: 'Space Grotesk', sans-serif; }
+.arte-tabuleiro { position: absolute; inset: 8% 4% 18%; width: 92%; height: 74%; }
+.arte-tabuleiro .linhas line { stroke: rgba(203,166,247,0.45); stroke-width: 2.5; stroke-dasharray: 6 6; animation: tracejar 6s linear infinite; }
+.arte-tabuleiro .nos circle { fill: #1c1830; stroke: #cba6f7; stroke-width: 3; }
+.arte-tabuleiro .peao { fill: #f9e2af; filter: drop-shadow(0 0 6px #f9e2af); }
+.arte-tabuleiro .p1 { animation: andar1 5s ease-in-out infinite; }
+.arte-tabuleiro .p2 { fill: #f38ba8; filter: drop-shadow(0 0 6px #f38ba8); animation: andar2 6s ease-in-out infinite; }
+@keyframes tracejar { to { stroke-dashoffset: -60; } }
+@keyframes andar1 { 0%,30% { transform: translate(0,0); } 45%,75% { transform: translate(90px,30px); } 90%,100% { transform: translate(0,0); } }
+@keyframes andar2 { 0%,35% { transform: translate(0,0); } 50%,80% { transform: translate(60px,60px); } 95%,100% { transform: translate(0,0); } }
+.arte-logo { position: absolute; width: 34%; right: 6%; bottom: 6%; opacity: .9; filter: drop-shadow(0 6px 20px rgba(203,166,247,0.4)); animation: flutuar 5s ease-in-out infinite; }
+.card-jogo[data-jogo="tabuleiro"] .arte-logo { display: none; }
+.destaque[data-jogo="tabuleiro"] .arte-tabuleiro { inset: 6% 30% 30% 4%; width: 64%; height: 60%; }
+.destaque[data-jogo="tabuleiro"] .arte-logo { width: 30%; right: 5%; top: 8%; bottom: auto; }
+
+/* --- Jogo dos 100: placar de programa de TV, amarelo no preto --- */
+[data-jogo="jogodos100"] .card-arte { background: radial-gradient(circle at 50% 120%, rgba(255,204,0,0.25), transparent 60%); }
+[data-jogo="jogodos100"] .card-nome { font-weight: 900; text-transform: uppercase; letter-spacing: 0; }
+.arte-100 { display: flex; align-items: center; gap: 18px; }
+.cem {
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 4.6rem; line-height: 1; color: #ffcc00;
+    text-shadow: 0 0 30px rgba(255,204,0,0.5), 0 4px 0 #8a6d00;
+}
+.placar { list-style: none; display: flex; flex-direction: column; gap: 6px; width: 120px; }
+.placar li { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 6px; border-radius: 5px; background: #1a1a1a; border: 1px solid #333; font-size: .72rem; }
+.placar b { color: #ffcc00; }
+.placar i { flex: 1; height: 6px; border-radius: 3px; background: #2a2a2a; }
+.placar em { font-style: normal; font-weight: 800; color: transparent; }
+.placar li.revelada { background: #fd0041; border-color: #fd0041; animation: revelar 4s infinite; }
+.placar li.revelada i { background: rgba(255,255,255,0.35); }
+.placar li.revelada em, .placar li.revelada b { color: #fff; }
+@keyframes revelar { 0%,15% { transform: rotateX(90deg); } 25%,100% { transform: rotateX(0); } }
+
+/* --- SMKlicker: pixel art, borboleta pulsando, "+1" subindo --- */
+[data-jogo="smklicker"] { background: linear-gradient(180deg, #121212 0%, #1a0006 100%); }
+[data-jogo="smklicker"] .card-arte { background: radial-gradient(circle at 50% 55%, rgba(253,0,65,0.3), transparent 55%); }
+[data-jogo="smklicker"] .card-nome { font-family: 'Silkscreen', monospace; font-weight: 400; font-size: 1.4rem; text-transform: uppercase; color: #fd0041; }
+.arte-clicker { position: relative; }
+.arte-clicker img { width: 112px; height: 112px; image-rendering: pixelated; mix-blend-mode: screen; border-radius: 18px; filter: drop-shadow(0 0 18px rgba(253,0,65,0.7)); animation: clique 1.2s ease-in-out infinite; }
+@keyframes clique { 0%,100% { transform: scale(1); } 10% { transform: scale(.88); } 25% { transform: scale(1.06); } }
+.mais { position: absolute; font-family: 'Silkscreen', monospace; font-size: 1rem; color: #ff3366; opacity: 0; animation: subir 2.4s ease-out infinite; }
+.m1 { left: -14px; top: 20px; } .m2 { right: -22px; top: 6px; animation-delay: .8s; color: gold; } .m3 { right: -4px; top: 60px; animation-delay: 1.6s; }
+@keyframes subir { 0% { opacity: 0; transform: translateY(10px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
+
+/* --- Caça-Erro: fonte Anta, barras de resposta, a errada em rosa --- */
+[data-jogo="caca-erro"] .card-nome { font-family: 'Anta', sans-serif; font-weight: 400; font-size: 1.55rem; }
+[data-jogo="caca-erro"] .card-arte { background: linear-gradient(135deg, rgba(253,0,65,0.12), transparent 60%); }
+.arte-caca { display: flex; flex-direction: column; gap: 9px; width: 62%; }
+.arte-caca span { height: 26px; border-radius: 6px; background: #333; border: 1px solid #444; }
+.arte-caca span:nth-child(1) { width: 92%; } .arte-caca span:nth-child(2) { width: 100%; } .arte-caca span:nth-child(3) { width: 85%; }
+.arte-caca .errada {
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; font-weight: 900; color: #111;
+    background: #fd0041; border-color: #fd0041; animation: achar 3.5s ease-in-out infinite;
+}
+@keyframes achar { 0%,55% { background: #333; border-color: #444; color: transparent; } 62% { transform: translateX(-5px); } 68% { transform: translateX(5px); } 74%,100% { transform: none; background: #fd0041; border-color: #fd0041; color: #111; } }
+
+@keyframes flutuar { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+/* ---------- Rodapé ---------- */
+footer {
+    max-width: 1180px; margin: 80px auto 0; padding: 36px 0 30px; border-top: 1px solid var(--borda);
+    display: grid; grid-template-columns: 1fr auto; gap: 20px 30px; align-items: center;
+}
+.rodape-marca { display: flex; align-items: center; gap: 14px; }
+.rodape-marca strong { font-family: 'Space Grotesk', sans-serif; font-size: 1.1rem; }
+.rodape-marca p { color: var(--texto-2); font-size: .9rem; }
+.social-links { display: flex; gap: 8px; flex-wrap: wrap; }
+.social-links a {
+    padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: .88rem;
+    background: var(--superficie); border: 1px solid var(--borda); transition: .2s;
+}
+.social-links a:hover { border-color: var(--rede); color: var(--rede); transform: translateY(-2px); }
+[data-theme="light"] .social-links a[style*="25f4ee"]:hover { color: #0aa; }
+.copy { grid-column: 1 / -1; color: var(--texto-2); font-size: .82rem; }
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; padding: 24px 0 40px; gap: 32px; }
+    .hero p { max-width: none; }
+    .destaque { aspect-ratio: 4 / 3.4; }
+    footer { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+    body { padding-left: 16px; padding-right: 16px; }
+    .btn-live { padding: 9px 12px; }
+    .marca-nome { font-size: 1.15rem; }
+    .hero h1 { letter-spacing: -1px; }
+    .hero-numeros { gap: 18px; }
+    .numero strong { font-size: 1.4rem; }
+    .destaque { aspect-ratio: auto; min-height: 400px; border-radius: 22px; }
+    .destaque-info { padding: 20px; }
+    .destaque-nome { font-size: 1.8rem; }
+    .secao-topo { flex-direction: column; align-items: stretch; }
+    .filtros { margin: 0 -16px; padding: 2px 16px; }
+    .grade-jogos { grid-template-columns: 1fr; gap: 16px; }
+    .card-jogo { min-height: 0; }
+    .card-arte { height: 170px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
 }
