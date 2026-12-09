@@ -53,7 +53,7 @@ const JOGOS = [
         fundo: '#050505',
         tags: ['solo', 'diario'],
         status: 'dev',
-        save: 'jogoDos100_allSaves',
+        save: 'jogo100_saves_v2',
         arte: `
             <div class="arte-100">
                 <span class="cem">100</span>

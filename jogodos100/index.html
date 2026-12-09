@@ -1,113 +1,155 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jogo Dos 100</title>
-    <link rel="stylesheet" href="style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Jogo dos 100</title>
+    <meta name="description" content="Jogo dos 100: descubra o que 100 pessoas responderam. Uma pergunta nova todo dia.">
+    <meta name="theme-color" content="#0f0c08">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anta&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
-<body>
-    <div id="menu-screen" class="screen">
-        <div class="menu-content">
-            <h1>Jogo Dos <span class="highlight">100</span></h1>
-            <p>Descubra as respostas mais populares para a pergunta do dia.</p>
-            <div class="instructions">
-                <p>✔️ Adivinhe o que 100 pessoas responderam.</p>
-                <p>❌ Você tem apenas 3 vidas (chances de errar).</p>
-                <p>📅 Um novo desafio todos os dias!</p>
+<body data-tela="menu">
+    <div class="fundo" aria-hidden="true"></div>
+
+    <!-- ===================== MENU ===================== -->
+    <section id="tela-menu" class="tela ativa">
+        <div class="menu-caixa">
+            <div class="menu-topo">
+                <a href="../" class="link-hub"><i class="fa-solid fa-arrow-left"></i> arthursmk.fun</a>
+                <button class="btn-icone" id="btn-tema" aria-label="Alternar tema" title="Tema claro/escuro"><i class="fa-solid fa-circle-half-stroke"></i></button>
             </div>
-            <div class="menu-actions">
-                <button id="btn-start" class="btn-primary">Jogar o Desafio de Hoje</button>
-                <button id="btn-open-calendar" class="btn-secondary">📅 Ver Calendário</button>
-            </div>
-            </div> <div class="social-section">
-                <p>Me acompanhe nas redes:</p>
-                <div class="social-links">
-                    <a href="https://youtube.com/@arthursmk18" target="_blank" class="social-btn youtube">YouTube</a>
-                    <a href="https://twitch.tv/gatinhodeterno18" target="_blank" class="social-btn twitch">Twitch</a>
-                    <a href="https://tiktok.com/@arthursmk" target="_blank" class="social-btn tiktok">TikTok</a>
+            <div class="logo"><span>Jogo dos</span><b>100</b></div>
+            <p class="slogan">Perguntamos para <b>100 pessoas</b>. Você consegue adivinhar o que elas responderam?</p>
+
+            <div class="cartao-hoje" id="cartao-hoje">
+                <div>
+                    <small id="hoje-rotulo">Desafio de hoje</small>
+                    <b id="hoje-data">--/--</b>
+                    <span id="hoje-status" class="status">Ainda não jogado</span>
                 </div>
+                <button class="btn btn-primario btn-grande" id="btn-jogar"><i class="fa-solid fa-play"></i> Jogar</button>
+            </div>
+
+            <div class="estatisticas">
+                <div><b id="st-jogados">0</b><span>Jogados</span></div>
+                <div><b id="st-seq">0</b><span>🔥 Sequência</span></div>
+                <div><b id="st-media">0</b><span>Média</span></div>
+                <div><b id="st-melhor">0</b><span>Melhor</span></div>
+            </div>
+
+            <div class="menu-linha">
+                <button class="btn" id="btn-calendario"><i class="fa-regular fa-calendar"></i> Dias anteriores</button>
+                <button class="btn" id="btn-como"><i class="fa-solid fa-circle-question"></i> Como jogar</button>
+            </div>
+
+            <div class="redes">
+                <a href="https://www.twitch.tv/gatinhodeterno18" target="_blank" rel="noopener noreferrer" aria-label="Twitch"><i class="fa-brands fa-twitch"></i></a>
+                <a href="https://www.youtube.com/@arthursmk18" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+                <a href="https://www.tiktok.com/@arthursmk" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== JOGO ===================== -->
+    <section id="tela-jogo" class="tela">
+        <div class="jogo">
+            <header class="jogo-topo">
+                <button class="btn-icone" id="btn-voltar" aria-label="Voltar ao menu" title="Menu"><i class="fa-solid fa-arrow-left"></i></button>
+                <span class="pilula" id="jogo-data">09/12</span>
+                <span class="espaco"></span>
+                <span class="pilula vidas" id="vidas" title="Vidas"></span>
+                <span class="pilula pontos"><i class="fa-solid fa-star"></i> <b id="pontos">0</b><small>/100</small></span>
+            </header>
+
+            <div class="pergunta">
+                <span class="pergunta-tag"><i class="fa-solid fa-users"></i> 100 pessoas responderam</span>
+                <h1 id="pergunta">Carregando...</h1>
+            </div>
+
+            <ol class="quadro" id="quadro"></ol>
+
+            <div class="erros" id="erros" hidden>
+                <span class="erros-titulo">Não está no quadro:</span>
+                <div id="erros-lista"></div>
+            </div>
+
+            <form class="palpite" id="form-palpite" autocomplete="off">
+                <input type="text" id="palpite" maxlength="40" placeholder="Digite um palpite..." enterkeyhint="send" autocapitalize="off" spellcheck="false">
+                <button type="submit" class="btn btn-primario" aria-label="Enviar"><i class="fa-solid fa-paper-plane"></i><span class="so-largo"> Enviar</span></button>
+                <button type="button" class="btn" id="btn-dica" title="Dica: mostra o tamanho e depois a primeira letra de uma resposta"><i class="fa-solid fa-lightbulb"></i><span id="dicas-txt">0</span></button>
+            </form>
+            <div class="rodape-jogo">
+                <span id="aviso" class="aviso" aria-live="polite"></span>
+                <button class="link-mini" id="btn-desistir"><i class="fa-solid fa-flag"></i> Desistir e ver respostas</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== MODAIS ===================== -->
+    <div id="modal-fim" class="modal">
+        <div class="modal-caixa centro">
+            <div id="fim-emoji" class="fim-emoji">🏆</div>
+            <h2 id="fim-titulo">Fim de jogo</h2>
+            <div class="fim-placar"><b id="fim-pontos">0</b><small>/100 pontos</small></div>
+            <div class="fim-grade" id="fim-grade"></div>
+            <div class="fim-stats">
+                <div><b id="fim-vidas">❤️❤️❤️</b><span>Vidas</span></div>
+                <div><b id="fim-dicas">0</b><span>Dicas</span></div>
+                <div><b id="fim-achadas">0/6</b><span>Respostas</span></div>
+            </div>
+            <p class="proxima">Próxima pergunta em <b id="contagem">--:--:--</b></p>
+            <div class="linha-botoes centro">
+                <button class="btn btn-primario" id="btn-compartilhar"><i class="fa-solid fa-share-nodes"></i> Compartilhar</button>
+                <button class="btn" id="btn-ver-quadro"><i class="fa-solid fa-list-ol"></i> Ver respostas</button>
+            </div>
+            <div class="linha-botoes centro">
+                <button class="link-mini" id="btn-fim-calendario"><i class="fa-regular fa-calendar"></i> Jogar outro dia</button>
+                <button class="link-mini" id="btn-fim-menu"><i class="fa-solid fa-house"></i> Menu</button>
             </div>
         </div>
     </div>
 
-    <div id="calendar-modal" class="modal hidden">
-        <div class="modal-content calendar-content">
-            <h2>Desafios Anteriores</h2>
-            <p class="subtitle">Jogue os dias que você perdeu ou deixou passar.</p>
-            
-            <div class="calendar-wrapper">
-                <div class="calendar-header">
-                    <button id="btn-prev-month" class="btn-nav">&lt;</button>
-                    <h3 id="calendar-month-year">Mês Ano</h3>
-                    <button id="btn-next-month" class="btn-nav">&gt;</button>
-                </div>
-                <div class="calendar-weekdays">
-                    <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
-                </div>
-                <div id="calendar-grid" class="calendar-grid">
-                    </div>
+    <div id="modal-calendario" class="modal">
+        <div class="modal-caixa">
+            <div class="cal-topo">
+                <button class="btn-icone" id="cal-ant" aria-label="Mês anterior"><i class="fa-solid fa-chevron-left"></i></button>
+                <h2 id="cal-titulo">Mês</h2>
+                <button class="btn-icone" id="cal-prox" aria-label="Próximo mês"><i class="fa-solid fa-chevron-right"></i></button>
             </div>
-
-            <div class="modal-actions">
-                <button id="btn-close-calendar" class="btn-secondary">Fechar Calendário</button>
+            <div class="cal-semana"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
+            <div class="cal-grade" id="cal-grade"></div>
+            <div class="cal-legenda">
+                <span><i class="ponto venceu"></i> Completo</span>
+                <span><i class="ponto perdeu"></i> Terminado</span>
+                <span><i class="ponto jogando"></i> Em andamento</span>
+                <span><i class="ponto livre"></i> Não jogado</span>
             </div>
+            <button class="btn btn-primario largo" data-fechar="modal-calendario">Fechar</button>
         </div>
     </div>
 
-    <div id="game-screen" class="screen hidden">
-        <button id="btn-back-from-game" class="btn-text">⬅ Voltar ao Menu</button>
-
-        <header class="game-header">
-            <div class="score-container">
-                <span class="score-label">Pontuação</span>
-                <span id="score-display" class="score-value">0/100</span>
-            </div>
-            <div class="lives-container" id="lives-display">
-                <span class="life"></span>
-                <span class="life"></span>
-                <span class="life"></span>
-            </div>
-        </header>
-
-        <main class="game-main">
-            <h2 id="question-display">Carregando pergunta...</h2>
-            
-            <div id="board" class="board">
-                </div>
-
-            <div class="input-section">
-                <input type="text" id="guess-input" placeholder="Digite sua resposta..." autocomplete="off">
-                <button id="btn-submit" class="btn-primary">Enviar</button>
-                <button id="btn-hint" class="btn-secondary hint-btn" title="Pedir Dica">💡</button>
-            </div>
-            <p id="feedback-message" class="feedback"></p>
-
-            <div id="wrong-guesses-container" class="hidden">
-                <p class="wrong-guesses-title">Tentativas incorretas:</p>
-                <div id="wrong-guesses-list"></div>
-            </div>
-        </main>
-    </div>
-
-    <div id="end-modal" class="modal hidden">
-        <div class="modal-content">
-            <h2 id="end-title">Fim de Jogo</h2>
-            <p id="end-score-text">Você conseguiu <span id="final-score" class="highlight">0</span> pontos!</p>
-            
-            <p id="end-hints-display" style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 15px;">Dicas usadas: <span id="final-hints" class="highlight">0</span></p>
-
-            <div id="missed-words-container" class="hidden">
-                <p>Faltou descobrir:</p>
-                <ul id="missed-words-list"></ul>
-            </div>
-            <div class="modal-actions">
-                <button id="btn-share" class="btn-primary">Compartilhar Pontuação</button>
-                <button id="btn-back-menu" class="btn-secondary" style="margin-top: 10px;">Voltar ao Menu</button>
-            </div>
+    <div id="modal-como" class="modal">
+        <div class="modal-caixa">
+            <h2>Como jogar</h2>
+            <ol class="como">
+                <li>Perguntamos a mesma coisa para <b>100 pessoas</b>. As respostas mais comuns estão escondidas no quadro.</li>
+                <li>Digite palpites para revelar as respostas. Cada uma vale a quantidade de pessoas que respondeu aquilo.</li>
+                <li>Não precisa acertar acento nem letra maiúscula, e pequenos erros de digitação são aceitos. Plural e feminino também valem.</li>
+                <li>Palpite que não está no quadro custa uma <b>❤️ vida</b>. Com 3 erros, o jogo acaba.</li>
+                <li>A <b>💡 dica</b> mostra o tamanho de uma resposta e, depois, a primeira letra.</li>
+                <li>Todo dia tem uma pergunta nova. Os dias que você perdeu ficam no calendário.</li>
+            </ol>
+            <button class="btn btn-primario largo" data-fechar="modal-como">Entendi</button>
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <div id="toast" class="toast" role="status"></div>
+
+    <script src="fases.js?v=2"></script>
+    <script src="script.js?v=2"></script>
 </body>
 </html>
