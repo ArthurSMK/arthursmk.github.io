@@ -52,7 +52,6 @@ const JOGOS = [
         cor: '#ffcc00',
         fundo: '#050505',
         tags: ['solo', 'diario'],
-        status: 'dev',
         save: 'jogo100_saves_v2',
         arte: `
             <div class="arte-100">
