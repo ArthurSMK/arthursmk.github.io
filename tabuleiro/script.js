@@ -74,6 +74,99 @@ let jogadoresAbertos = new Set();
 let observadorMapa = null;
 const flashes = {};
 
+// ---------- Efeitos automáticos das casas ----------
+const QUANDO_EFEITO = { entrar: 'Ao pisar', cada: 'A cada N rodadas parado', apos: 'Após N rodadas parado (1x)' };
+function normalizarEfeitos(lista) {
+    return (Array.isArray(lista) ? lista : []).slice(0, 4).map(e => {
+        e = e && typeof e === 'object' ? e : {};
+        return {
+            quando: tem(QUANDO_EFEITO, e.quando) ? e.quando : 'entrar',
+            status: String(e.status ?? '').trim().slice(0, 20),
+            valor: Math.max(-999, Math.min(999, parseInt(e.valor) || 0)),
+            rodadas: Math.max(1, Math.min(50, parseInt(e.rodadas) || 1))
+        };
+    }).filter(e => e.status && !nomeProibido(e.status) && e.valor !== 0);
+}
+function sinal(v) { return (v > 0 ? '+' : '−') + Math.abs(v); }
+function resumoEfeito(e, curto) {
+    const q = e.quando === 'entrar' ? 'Ao pisar'
+        : e.quando === 'cada' ? (e.rodadas === 1 ? (curto ? 'Cada rodada parado' : 'A cada rodada parado aqui') : `A cada ${e.rodadas} rodadas parado${curto ? '' : ' aqui'}`)
+        : `Após ${e.rodadas} rodada${e.rodadas > 1 ? 's' : ''} parado${curto ? '' : ' aqui (1 vez)'}`;
+    return `${q}: ${sinal(e.valor)} ${e.status}`;
+}
+// gatilho 'entrar' (andou para a casa) ou 'fim' (terminou a vez nela)
+function aplicarEfeitosCasa(j, casaId, gatilho) {
+    const casa = dadosCasas[casaId];
+    if (!casa || !casa.efeitos || !casa.efeitos.length || j.morto) return;
+    const n = j.rodadasNaCasa || 0, partes = [];
+    let ruim = false;
+    casa.efeitos.forEach(ef => {
+        const dispara = gatilho === 'entrar' ? ef.quando === 'entrar'
+            : ef.quando === 'cada' ? n > 0 && n % ef.rodadas === 0
+            : ef.quando === 'apos' ? n === ef.rodadas : false;
+        if (!dispara || !tem(j.stats, ef.status)) return;
+        let v = ef.valor;
+        if (ef.status === 'Dinheiro' && j.stats.Dinheiro + v < 0) v = -j.stats.Dinheiro; // não fica devendo
+        if (v === 0) { partes.push(`sem ${ef.status} para pagar`); return; }
+        j.stats[ef.status] += v;
+        if (ef.status === 'Vida') flashes[jogadores.indexOf(j)] = { tipo: v < 0 ? 'dano' : 'cura', valor: v, ts: Date.now() };
+        if ((ef.status === 'Vida' || ef.status === 'Dinheiro') ? v < 0 : false) ruim = true;
+        partes.push(`${sinal(v)} ${ef.status}`);
+    });
+    if (!partes.length) return;
+    const txt = partes.join(', ');
+    const semVida = j.stats.Vida !== undefined && j.stats.Vida <= 0;
+    addHistorico(`⚡ ${casaId}: ${j.nome} ${txt}.`);
+    anunciar(`⚡ ${iconeDe(casa)} ${casaId}`, `${j.nome}: ${txt}${semVida ? '\n☠️ Ficou sem Vida — o Mestre decide.' : ''}`, ruim || semVida ? 'perigo' : 'info', 2600);
+    if (semVida) bip(300, 0.3);
+}
+
+// Editor de efeitos (criar casa e editar casa existente)
+const efeitosEdicao = { nova: [], editar: [] };
+let casaEditandoEfeitos = null;
+function renderEfeitos(alvo) {
+    const box = $(alvo === 'nova' ? 'casa-efeitos' : 'efeitos-editar'); if (!box) return;
+    const lista = efeitosEdicao[alvo];
+    const optsStatus = st => statusGlobais.map(x => `<option value="${esc(x)}" ${x === st ? 'selected' : ''}>${esc(x)}</option>`).join('');
+    box.innerHTML = lista.length ? lista.map((e, i) => `
+        <div class="efeito-linha">
+            <select onchange="mudarEfeito('${alvo}', ${i}, 'quando', this.value)">${Object.entries(QUANDO_EFEITO).map(([k, t]) => `<option value="${k}" ${e.quando === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+            ${e.quando !== 'entrar' ? `<label class="efeito-n">N = <input type="number" min="1" max="50" value="${e.rodadas}" inputmode="numeric" onchange="mudarEfeito('${alvo}', ${i}, 'rodadas', this.value)"></label>` : ''}
+            <input type="number" class="efeito-valor" value="${e.valor}" min="-999" max="999" title="Negativo tira, positivo dá" onchange="mudarEfeito('${alvo}', ${i}, 'valor', this.value)">
+            <select onchange="mudarEfeito('${alvo}', ${i}, 'status', this.value)">${optsStatus(e.status)}</select>
+            <button type="button" class="btn-remover" title="Remover efeito" onclick="removerEfeito('${alvo}', ${i})">✕</button>
+            <small class="efeito-resumo">${esc(resumoEfeito({ ...e, valor: parseInt(e.valor) || 0, rodadas: parseInt(e.rodadas) || 1 }))}</small>
+        </div>`).join('') : '<div class="efeitos-vazio">Nenhum efeito. Ex.: “Ao pisar: −2 Vida” ou “A cada 3 rodadas parado: −5 Vida”.</div>';
+}
+function addEfeito(alvo) {
+    const lista = efeitosEdicao[alvo];
+    if (lista.length >= 4) return toast('Máximo de 4 efeitos por casa.', 'erro');
+    lista.push({ quando: 'entrar', status: statusGlobais.includes('Vida') ? 'Vida' : statusGlobais[0], valor: -1, rodadas: 3 });
+    renderEfeitos(alvo);
+}
+function mudarEfeito(alvo, i, campo, valor) {
+    const e = efeitosEdicao[alvo][i]; if (!e) return;
+    e[campo] = campo === 'valor' || campo === 'rodadas' ? parseInt(valor) || 0 : valor;
+    if (campo === 'rodadas' && e.rodadas < 1) e.rodadas = 1;
+    renderEfeitos(alvo);
+}
+function removerEfeito(alvo, i) { efeitosEdicao[alvo].splice(i, 1); renderEfeitos(alvo); }
+function abrirEditorEfeitos(id) {
+    if (!dadosCasas[id] || souCliente()) return;
+    casaEditandoEfeitos = id;
+    efeitosEdicao.editar = (dadosCasas[id].efeitos || []).map(e => ({ ...e }));
+    $('efeitos-titulo').textContent = `⚡ Efeitos de ${id}`;
+    renderEfeitos('editar');
+    abrirModal('modal-efeitos');
+}
+function salvarEfeitosCasa() {
+    const casa = dadosCasas[casaEditandoEfeitos]; if (!casa) return fecharModal('modal-efeitos');
+    casa.efeitos = normalizarEfeitos(efeitosEdicao.editar).filter(e => statusGlobais.includes(e.status));
+    addHistorico(`⚡ O Mestre ajustou os efeitos de ${casaEditandoEfeitos}.`);
+    toast('Efeitos salvos!', 'sucesso');
+    fecharModal('modal-efeitos'); atualizarTudo();
+}
+
 function novaLoja() { return { "Loja": { id: "Loja", conexoes: [], descricao: "Mercado e Ponto Inicial", cooldowns: [], tipo: 'loja' } }; }
 
 // ==========================================
@@ -158,6 +251,7 @@ function proximoAnuncio() {
 // ==========================================
 window.onload = () => {
     if (localStorage.getItem('rpgTwitchSave')) $('btn-continuar-jogo').style.display = 'flex';
+    oferecerVoltarParaSala();
     try { sorteiosSalvos = JSON.parse(localStorage.getItem('rpgTwitchMacros')) || []; } catch (e) { sorteiosSalvos = []; }
     aplicarPreset('normal');
     $('prompt-input').addEventListener('keydown', e => { if (e.key === 'Enter') fecharPrompt($('prompt-input').value); });
@@ -175,9 +269,23 @@ function salvarJogo() {
     const edges = edgesMap.get().map(e => ({ id: e.id, from: e.from, to: e.to }));
     const saveObj = {
         versao: 3, configPartida, jogadores, turnoAtualIndex, statusGlobais, itensCriados, regrasAtivas, dadosCasas,
-        rodadaGlobal, eventos, historico, estadoTurno, canalTwitch, nodes, edges, codigoSala: souHost() ? Rede.codigo : null
+        rodadaGlobal, eventos, historico, estadoTurno, canalTwitch, nodes, edges, codigoSala: souHost() ? Rede.codigo : null, salvoEm: Date.now()
     };
     try { localStorage.setItem('rpgTwitchSave', JSON.stringify(saveObj)); } catch (e) { console.warn('Falha ao salvar', e); }
+}
+
+// Anfitrião recarregou a página no meio de uma partida online: oferece voltar para a MESMA sala.
+function oferecerVoltarParaSala() {
+    let d = null; try { d = JSON.parse(localStorage.getItem('rpgTwitchSave')); } catch (e) { }
+    if (!d || !d.codigoSala || !d.configPartida || d.configPartida.modo !== 'online') return;
+    $('btn-continuar-jogo').textContent = `🌐 Voltar para a sala ${d.codigoSala}`;
+    if (new URLSearchParams(location.search).get('sala')) return; // é um convite, não o anfitrião
+    if (!d.salvoEm || Date.now() - d.salvoEm > 6 * 3600 * 1000) return;
+    setTimeout(async () => {
+        if (faseJogo !== 'menu') return;
+        const ok = await mostrarConfirmacao(`Você estava numa partida online (sala ${d.codigoSala}).\nVoltar para ela agora? Os amigos reconectam sozinhos.`);
+        if (ok && faseJogo === 'menu') carregarJogo();
+    }, 300);
 }
 
 function carregarJogo() {
@@ -198,6 +306,7 @@ function carregarJogo() {
         if (!c.cooldowns) c.cooldowns = [];
         if (!c.conexoes) c.conexoes = [];
         if (!c.tipo) c.tipo = id === 'Loja' ? 'loja' : 'normal';
+        c.efeitos = normalizarEfeitos(c.efeitos);
     });
     jogadores.forEach((j, i) => {
         if (!j.inventario) j.inventario = [];
@@ -216,6 +325,7 @@ function carregarJogo() {
     reiniciarTimer();
     faseJogo = 'jogo';
     if (configPartida.modo === 'online') {
+        if (data.codigoSala) toast(`🌐 Reabrindo a sala ${data.codigoSala}...`, 'info');
         hospedarSala(data.codigoSala || undefined).then(c => { toast(`🌐 Sala ${c} aberta de novo — os amigos reconectam sozinhos`, 'sucesso'); aplicarModoNaInterface(); }).catch(() => { });
     } else if (configPartida.modo === 'twitch' && canalTwitch) conectarTwitchNativo();
     else setStatusTwitch('local');
@@ -378,6 +488,7 @@ async function iniciarLobby() {
     $('painel-sala').style.display = 'none';
     aplicarModoNaInterface();
     atualizarLobby(); mudarTela('tela-lobby'); aceitandoJoins = true;
+    adicionarJogadorGlobal(cfg.nomeHost || 'Arthur'); // quem cria a sala já entra nela (dá para tirar no ✕)
     if (cfg.modo === 'twitch') conectarTwitchNativo();
     else if (cfg.modo === 'online') {
         try { const codigo = await hospedarSala(); mostrarConviteSala(codigo); aplicarModoNaInterface(); }
@@ -602,8 +713,10 @@ function desenharCasa({ ctx, id, x, y, state }) {
 
     ctx.font = `500 12px ${FONTE}`;
     const desc = casa.descricao && casa.descricao !== 'Sem descrição' ? quebrarTexto(ctx, casa.descricao, W - 30, 2) : [];
+    const efx = (casa.efeitos || []).slice(0, 3).map(e => cortarTexto(ctx, '⚡ ' + resumoEfeito(e, true), W - 30));
+    const linhas = desc.length + efx.length;
     const temRodape = aqui.length > 0 || alcancavel;
-    const H = 46 + (desc.length ? desc.length * 16 + 10 : 0) + (temRodape ? 36 : 6);
+    const H = 46 + (linhas ? linhas * 16 + 10 : 0) + (temRodape ? 36 : 6);
 
     return {
         drawNode() {
@@ -658,6 +771,11 @@ function desenharCasa({ ctx, id, x, y, state }) {
             if (desc.length) {
                 ctx.font = `500 12px ${FONTE}`; ctx.fillStyle = '#a6adc8'; ctx.textBaseline = 'top';
                 desc.forEach((l, i) => ctx.fillText(l, L + 16, T + 52 + i * 16));
+                ctx.textBaseline = 'middle';
+            }
+            if (efx.length) {
+                ctx.font = `600 12px ${FONTE}`; ctx.fillStyle = '#f9e2af'; ctx.textBaseline = 'top';
+                efx.forEach((l, i) => ctx.fillText(l, L + 16, T + 52 + (desc.length + i) * 16));
                 ctx.textBaseline = 'middle';
             }
 
@@ -783,7 +901,8 @@ function renderizarInfoCasa() {
     const aqui = jogadores.filter(j => !j.morto && j.local === id);
     const alcancavel = podeAndarPara(id);
 
-    const pessoas = aqui.length ? aqui.map(j => `<span class="info-chip">${avatar(j, 'sm')}${esc(j.nome)}</span>`).join('') : '<span class="vazio" style="padding:0;">Ninguém aqui</span>';
+    const pessoas = aqui.length ? aqui.map(j => `<span class="info-chip">${avatar(j, 'sm')}${esc(j.nome)}${j.rodadasNaCasa ? ` <small title="Rodadas parado aqui">· ${j.rodadasNaCasa}R</small>` : ''}</span>`).join('') : '<span class="vazio" style="padding:0;">Ninguém aqui</span>';
+    const efeitosHtml = (casa.efeitos || []).length ? `<div class="info-sec"><label>⚡ Efeitos automáticos</label><div class="info-efeitos">${casa.efeitos.map(e => `<div>${esc(resumoEfeito(e))}</div>`).join('')}</div></div>` : '';
     const caminhos = casa.conexoes.length
         ? casa.conexoes.map(c => `<span class="info-chip">${esc(iconeDe(dadosCasas[c]))} ${esc(c)}<button title="Remover caminho" onclick="desconectarCasas(${jsArg(id)}, ${jsArg(c)})">✕</button></span>`).join('')
         : '<span class="vazio" style="padding:0;">Sem caminhos</span>';
@@ -803,6 +922,7 @@ function renderizarInfoCasa() {
         </div>
         <div class="info-corpo">
             ${casa.descricao ? `<p class="info-desc">${esc(casa.descricao)}</p>` : ''}
+            ${efeitosHtml}
             <div class="info-sec"><label>Quem está aqui</label><div class="info-lista">${pessoas}</div></div>
             <div class="info-sec"><label>Caminhos</label><div class="info-lista">${casa.conexoes.map(c => `<span class="info-chip">${esc(iconeDe(dadosCasas[c]))} ${esc(c)}</span>`).join('') || '<span class="vazio" style="padding:0;">Sem caminhos</span>'}</div></div>
             ${casa.cooldowns.length ? `<div class="info-sec"><label>Bloqueios</label><div class="info-lista">${casa.cooldowns.map(b => `<span class="info-chip">🔒 ${esc(b.alvo)} · ${b.turnos}R</span>`).join('')}</div></div>` : ''}
@@ -814,6 +934,7 @@ function renderizarInfoCasa() {
     if (alcancavel) acoes += `<button class="btn btn-amarelo largo" onclick="moverJogador(${jsArg(id)})">➜ Andar com ${esc(atual.nome)} para cá</button>`;
     else if (atual && !atual.morto && atual.local !== id) acoes += `<button class="btn btn-fantasma largo" onclick="teleportarPara(${turnoAtualIndex}, ${jsArg(id)})">🌀 Teleportar ${esc(atual.nome)} para cá</button>`;
     acoes += `<button class="btn btn-info" onclick="iniciarConexao(${jsArg(id)})">🔗 Novo caminho</button>`;
+    acoes += `<button class="btn btn-fantasma" onclick="abrirEditorEfeitos(${jsArg(id)})">⚡ Efeitos</button>`;
     acoes += `<button class="btn btn-fantasma" onclick="abrirModalCooldown(${jsArg(id)})">🔒 Bloquear</button>`;
     acoes += `<button class="btn btn-fantasma" onclick="editarTexto('casa', ${jsArg(id)})">✏️ Descrição</button>`;
     acoes += id !== 'Loja' ? `<button class="btn btn-fantasma" onclick="renomearCasa(${jsArg(id)})">🏷️ Renomear</button><button class="btn btn-perigo largo" onclick="excluir('casa', ${jsArg(id)})">🗑️ Destruir casa</button>` : '';
@@ -826,6 +947,7 @@ function renderizarInfoCasa() {
         </div>
         <div class="info-corpo">
             ${casa.descricao ? `<p class="info-desc">${esc(casa.descricao)}</p>` : ''}
+            ${efeitosHtml}
             <div class="info-sec"><label>Quem está aqui</label><div class="info-lista">${pessoas}</div></div>
             <div class="info-sec"><label>Caminhos</label><div class="info-lista">${caminhos}</div></div>
             ${bloqueios ? `<div class="info-sec"><label>Bloqueios</label><div class="info-lista">${bloqueios}</div></div>` : ''}
@@ -916,6 +1038,11 @@ async function passarTurno(forcado = false) {
         const ok = await mostrarConfirmacao(`${atual.nome} ainda não criou nada (ação obrigatória). Passar a vez mesmo assim?`);
         if (!ok) return;
         addHistorico(`${atual.nome} passou a vez sem criar nada.`);
+    }
+
+    if (!atual.morto) {
+        if (!estadoTurno.moveu) atual.rodadasNaCasa = (atual.rodadasNaCasa || 0) + 1;
+        aplicarEfeitosCasa(atual, atual.local, 'fim');
     }
 
     let loopGuard = 0, rodadaVirou = false;
@@ -1100,14 +1227,15 @@ async function moverJogador(destino) {
     if (estadoTurno.moveu) { toast("Já andou neste turno. Use 🌀 Teleportar para eventos.", 'erro'); return; }
     if (!podeAndarPara(destino)) { toast("Não dá para andar até lá agora.", 'erro'); return; }
     const j = jogadorDaVez();
-    j.local = destino; estadoTurno.moveu = true;
+    j.local = destino; j.rodadasNaCasa = 0; estadoTurno.moveu = true;
     addHistorico(`${j.nome} andou para ${destino}.`);
+    aplicarEfeitosCasa(j, destino, 'entrar');
     atualizarTudo(); focarNaCasa(destino);
 }
 
 function teleportarPara(index, destino) {
     if (!dadosCasas[destino]) return;
-    jogadores[index].local = destino;
+    jogadores[index].local = destino; jogadores[index].rodadasNaCasa = 0;
     addHistorico(`🌀 ${jogadores[index].nome} foi movido para ${destino}.`);
     atualizarTudo(); if (index === turnoAtualIndex) focarNaCasa(destino);
 }
@@ -1159,7 +1287,10 @@ async function comprarItemDaLoja(itemIndex) {
 }
 
 function usarItem(jogadorIndex, itemIndex) {
-    if (souCliente()) { Rede.enviarAcao({ a: 'usar', item: itemIndex }); return; }
+    if (souCliente()) {
+        if (!ehMinhaVez()) { toast('Itens só podem ser usados na sua vez.', 'erro'); return; }
+        Rede.enviarAcao({ a: 'usar', item: itemIndex }); return;
+    }
     const item = jogadores[jogadorIndex].inventario[itemIndex]; if (!item) return;
     jogadores[jogadorIndex].inventario.splice(itemIndex, 1);
     addHistorico(`✨ ${jogadores[jogadorIndex].nome} usou ${item.nome}.`);
@@ -1281,6 +1412,7 @@ function abrirCriar(aba = abaCriar, posicao = null) {
     atualizarSelectsDeCasas();
     renderizarAvisoCriacao();
     renderizarTiposNovaCasa();
+    efeitosEdicao.nova = efeitosEdicao.nova.filter(e => statusGlobais.includes(e.status)); renderEfeitos('nova');
     abrirModal('modal-criar');
     mudarAbaCriar(posicao ? 'casa' : aba);
 }
@@ -1339,8 +1471,9 @@ async function executarCriacao(tipo, d, local) {
         const cons = [d.con1, d.con2].map(c => txt(c, 40)).filter((c, i, arr) => c && tem(dadosCasas, c) && arr.indexOf(c) === i);
         const pos = d.pos && Number.isFinite(+d.pos.x) && Number.isFinite(+d.pos.y) ? { x: +d.pos.x, y: +d.pos.y } : null;
         const icone = txt(d.icone, 4), descricao = txt(d.descricao, 120);
+        const efeitos = normalizarEfeitos(d.efeitos).filter(e => statusGlobais.includes(e.status));
         aplicar = () => {
-            dadosCasas[nome] = { id: nome, conexoes: [], descricao, cooldowns: [], tipo: tipoCasa };
+            dadosCasas[nome] = { id: nome, conexoes: [], descricao, cooldowns: [], tipo: tipoCasa, efeitos };
             if (icone) dadosCasas[nome].icone = icone;
             let x, y;
             if (pos) { x = pos.x; y = pos.y; }
@@ -1384,8 +1517,8 @@ async function executarCriacao(tipo, d, local) {
 }
 
 function criarCasa() {
-    enviarCriacao('casa', { nome: $('casa-nome').value, descricao: $('casa-efeito-master').value, icone: $('casa-icone').value, tipo: tipoNovaCasa, con1: $('casa-conexao1').value, con2: $('casa-conexao2').value, pos: posicaoNovaCasa },
-        () => { $('casa-nome').value = ''; $('casa-efeito-master').value = ''; $('casa-icone').value = ''; $('casa-conexao2').value = ''; });
+    enviarCriacao('casa', { nome: $('casa-nome').value, descricao: $('casa-efeito-master').value, icone: $('casa-icone').value, tipo: tipoNovaCasa, con1: $('casa-conexao1').value, con2: $('casa-conexao2').value, pos: posicaoNovaCasa, efeitos: normalizarEfeitos(efeitosEdicao.nova) },
+        () => { $('casa-nome').value = ''; $('casa-efeito-master').value = ''; $('casa-icone').value = ''; $('casa-conexao2').value = ''; efeitosEdicao.nova = []; renderEfeitos('nova'); });
 }
 function criarItem() {
     enviarCriacao('item', { nome: $('item-nome').value, efeito: $('item-efeito').value, preco: $('item-preco').value },
@@ -1460,7 +1593,8 @@ function atualizarTurnoUI() {
         <div class="info"><div class="turno-rotulo">${cliente && minha ? '🎯 Sua vez!' : 'Vez de'}</div><div class="turno-nome">${esc(j.nome)} ${seloOffline(j)}</div>
         <div class="turno-local">${esc(iconeDe(casa))} ${esc(j.local)}</div></div>`;
     $('aguardando-vez').style.display = cliente && !minha ? '' : 'none';
-    $('aguardando-vez').innerHTML = jogoAcabou ? '🏁 A partida acabou.' : `⏳ Aguardando <strong>${esc(j.nome)}</strong> jogar...`;
+    $('aguardando-vez').innerHTML = jogoAcabou ? '🏁 A partida acabou.' : `🔒 Vez de <strong>${esc(j.nome)}</strong>. Enquanto isso, dá para olhar o mapa e conversar no chat.`;
+    $('ferramenta-criar').classList.toggle('bloqueada', cliente && (!minha || estadoTurno.criou));
 
     $('checklist-turno').innerHTML = `
         <div class="passo obrigatorio ${estadoTurno.criou ? 'feito' : 'pendente'}">
@@ -1575,7 +1709,7 @@ function renderizarMinhaFicha() {
     const idx = jogadores.indexOf(eu);
     const stats = Object.keys(eu.stats).filter(s => s !== 'Vida').map(s => `<span class="stat-chip">${s === 'Dinheiro' ? '💰' : esc(s) + ':'} ${eu.stats[s]}</span>`).join('');
     const itens = eu.inventario.length && !eu.morto
-        ? eu.inventario.map((it, ii) => `<div class="mochila-item"><span title="${esc(it.efeito || '')}">🎒 ${esc(it.nome)}<small style="display:block;">${esc(it.efeito || '')}</small></span><button class="btn btn-sucesso btn-sm" onclick="usarItem(${idx}, ${ii})">Usar</button></div>`).join('')
+        ? eu.inventario.map((it, ii) => `<div class="mochila-item"><span title="${esc(it.efeito || '')}">🎒 ${esc(it.nome)}<small style="display:block;">${esc(it.efeito || '')}</small></span>${ehMinhaVez() ? `<button class="btn btn-sucesso btn-sm" onclick="usarItem(${idx}, ${ii})">Usar</button>` : '<button class="btn btn-fantasma btn-sm" disabled title="Só na sua vez">🔒 Na sua vez</button>'}</div>`).join('')
         : `<div class="vazio">${eu.morto ? '☠️ Você foi eliminado. Dá para continuar assistindo!' : 'Mochila vazia.'}</div>`;
     div.innerHTML = `<div class="secao-titulo">Você</div>
         <div class="card ficha-card ${eu.morto ? 'morto' : ''}">

@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=7">
+    <link rel="stylesheet" href="style.css?v=9">
     <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -183,7 +183,7 @@
             <!-- PAINEL DO MESTRE -->
             <aside class="painel painel-mestre">
                 <div class="toolbar">
-                    <button class="ferramenta" onclick="abrirCriar()" title="Criar (C)"><span class="f-icone">➕</span>Criar<kbd>C</kbd></button>
+                    <button id="ferramenta-criar" class="ferramenta" onclick="abrirCriar()" title="Criar (C)"><span class="f-icone">➕</span>Criar<kbd>C</kbd></button>
                     <button class="ferramenta so-mestre" onclick="abrirModal('modal-sorteio')" title="Sorteador (S)"><span class="f-icone">🎲</span>Sortear<kbd>S</kbd></button>
                     <button class="ferramenta so-mestre" onclick="abrirModal('modal-editar')" title="Editar (E)"><span class="f-icone">✏️</span>Editar<kbd>E</kbd></button>
                     <button class="ferramenta so-mestre" onclick="abrirModalCooldown()" title="Bloquear casa (B)"><span class="f-icone">🔒</span>Bloquear<kbd>B</kbd></button>
@@ -335,8 +335,13 @@
             <form class="form-criar" data-aba="casa" onsubmit="event.preventDefault(); criarCasa();">
                 <div class="grade-config">
                     <div class="campo" style="grid-column: 1 / -1;"><label>Nome da casa</label><input type="text" id="casa-nome" placeholder="ex: Pântano Sombrio" maxlength="40"></div>
-                    <div class="campo" style="grid-column: 1 / -1;"><label>Efeito / descrição</label><input type="text" id="casa-efeito-master" placeholder="ex: -2 Vida ao entrar" maxlength="120"></div>
+                    <div class="campo" style="grid-column: 1 / -1;"><label>Descrição <small>(opcional)</small></label><input type="text" id="casa-efeito-master" placeholder="ex: Um pântano cheio de crocodilos" maxlength="120"></div>
                     <div class="campo" style="grid-column: 1 / -1;"><label>Tipo</label><div id="casa-tipos" class="chips-tipo"></div></div>
+                    <div class="campo" style="grid-column: 1 / -1;">
+                        <label>⚡ Efeitos automáticos <small>(opcional · o jogo aplica sozinho)</small></label>
+                        <div id="casa-efeitos" class="lista-efeitos"></div>
+                        <button type="button" class="btn btn-fantasma btn-sm" style="margin-top: 8px;" onclick="addEfeito('nova')">+ Adicionar efeito</button>
+                    </div>
                     <div class="campo"><label>Ligar à</label><select id="casa-conexao1"></select></div>
                     <div class="campo"><label>Ligar também à <small>(opcional)</small></label><select id="casa-conexao2"></select></div>
                     <div class="campo"><label>Ícone <small>(emoji, opcional)</small></label><input type="text" id="casa-icone" placeholder="ex: 🐊" maxlength="4"></div>
@@ -434,6 +439,17 @@
         </div>
     </div>
 
+    <div id="modal-efeitos" class="modal-overlay" data-fechavel="1">
+        <div class="modal" style="max-width: 640px;">
+            <button class="fechar-modal" onclick="fecharModal('modal-efeitos')">✕</button>
+            <h2 id="efeitos-titulo" class="modal-titulo">⚡ Efeitos da casa</h2>
+            <p class="texto-2" style="margin-top: 0;">O jogo aplica sozinho em quem pisar ou ficar parado nesta casa. Use número negativo para tirar (ex: −2) e positivo para dar.</p>
+            <div id="efeitos-editar" class="lista-efeitos"></div>
+            <button type="button" class="btn btn-fantasma btn-sm" style="margin-top: 8px;" onclick="addEfeito('editar')">+ Adicionar efeito</button>
+            <button class="btn btn-primario btn-bloco btn-lg" style="margin-top: 16px;" onclick="salvarEfeitosCasa()">Salvar efeitos</button>
+        </div>
+    </div>
+
     <div id="modal-sala" class="modal-overlay" data-fechavel="1">
         <div class="modal" style="max-width: 520px;">
             <button class="fechar-modal" onclick="fecharModal('modal-sala')">✕</button>
@@ -482,7 +498,7 @@
         </div>
     </div>
 
-    <script src="rede.js?v=7"></script>
-    <script src="script.js?v=7"></script>
+    <script src="rede.js?v=9"></script>
+    <script src="script.js?v=9"></script>
 </body>
 </html>

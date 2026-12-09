@@ -535,6 +535,29 @@ body.cliente .toolbar { grid-template-columns: 1fr 1fr; }
 @keyframes girar { to { transform: rotate(360deg); } }
 
 #nav-mobile { display: none; }
+
+/* Convidado fora da vez */
+.ferramenta.bloqueada { opacity: 0.35; filter: grayscale(1); }
+.ferramenta.bloqueada:hover { transform: none; }
+
+/* Efeitos automáticos das casas */
+.lista-efeitos { display: flex; flex-direction: column; gap: 8px; }
+.efeito-linha {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1.6fr) auto 76px minmax(0, 1fr) auto; gap: 6px; align-items: center;
+    padding: 8px; border-radius: var(--raio-md); background: rgba(249,226,175,0.06); border: 1px solid rgba(249,226,175,0.18);
+}
+.efeito-linha select, .efeito-linha input { padding: 8px; min-width: 0; }
+.efeito-linha .efeito-valor { text-align: center; font-weight: 800; }
+.efeito-n { display: flex; align-items: center; gap: 4px; font-size: 0.85em; color: var(--texto-2); white-space: nowrap; }
+.efeito-n input { width: 56px; }
+.efeito-resumo { grid-column: 1 / -1; color: var(--turn-color); font-weight: 600; }
+.efeitos-vazio { font-size: 0.88em; color: var(--texto-3); padding: 8px 0; }
+.info-efeitos { display: flex; flex-direction: column; gap: 4px; color: var(--turn-color); font-weight: 600; font-size: 0.92em; }
+@media (max-width: 640px) {
+    .efeito-linha { grid-template-columns: 1fr 1fr; position: relative; padding-right: 42px; }
+    .efeito-linha select:first-child { grid-column: 1 / -1; }
+    .efeito-linha .btn-remover { position: absolute; top: 12px; right: 6px; }
+}
 body:not(.em-jogo) #nav-mobile { display: none !important; }
 
 /* ==========================================================

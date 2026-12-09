@@ -80,8 +80,11 @@ function hospedarSala(codigoFixo) {
                 Rede.tentativasId++;
                 if (!codigoFixo) { hospedarSala().then(resolve, reject); return; }
                 // Página recarregada: o servidor ainda segura o código antigo por alguns segundos
-                if (Rede.tentativasId < 10) { setStatusSala('conectando', '⏳ Reabrindo a sala...'); setTimeout(() => hospedarSala(codigoFixo).then(resolve, reject), 3000); return; }
-                setStatusSala('erro', '❌ Não foi possível reabrir a sala com o mesmo código.'); reject(err); return;
+                if (Rede.saindo) return;
+                setStatusSala('conectando', `⏳ Reabrindo a sala ${codigoFixo}... (pode levar até 1 minuto)`);
+                if (Rede.tentativasId === 4) toast(`⏳ Ainda reabrindo a sala ${codigoFixo}. O servidor libera o código em até 1 minuto — não precisa fazer nada.`, 'info');
+                setTimeout(() => { if (!Rede.saindo && Rede.papel === 'host') hospedarSala(codigoFixo).then(resolve, reject); }, 3000);
+                return;
             }
             if (err.type === 'peer-unavailable') return;
             console.warn('PeerJS (anfitrião):', err.type);
@@ -165,13 +168,13 @@ async function executarAcaoRemota(conn, msg) {
     const idx = jogadores.findIndex(j => j.nome === nome);
     if (idx < 0) return erro('Você não está nesta partida.');
 
-    if (msg.a === 'usar') { // item pode ser usado a qualquer momento
-        const it = parseInt(msg.item);
-        if (jogadores[idx].morto || !jogadores[idx].inventario[it]) return erro('Item inválido.');
-        usarItem(idx, it); return;
-    }
     if (idx !== turnoAtualIndex || jogadores[idx].morto) return erro('Não é a sua vez.');
 
+    if (msg.a === 'usar') {
+        const it = parseInt(msg.item);
+        if (!jogadores[idx].inventario[it]) return erro('Item inválido.');
+        usarItem(idx, it); return;
+    }
     if (msg.a === 'mover') {
         const d = String(msg.destino || '');
         if (estadoTurno.moveu) return erro('Você já andou nesta vez.');
@@ -194,7 +197,7 @@ function montarEstado() {
     const pos = mapaNetwork ? mapaNetwork.getPositions() : {};
     return {
         t: 'estado', fase: faseJogo, codigo: Rede.codigo, config: configPartida,
-        jogadores: jogadores.map(j => ({ nome: j.nome, cor: j.cor, local: j.local, stats: j.stats, inventario: j.inventario, morto: j.morto, online: j.remoto ? !!j.online : true, remoto: !!j.remoto })),
+        jogadores: jogadores.map(j => ({ nome: j.nome, cor: j.cor, local: j.local, stats: j.stats, inventario: j.inventario, morto: j.morto, online: j.remoto ? !!j.online : true, remoto: !!j.remoto, rodadasNaCasa: j.rodadasNaCasa || 0 })),
         turno: turnoAtualIndex, rodada: rodadaGlobal, statusGlobais, itens: itensCriados, regras: regrasAtivas, eventos,
         casas: dadosCasas, historico: historico.slice(0, 30), estadoTurno, jogoAcabou, vitoria: dadosVitoria, timer: dadosTimer(),
         nodes: Object.keys(dadosCasas).map(id => ({ id, x: pos[id] ? Math.round(pos[id].x) : 0, y: pos[id] ? Math.round(pos[id].y) : 0 })),
@@ -219,7 +222,7 @@ function atualizarPillSala() {
     if (!Rede.papel || !Rede.codigo) return;
     if (souHost()) {
         const remotos = jogadores.filter(j => j.remoto), on = remotos.filter(j => j.online).length;
-        $('pill-sala-txt').textContent = `Sala ${Rede.codigo} · ${on}/${remotos.length} online`;
+        $('pill-sala-txt').textContent = Rede.peer && Rede.peer.open ? `Sala ${Rede.codigo} · ${on}/${remotos.length} online` : `Sala ${Rede.codigo} · reabrindo...`;
     } else $('pill-sala-txt').textContent = `Sala ${Rede.codigo}`;
 }
 
@@ -373,7 +376,8 @@ function sanitizarEstado(e) {
         id = t(id, 40); if (nomeProibido(id)) return; v = obj(v);
         casas[id] = {
             id, descricao: t(v.descricao, 120), tipo: tem(TIPOS_CASA, v.tipo) ? v.tipo : 'normal', icone: v.icone ? t(v.icone, 4) : undefined,
-            conexoes: arr(v.conexoes).map(x => t(x, 40)), cooldowns: arr(v.cooldowns).map(b => ({ alvo: t(obj(b).alvo, 25), turnos: n(obj(b).turnos) }))
+            conexoes: arr(v.conexoes).map(x => t(x, 40)), cooldowns: arr(v.cooldowns).map(b => ({ alvo: t(obj(b).alvo, 25), turnos: n(obj(b).turnos) })),
+            efeitos: normalizarEfeitos(v.efeitos)
         };
     });
     const stats = s => { const o = {}; Object.entries(obj(s)).slice(0, 20).forEach(([k, v]) => { k = t(k, 20); if (!nomeProibido(k)) o[k] = n(v); }); return o; };
@@ -388,7 +392,7 @@ function sanitizarEstado(e) {
         },
         jogadores: arr(e.jogadores).slice(0, 10).map(j => {
             j = obj(j);
-            return { nome: t(j.nome, 25), cor: corSegura(j.cor), local: t(j.local, 40), morto: !!j.morto, online: j.online !== false, remoto: !!j.remoto, stats: stats(j.stats), inventario: arr(j.inventario).slice(0, 60).map(item) };
+            return { nome: t(j.nome, 25), cor: corSegura(j.cor), local: t(j.local, 40), morto: !!j.morto, online: j.online !== false, remoto: !!j.remoto, rodadasNaCasa: Math.max(0, Math.floor(n(j.rodadasNaCasa))), stats: stats(j.stats), inventario: arr(j.inventario).slice(0, 60).map(item) };
         }),
         turno: Math.max(0, Math.floor(n(e.turno))), rodada: Math.max(1, Math.floor(n(e.rodada))),
         statusGlobais: arr(e.statusGlobais).slice(0, 20).map(s => t(s, 20)),
@@ -580,6 +584,14 @@ function iniciarInterface() {
         if (document.visibilityState !== 'visible') return;
         if (faseJogo === 'jogo') manterTelaLigada();
         if (souCliente() && Rede.aceito && (!Rede.conn || !Rede.conn.open)) conectarCliente();
+    });
+    window.addEventListener('pagehide', () => {
+        if (!souHost()) return;
+        try { salvarJogo(); } catch (e) { }
+        try { if (Rede.peer) Rede.peer.destroy(); } catch (e) { }
+    });
+    window.addEventListener('pageshow', e => {
+        if (e.persisted && souHost() && Rede.codigo && faseJogo !== 'menu') hospedarSala(Rede.codigo).catch(() => { });
     });
     window.addEventListener('beforeunload', e => {
         if ((souHost() && faseJogo !== 'menu') || (souCliente() && faseJogo === 'jogo')) { e.preventDefault(); e.returnValue = ''; }
