@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Silkscreen&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body data-aba="live">
     <div class="fundo" aria-hidden="true"></div>
@@ -19,9 +19,14 @@
         <!-- ===== Coluna 1: a borboleta ===== -->
         <section class="col col-live">
             <header class="topo">
-                <a href="../" class="voltar" title="Voltar para arthursmk.fun">←</a>
-                <h1>SMKlicker</h1>
-                <span class="subtitulo">O Império da Live</span>
+                <a href="../" class="voltar" title="Voltar para arthursmk.fun" aria-label="Voltar">←</a>
+                <div class="marca"><h1>SMKlicker</h1><span class="subtitulo">O Império da Live</span></div>
+                <nav class="menu" aria-label="Menu do jogo">
+                    <button onclick="abrirConquistas()" title="Conquistas" aria-label="Conquistas">🏆</button>
+                    <button onclick="abrirEstatisticas()" title="Status" aria-label="Status">📊</button>
+                    <button class="dourado" onclick="abrirTabuleiro()" title="O Tabuleiro (reset)" aria-label="O Tabuleiro">🌌<i id="aviso-editz" class="aviso" hidden></i></button>
+                    <button onclick="abrirModal('modal-opcoes')" title="Opções" aria-label="Opções">⚙️</button>
+                </nav>
             </header>
 
             <div class="placar">
@@ -36,15 +41,11 @@
                 <button id="borboleta" class="borboleta" aria-label="Clicar na borboleta">
                     <span class="borboleta-img" aria-hidden="true"></span>
                 </button>
-                <div class="valor-clique">🖱️ <span id="por-clique">1</span> por clique</div>
             </div>
-
-            <nav class="menu">
-                <button onclick="abrirConquistas()">🏆<span>Conquistas</span></button>
-                <button onclick="abrirEstatisticas()">📊<span>Status</span></button>
-                <button class="dourado" onclick="abrirTabuleiro()">🌌<span>Tabuleiro</span></button>
-                <button onclick="abrirModal('modal-opcoes')">⚙️<span>Opções</span></button>
-            </nav>
+            <div class="rodape-clique">
+                <div class="valor-clique">🖱️ <span id="por-clique">1</span> por clique</div>
+                <div id="combo" class="combo" title="Clique rápido para encher o combo"><i id="combo-barra"></i><span id="combo-txt">Combo x1,00</span></div>
+            </div>
         </section>
 
         <!-- ===== Coluna 2: a sala da live ===== -->
@@ -54,19 +55,31 @@
                 <h2>📺 Sala da Live</h2>
                 <small id="sala-hype"></small>
             </div>
-            <div id="sala-lista" class="sala-lista"></div>
+            <div class="sala-grade">
+                <div id="sala-lista" class="sala-lista"></div>
+                <aside class="chat-caixa" aria-label="Chat da live">
+                    <div class="chat-cab"><span class="ponto-vivo"></span> Chat da live</div>
+                    <div id="chat" class="chat"></div>
+                </aside>
+            </div>
         </section>
 
         <!-- ===== Coluna 3: a loja ===== -->
-        <section class="col col-loja">
+        <section class="col col-loja" id="col-loja">
             <div class="loja-bloco">
-                <div class="loja-cab"><h2>✨ Melhorias <span id="qtd-melhorias" class="badge"></span></h2></div>
+                <div class="loja-cab"><h2>✨ Melhorias <span id="qtd-melhorias" class="badge"></span></h2><button id="btn-comprar-todas" class="mini-btn" onclick="comprarTodasMelhorias()" hidden>Comprar tudo</button></div>
                 <div id="grade-melhorias" class="grade-melhorias"></div>
             </div>
             <div class="loja-bloco">
                 <div class="loja-cab">
                     <h2>🏗️ Produtores</h2>
-                    <div class="modo-compra" role="group" aria-label="Quantidade por compra">
+                </div>
+                <div class="loja-controles">
+                    <div class="modo-acao modo-compra" role="group" aria-label="Comprar ou vender">
+                        <button class="ativo" data-v="0" onclick="mudarVenda(false)">Comprar</button>
+                        <button data-v="1" onclick="mudarVenda(true)">Vender</button>
+                    </div>
+                    <div class="modo-compra modo-qtd" role="group" aria-label="Quantidade por compra">
                         <button class="ativo" data-m="1" onclick="mudarModoCompra(1)">1</button>
                         <button data-m="10" onclick="mudarModoCompra(10)">10</button>
                         <button data-m="100" onclick="mudarModoCompra(100)">100</button>
@@ -142,15 +155,15 @@
             </div>
             <h3>Como jogar</h3>
             <ul class="como-jogar">
-                <li>🦋 Clique na borboleta para ganhar SMKoins.</li>
-                <li>🏗️ Compre <strong>produtores</strong>: eles geram SMKoins sozinhos, por segundo.</li>
+                <li>🦋 Clique na borboleta para ganhar SMKoins. Clicando rápido você enche o <strong>combo</strong> (até x2).</li>
+                <li>🏗️ Compre <strong>produtores</strong>: eles geram SMKoins sozinhos, por segundo. No modo <strong>Vender</strong> você recebe 25% do preço de volta.</li>
                 <li>✨ <strong>Melhorias</strong> multiplicam a produção. As 🎬 com borda rosa são momentos clássicos dos clipes.</li>
-                <li>✨ Fique de olho na <strong>Borboleta Dourada</strong>: ela aparece de vez em quando e dá Raid, Hype Train, Clipe Viral...</li>
+                <li>✨ Fique de olho na <strong>Borboleta Dourada</strong>: ela aparece a cada 5 a 15 minutos e dá Raid, Clipe Viral, Hype Train... ou o Miojo da Nikk.</li>
                 <li>🏆 Conquistas aumentam o <strong>Hype do chat</strong> quando você compra os emotes.</li>
                 <li>🌌 Depois de 1 trilhão produzido, o <strong>Tabuleiro</strong> deixa você recomeçar mais forte.</li>
             </ul>
             <button class="btn btn-perigo" onclick="apagarTudo()">🗑️ Apagar todo o progresso</button>
-            <p class="creditos">SMKlicker v2 · <a href="https://twitch.tv/gatinhodeterno18" target="_blank" rel="noopener">twitch.tv/gatinhodeterno18</a> · <a href="../">arthursmk.fun</a></p>
+            <p class="creditos">SMKlicker v3 · <a href="https://twitch.tv/gatinhodeterno18" target="_blank" rel="noopener">twitch.tv/gatinhodeterno18</a> · <a href="../">arthursmk.fun</a></p>
         </div>
     </div>
 
@@ -186,7 +199,7 @@
         </div>
     </div>
 
-    <script src="dados.js?v=3"></script>
-    <script src="jogo.js?v=3"></script>
+    <script src="dados.js?v=4"></script>
+    <script src="jogo.js?v=4"></script>
 </body>
 </html>
