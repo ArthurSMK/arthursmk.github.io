@@ -45,7 +45,7 @@ O projeto está hospedado via GitHub Pages e vinculado ao meu domínio personali
 
 Acompanhe os próximos lançamentos, bastidores da criação e participe das lives!
 
-* **Twitch:** [twitch.tv/arthursmk](https://twitch.tv/arthursmk)
+* **Twitch:** [twitch.tv/gatinhodeterno18](https://twitch.tv/gatinhodeterno18)
 * **YouTube:** [@arthursmk18](https://youtube.com/@arthursmk18)
 * **Instagram:** [@ArthurSMK18](https://instagram.com/ArthurSMK18)
 * **TikTok:** [@arthursmk](https://tiktok.com/@arthursmk)
