@@ -2,179 +2,191 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SMKlicker</title>
-    <link rel="stylesheet" href="style.css">
+    <meta name="description" content="SMKlicker: o jogo de clicar da live do ArthurSMK. Clique na borboleta, contrate a comunidade e construa o império da live.">
+    <meta name="theme-color" content="#120006">
+    <link rel="icon" type="image/png" href="clicker/clicker-11.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Silkscreen&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
-<body onload="carregarJogo()">
-    
-    <div id="tela-arvore" class="tela-prestigio" style="display: none;">
-        <div class="arvore-header">
-            <h1 style="color: gold; font-size: 3rem; margin-bottom: 10px;">🌌 O Tabuleiro</h1>
-            <p style="font-size: 1.2rem;">Seus Editz: <span id="editz-banco-arvore" style="color: gold; font-weight: bold; font-size: 1.8rem;">0</span></p>
-            <p style="font-size: 1rem; margin-top: 5px;">Bônus Global: <span id="editz-bonus-arvore" style="color: var(--smk-pink);">+0% SPS</span></p>
-        </div>
-        <div class="arvore-content">
-            <div id="skill-tree-container" class="upgrades-grid" style="justify-content: center; margin-top: 3rem; gap: 20px;">
-                </div>
-        </div>
-        <div class="arvore-footer">
-            <button class="menu-btn" style="font-size: 1.5rem; padding: 15px 40px; border-color: var(--smk-pink); margin-top: 4rem; box-shadow: 0 0 15px rgba(253, 0, 65, 0.4);" onclick="reabrirLive()">▶️ Reabrir a Live</button>
-        </div>
-    </div>
+<body data-aba="live">
+    <div class="fundo" aria-hidden="true"></div>
 
-    <div class="game-container">
-        <div class="left-panel">
-            <div class="header">
+    <main class="jogo">
+        <!-- ===== Coluna 1: a borboleta ===== -->
+        <section class="col col-live">
+            <header class="topo">
+                <a href="../" class="voltar" title="Voltar para arthursmk.fun">←</a>
                 <h1>SMKlicker</h1>
-                <p class="subtitle">O Império da Live</p>
-            </div>
-            
-            <div class="score-board">
-                <div class="smkoins-display">
-                    <span id="smkoins">0</span> 
-                    <span class="currency-name">SMKoins</span>
-                </div>
-                <div class="sps-display">
-                    SPS: <span id="sps">0</span> / seg
-                </div>
+                <span class="subtitulo">O Império da Live</span>
+            </header>
+
+            <div class="placar">
+                <div class="saldo"><span id="smkoins">0</span><small>SMKoins</small></div>
+                <div class="por-segundo"><span id="sps">0</span> por segundo</div>
             </div>
 
-            <div class="menu-buttons">
-                <button class="menu-btn" onclick="abrirModalEstatisticas()">📊 Estatísticas</button>
-                <button class="menu-btn" onclick="abrirModal('modal-info')">ℹ️ Info</button>
-                <button class="menu-btn" style="border-color: gold;" onclick="abrirModalAscensao()" onmouseenter="showPrestigeTooltip()" onmouseleave="hideTooltip()">🌌 História</button>
-                <button class="menu-btn" onclick="abrirModal('modal-config')">⚙️</button>
+            <div id="buffs" class="buffs"></div>
+
+            <div class="area-clique">
+                <div class="aura" aria-hidden="true"></div>
+                <button id="borboleta" class="borboleta" aria-label="Clicar na borboleta">
+                    <span class="borboleta-img" aria-hidden="true"></span>
+                </button>
+                <div class="valor-clique">🖱️ <span id="por-clique">1</span> por clique</div>
             </div>
 
-            <div class="click-area">
-                <button id="borboleta-btn" onclick="clicarBorboleta()"><img id="img-css" src="logo.png" alt="Logo"></button>
-            </div>
-        </div>
+            <nav class="menu">
+                <button onclick="abrirConquistas()">🏆<span>Conquistas</span></button>
+                <button onclick="abrirEstatisticas()">📊<span>Status</span></button>
+                <button class="dourado" onclick="abrirTabuleiro()">🌌<span>Tabuleiro</span></button>
+                <button onclick="abrirModal('modal-opcoes')">⚙️<span>Opções</span></button>
+            </nav>
+        </section>
 
-        <div class="right-panel">
-            <div class="store-section">
-                <h2>Upgrades</h2>
-                <div id="upgrades-container" class="upgrades-grid">
+        <!-- ===== Coluna 2: a sala da live ===== -->
+        <section class="col col-sala">
+            <div class="plantao"><span class="plantao-tag">🔴 PLANTÃO</span><div class="plantao-texto"><span id="noticia"></span></div></div>
+            <div class="sala-cab">
+                <h2>📺 Sala da Live</h2>
+                <small id="sala-hype"></small>
+            </div>
+            <div id="sala-lista" class="sala-lista"></div>
+        </section>
+
+        <!-- ===== Coluna 3: a loja ===== -->
+        <section class="col col-loja">
+            <div class="loja-bloco">
+                <div class="loja-cab"><h2>✨ Melhorias <span id="qtd-melhorias" class="badge"></span></h2></div>
+                <div id="grade-melhorias" class="grade-melhorias"></div>
+            </div>
+            <div class="loja-bloco">
+                <div class="loja-cab">
+                    <h2>🏗️ Produtores</h2>
+                    <div class="modo-compra" role="group" aria-label="Quantidade por compra">
+                        <button class="ativo" data-m="1" onclick="mudarModoCompra(1)">1</button>
+                        <button data-m="10" onclick="mudarModoCompra(10)">10</button>
+                        <button data-m="100" onclick="mudarModoCompra(100)">100</button>
+                        <button data-m="max" onclick="mudarModoCompra('max')">Máx</button>
                     </div>
-            </div>
-
-            <div class="store-section">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--smk-pink); padding-bottom: 0.5rem; margin-bottom: 1rem; margin-top: 1rem;">
-                    <h2 style="border: none; margin: 0; padding: 0;">Estruturas</h2>
-                    <div class="buy-multiplier">
-                        <button id="btn-buy-1" class="buy-btn active" onclick="mudarMultiplicador(1)">1x</button>
-                        <button id="btn-buy-10" class="buy-btn" onclick="mudarMultiplicador(10)">10x</button>
-                        <button id="btn-buy-100" class="buy-btn" onclick="mudarMultiplicador(100)">100x</button>
-                    </div>
                 </div>
-                <div id="estruturas-container" class="estruturas-list">
-                    </div>
+                <div id="lista-produtores" class="lista-produtores"></div>
             </div>
-        </div>
-    </div>
+        </section>
+    </main>
 
-    <div id="modal-info" class="modal">
-        <div class="modal-content modal-large">
-            <span class="close-btn" onclick="fecharModal('modal-info')">&times;</span>
-            <h2 style="color: var(--smk-pink); border-bottom: 2px solid var(--smk-pink); padding-bottom: 10px;">ℹ️ Informações</h2>
-            
-            <div style="margin-top: 20px;">
-                <h3 style="color: #fff; margin-bottom: 10px;">Sobre o Jogo</h3>
-                <p style="color: var(--text-muted); line-height: 1.6;">O <strong>SMKlicker</strong> é um projeto focado em transformar toda a lore da live do ArthurSMK em um jogo incremental infinito. Evolua seu império, melhore seu chat, faça amizade com o Creebinho e descubra os limites do Tabuleiro.</p>
-                <p style="margin-top: 15px;">Redes Oficiais: 
-                    <a href="https://twitch.tv/arthursmk" target="_blank" style="color: var(--smk-pink); text-decoration: none; margin-right: 10px;">Twitch</a> 
-                    <a href="https://youtube.com/arthursmk18" target="_blank" style="color: var(--smk-pink); text-decoration: none; margin-right: 10px;">YouTube</a> 
-                    <a href="https://tiktok.com/@arthursmk" target="_blank" style="color: var(--smk-pink); text-decoration: none;">TikTok</a>
-                </p>
-            </div>
+    <!-- Navegação no celular -->
+    <nav id="nav">
+        <button data-aba="live" class="ativo" onclick="mudarAba('live')"><span>🦋</span>Live</button>
+        <button data-aba="loja" onclick="mudarAba('loja')"><span>🛒</span>Loja</button>
+        <button data-aba="sala" onclick="mudarAba('sala')"><span>📺</span>Sala</button>
+    </nav>
 
-            <div style="margin-top: 30px;">
-                <h3 style="color: #fff; margin-bottom: 10px;">Histórico de Versões</h3>
-                <ul style="color: var(--text-muted); line-height: 1.8; margin-left: 20px;">
-                    <li><strong style="color:#fff;">Versão 1.1 (O Tabuleiro):</strong> Adicionado menus de Informações, Estatísticas com abas interativas, sistema dinâmico de Prestígio (Ascensão) com geração da moeda Editz e Árvore de Habilidades.</li>
-                    <li><strong style="color:#fff;">Versão 1.0 (A Base Vem Forte):</strong> Lançamento do jogo com estruturas, dezenas de melhorias temáticas, e sistema de Golden Cookies.</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    <div id="modal-estatisticas" class="modal">
-        <div class="modal-content modal-large">
-            <span class="close-btn" onclick="fecharModal('modal-estatisticas')">&times;</span>
-            <h2 style="color: var(--smk-pink); margin-bottom: 15px;">📊 Estatísticas</h2>
-
-            <div class="tabs">
-                <button class="tab-btn active" onclick="mudarAba(event, 'tab-geral')">Geral</button>
-                <button class="tab-btn" onclick="mudarAba(event, 'tab-melhorias')">Melhorias</button>
-                <button class="tab-btn" onclick="mudarAba(event, 'tab-conquistas')">Conquistas</button>
-            </div>
-
-            <div id="tab-geral" class="tab-content" style="display: block;">
-                </div>
-
-            <div id="tab-melhorias" class="tab-content">
-                <h3 id="melhorias-progresso" style="color: #fff; margin-bottom: 15px;">Melhorias desbloqueadas: 0/0 (0%)</h3>
-                <div id="upgrades-comprados-container" class="upgrades-grid"></div>
-            </div>
-
-            <div id="tab-conquistas" class="tab-content">
-                <h3 id="conquistas-progresso" style="color: #fff; margin-bottom: 15px;">Conquistas desbloqueadas: 0/0 (0%)</h3>
-                <div class="conquistas-section">
-                    <h3>Cliques Manuais</h3><div id="conq-cliques" class="upgrades-grid"></div>
-                </div>
-                <div class="conquistas-section">
-                    <h3>Produção (SPS)</h3><div id="conq-sps" class="upgrades-grid"></div>
-                </div>
-                <div class="conquistas-section">
-                    <h3>Estruturas</h3><div id="conq-estruturas" class="upgrades-grid"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div id="modal-ascensao" class="modal">
-        <div class="modal-content">
-            <span class="close-btn" onclick="fecharModal('modal-ascensao')">&times;</span>
-            <h2 style="color: gold; border-bottom: 2px solid gold; padding-bottom: 10px;">🌌 O Tabuleiro</h2>
-            
-            <p style="color: var(--text-muted); margin-top: 15px; font-size: 1.1rem; line-height: 1.6;">Você descobriu a existência do Tabuleiro. Ao Ascender, você abdica do seu império atual para transcender e ganhar <strong style="color: gold;">Editz</strong>.</p>
-            
-            <div style="display: flex; justify-content: center; align-items: center; background-color: rgba(255, 215, 0, 0.1); padding: 30px; border-radius: 8px; margin: 20px 0;">
-                <button class="menu-btn btn-danger" style="font-size: 1.2rem; padding: 20px; border-color: gold; color: gold; font-weight: bold;" onmouseenter="showPrestigeTooltip()" onmouseleave="hideTooltip()" onclick="realizarAscensao()">DESLIGAR TELA E ASCENDER</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="modal-config" class="modal">
-        <div class="modal-content">
-            <span class="close-btn" onclick="fecharModal('modal-config')">&times;</span>
-            <h2>⚙️ Configurações</h2>
-            <div class="config-buttons">
-                <button class="menu-btn" onclick="salvarJogoManual()">💾 Salvar Jogo Manualmente</button>
-                <button class="menu-btn btn-danger" onclick="resetarJogo()">🗑️ Novo Jogo (Zerar)</button>
-            </div>
-            <p style="margin-top: 15px; color: var(--text-muted); font-size: 0.9rem; text-align: center;">O jogo salva automaticamente a cada 5 minutos.</p>
-        </div>
-    </div>
-
-    <div id="modal-confirmacao" class="modal" style="z-index: 3000;">
-        <div class="modal-content" style="text-align: center;">
-            <h2 id="confirm-title" style="color: var(--smk-pink); margin-bottom: 15px;">Atenção</h2>
-            <p id="confirm-text" style="color: var(--text-muted); margin-bottom: 25px; font-size: 1.1rem; line-height: 1.5;"></p>
-            <div style="display: flex; justify-content: center; gap: 15px;">
-                <button class="menu-btn" onclick="fecharModal('modal-confirmacao')">Cancelar</button>
-                <button id="btn-confirm-ok" class="menu-btn btn-danger">Confirmar</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="evento-container"></div>
-
+    <div id="flutuantes" aria-hidden="true"></div>
     <div id="tooltip" class="tooltip" style="display: none;"></div>
+    <div id="toasts" class="toasts"></div>
+    <div id="banner" class="banner"></div>
 
-    <div id="toast-container"></div>
+    <!-- ===== O Tabuleiro (reset) ===== -->
+    <div id="modal-tabuleiro" class="modal">
+        <div class="caixa caixa-larga tabuleiro">
+            <button class="fechar" onclick="fecharModal('modal-tabuleiro')" aria-label="Fechar">✕</button>
+            <h2>🌌 O Tabuleiro</h2>
+            <p class="texto-2">Quando a live fica grande demais, dá para <strong>desligar e começar de novo</strong> mais forte. Você perde SMKoins, produtores e melhorias, mas ganha <strong class="ouro">Editz</strong>: cada um dá <strong>+1% de SPS para sempre</strong> e compra habilidades abaixo.</p>
+            <div class="tab-topo">
+                <div><small>Editz para gastar</small><strong id="tab-editz" class="ouro">0</strong><span id="tab-bonus" class="texto-2"></span></div>
+                <div class="tab-acao"><p id="tab-ganho"></p><button id="btn-ascender" class="btn btn-ouro" onclick="ascender()">📴 Desligar a live e ascender</button></div>
+            </div>
+            <h3>Habilidades</h3>
+            <div id="arvore" class="arvore"></div>
+        </div>
+    </div>
 
-    <script src="script.js"></script>
+    <!-- ===== Conquistas ===== -->
+    <div id="modal-conquistas" class="modal">
+        <div class="caixa caixa-larga">
+            <button class="fechar" onclick="fecharModal('modal-conquistas')" aria-label="Fechar">✕</button>
+            <h2>🏆 Conquistas</h2>
+            <p id="conq-resumo" class="texto-2"></p>
+            <p id="conq-detalhe" class="conq-detalhe"></p>
+            <div id="conq-grupos"></div>
+            <h4>✨ Melhorias compradas <small id="melh-resumo"></small></h4>
+            <div id="melh-compradas" class="grade-conq"></div>
+        </div>
+    </div>
+
+    <!-- ===== Status ===== -->
+    <div id="modal-stats" class="modal">
+        <div class="caixa">
+            <button class="fechar" onclick="fecharModal('modal-stats')" aria-label="Fechar">✕</button>
+            <h2>📊 Status</h2>
+            <div id="stats-lista" class="stats-lista"></div>
+        </div>
+    </div>
+
+    <!-- ===== Opções ===== -->
+    <div id="modal-opcoes" class="modal">
+        <div class="caixa">
+            <button class="fechar" onclick="fecharModal('modal-opcoes')" aria-label="Fechar">✕</button>
+            <h2>⚙️ Opções</h2>
+            <p class="texto-2">O jogo salva sozinho a cada 30 segundos e quando você fecha a página. Atalho: <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>
+            <button class="btn" onclick="salvar(true)">💾 Salvar agora</button>
+            <h3>Levar o save para outro aparelho</h3>
+            <textarea id="save-texto" rows="3" placeholder="O código do save aparece aqui. Para importar, cole o código e clique em Importar."></textarea>
+            <div class="linha-botoes">
+                <button class="btn" onclick="exportarSave()">📤 Exportar (copiar)</button>
+                <button class="btn" onclick="importarSave()">📥 Importar</button>
+            </div>
+            <h3>Como jogar</h3>
+            <ul class="como-jogar">
+                <li>🦋 Clique na borboleta para ganhar SMKoins.</li>
+                <li>🏗️ Compre <strong>produtores</strong>: eles geram SMKoins sozinhos, por segundo.</li>
+                <li>✨ <strong>Melhorias</strong> multiplicam a produção. As 🎬 com borda rosa são momentos clássicos dos clipes.</li>
+                <li>✨ Fique de olho na <strong>Borboleta Dourada</strong>: ela aparece de vez em quando e dá Raid, Hype Train, Clipe Viral...</li>
+                <li>🏆 Conquistas aumentam o <strong>Hype do chat</strong> quando você compra os emotes.</li>
+                <li>🌌 Depois de 1 trilhão produzido, o <strong>Tabuleiro</strong> deixa você recomeçar mais forte.</li>
+            </ul>
+            <button class="btn btn-perigo" onclick="apagarTudo()">🗑️ Apagar todo o progresso</button>
+            <p class="creditos">SMKlicker v2 · <a href="https://twitch.tv/gatinhodeterno18" target="_blank" rel="noopener">twitch.tv/gatinhodeterno18</a> · <a href="../">arthursmk.fun</a></p>
+        </div>
+    </div>
+
+    <!-- ===== Enquanto você estava fora ===== -->
+    <div id="modal-offline" class="modal">
+        <div class="caixa caixa-centro">
+            <div class="grande">📼</div>
+            <h2>Bem-vindo de volta!</h2>
+            <p id="offline-texto"></p>
+            <p id="offline-dica" class="texto-2">Dica: a habilidade <strong>Live Gravada (VOD)</strong> do Tabuleiro aumenta esse ganho.</p>
+            <button class="btn btn-primario" onclick="fecharModal('modal-offline')">Bora!</button>
+        </div>
+    </div>
+
+    <!-- ===== Detalhe da melhoria (celular) ===== -->
+    <div id="modal-detalhe" class="modal">
+        <div class="caixa">
+            <button class="fechar" onclick="fecharDetalhe()" aria-label="Fechar">✕</button>
+            <div id="detalhe-corpo" class="detalhe-corpo"></div>
+            <button id="detalhe-comprar" class="btn btn-primario">Comprar</button>
+        </div>
+    </div>
+
+    <!-- ===== Confirmação ===== -->
+    <div id="modal-confirmacao" class="modal">
+        <div class="caixa caixa-centro">
+            <h2 id="confirm-titulo"></h2>
+            <p id="confirm-texto"></p>
+            <div class="linha-botoes">
+                <button class="btn" onclick="responderConfirmacao(false)">Cancelar</button>
+                <button id="confirm-ok" class="btn btn-primario" onclick="responderConfirmacao(true)">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="dados.js?v=3"></script>
+    <script src="jogo.js?v=3"></script>
 </body>
 </html>
