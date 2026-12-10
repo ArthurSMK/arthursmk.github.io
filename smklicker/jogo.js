@@ -595,8 +595,9 @@ function abrirArranhador(renascendo = false) {
 function desenharArranhador() {
     const g = bigodesParaGanhar();
     $('arr-banco').textContent = fmt(bigodesBanco());
-    $('arr-banco-rotulo').textContent = pausado ? 'Bigodes para gastar' : 'Bigodes guardados';
-    $('arr-explica').innerHTML = pausado ? 'Gaste seus Bigodes nos nós abaixo, de baixo para cima. Quando terminar, comece a nova vida.'
+    const rot = $('arr-banco-rotulo'), expl = $('arr-explica') || {};
+    if (rot) rot.textContent = pausado ? 'Bigodes para gastar' : 'Bigodes guardados';
+    expl.innerHTML = pausado ? 'Gaste seus Bigodes nos nós abaixo, de baixo para cima. Quando terminar, comece a nova vida.'
         : 'Os nós só podem ser comprados <strong>ao renascer</strong>. Renascer troca os pãezinhos, cargos e upgrades desta vida por <strong>Bigodes</strong>: cada um dá produção para sempre, mesmo depois de gasto.';
     $('arr-total').textContent = `${fmt(E.bigodesTotal)} Bigodes no total · +${fmt(E.bigodesTotal * porBigode() * 100, 1)}% de produção · ${E.vidas} vida${E.vidas === 1 ? '' : 's'} gasta${E.vidas === 1 ? '' : 's'}`;
     $('arr-ganho').innerHTML = g > 0 ? `Se renascer agora: <strong class="ouro">+${fmt(g)} Bigodes</strong>`
