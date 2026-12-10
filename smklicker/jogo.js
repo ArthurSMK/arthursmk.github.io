@@ -373,7 +373,7 @@ function verificarConquistas() {
 }
 function toast(c) {
     const t = document.createElement('div'); t.className = 'toast';
-    t.innerHTML = `<span class="toast-ico">${c.icone}</span><div><small>Conquista${c.secreta ? ' secreta' : ''}! +1 Ronrom</small><strong>${c.nome}</strong></div>`;
+    t.innerHTML = `<span class="toast-ico">${fig(c)}</span><div><small>Conquista${c.secreta ? ' secreta' : ''}! +1 Ronrom</small><strong>${c.nome}</strong></div>`;
     $('toasts').appendChild(t); setTimeout(() => t.classList.add('sai'), 4200); setTimeout(() => t.remove(), 4800);
     som('conquista');
 }
@@ -483,6 +483,9 @@ function atualizarTopo() {
     if (g > 0) $('aviso-vidas').textContent = `+${fmt(g)}`;
 }
 
+function fig(x, cls = '') {
+    return x.img ? `<img src="${x.img}" alt="" loading="lazy"${cls ? ` class="${cls}"` : ''}>` : x.icone;
+}
 function iconeHtml(u, extra = '') {
     if (u.img) return `<span class="ico ${extra}" style="--cor:${u.cor || '#888'}"><img src="${u.img}" alt="" loading="lazy"></span>`;
     const marca = u.marca ? `<em>${u.marca}</em>` : u.icone2 ? `<em>${u.icone2}</em>` : u.nivel ? `<em class="num">${u.nivel}</em>` : '';
@@ -530,8 +533,8 @@ function desenharCasa() {
     const donos = CARGOS.filter(c => E.qtd[c.id] > 0);
     $('casa').innerHTML = donos.length ? donos.map(c => `
         <div class="andar" data-id="${c.id}" style="--i:${c.ordem}">
-            <div class="andar-cab"><span>${c.icone} ${c.plural}</span><small></small></div>
-            <div class="andar-gatos">${`<i>${c.icone}</i>`.repeat(Math.min(E.qtd[c.id], 40))}</div>
+            <div class="andar-cab"><span>${fig(c, 'mini')} ${c.plural}</span><small></small></div>
+            <div class="andar-gatos">${`<i>${fig(c)}</i>`.repeat(Math.min(E.qtd[c.id], 40))}</div>
         </div>`).join('') : '<div class="casa-vazia"><img src="img/gatinho.png" alt=""><p>O servidor ainda está vazio.<br>Amasse pãozinho e contrate o primeiro <strong>Amassador</strong>!</p></div>';
     atualizarCasa();
 }
@@ -563,7 +566,7 @@ function htmlUpg(u, comprado = false) {
 function htmlCargo(c) {
     const q = E.qtd[c.id], cada = q ? C.porCargo[c.id] / q * C.fixo * C.buffPps : c.pps * C.fixo * C.buffPps;
     const tot = C.porCargo[c.id] * C.fixo * C.buffPps;
-    return `<div class="tip-cab"><span class="ico" style="--cor:#6b7cff"><b>${c.icone}</b></span><div><strong>${c.nome}</strong><small>Você tem ${q}</small></div></div>
+    return `<div class="tip-cab"><span class="ico" style="--cor:#6b7cff">${c.img ? fig(c) : `<b>${c.icone}</b>`}</span><div><strong>${c.nome}</strong><small>Você tem ${q}</small></div></div>
         <p class="tip-desc">"${c.desc}"</p>
         <ul class="tip-lista"><li>Cada um produz <b>${fmt(cada, 1)}</b>/s</li>${q ? `<li>Todos produzem <b>${fmt(tot, 1)}</b>/s (${C.pps ? Math.round(tot / C.pps * 100) : 0}% do total)</li>` : ''}
         ${C.bonusCargo[c.id] ? `<li>Bônus de treino e parcerias: <b>+${fmt(C.bonusCargo[c.id] * 100, 1)}%</b></li>` : ''}</ul>`;
@@ -614,7 +617,7 @@ function desenharArranhador() {
     }));
     const nos = ARRANHADOR.map(a => {
         const [x, y] = pos(a), tem = E.arr.has(a.id), lib = nosLiberados(a), pode = pausado && !tem && lib && bigodesBanco() >= a.custo;
-        return `<button class="no ${tem ? 'tem' : lib ? (pode ? 'pode' : 'lib') : 'trancado'}${a.id === 'tr5' ? ' lendario' : ''}" data-no="${a.id}" style="left:${x}%;top:${y}%" aria-label="${esc(a.nome)}">${a.icone}</button>`;
+        return `<button class="no ${tem ? 'tem' : lib ? (pode ? 'pode' : 'lib') : 'trancado'}${a.id === 'tr5' ? ' lendario' : ''}" data-no="${a.id}" style="left:${x}%;top:${y}%" aria-label="${esc(a.nome)}">${fig(a)}</button>`;
     }).join('');
     const cab = GALHOS.map((gl, i) => gl.nome ? `<span style="left:${(i + 0.5) * cw}%">${gl.icone} ${gl.nome}</span>` : '').join('');
     $('arvore').innerHTML = `<div class="galhos">${cab}</div><svg class="linhas" preserveAspectRatio="none">${linhas}</svg>${nos}`;
@@ -622,7 +625,7 @@ function desenharArranhador() {
 function htmlNo(a) {
     const tem = E.arr.has(a.id), lib = nosLiberados(a);
     const reqTxt = !lib ? `<p class="tip-trava">🔒 Precisa de: ${a.req.filter(r => !E.arr.has(r)).map(r => ARR[r].nome).join(', ')}</p>` : '';
-    return `<div class="tip-cab"><span class="ico" style="--cor:#f2c94c"><b>${a.icone}</b></span><div><strong>${a.nome}</strong><small>Arranhador Celestial</small></div></div>
+    return `<div class="tip-cab"><span class="ico" style="--cor:#f2c94c">${a.img ? fig(a) : `<b>${a.icone}</b>`}</span><div><strong>${a.nome}</strong><small>Arranhador Celestial</small></div></div>
         <p>${a.desc}</p>${reqTxt}${tem ? '<p class="tip-ok">✔ Comprado</p>' : `<p class="tip-preco ${pausado && bigodesBanco() >= a.custo && lib ? 'ok' : ''}">〰️ ${fmt(a.custo)} Bigode${a.custo > 1 ? 's' : ''}</p>${pausado ? '' : '<p class="tip-trava">Só dá para comprar ao renascer.</p>'}`}`;
 }
 
@@ -633,7 +636,7 @@ function abrirConquistas() {
     const dica = temArr('ce7');
     $('conq-resumo').innerHTML = `<strong>${E.conq.size}</strong> de ${CONQUISTAS.length} conquistas · <strong>${E.conq.size} Ronrom</strong>${C.coleira ? ` = +${fmt(C.ronrom * C.coleira * arrProd('ronrom') * 100, 1)}% de produção` : ' (compre Coleiras para transformar Ronrom em produção)'}`;
     $('conq-grupos').innerHTML = Object.entries(grupos).map(([g, l]) => `<h4>${g} <small>${l.filter(c => E.conq.has(c.id)).length}/${l.length}</small></h4>
-        <div class="grade-conq">${l.map(c => { const tem = E.conq.has(c.id); const oculto = c.secreta && !tem; return `<button class="conq ${tem ? 'tem' : ''}" data-conq="${c.id}">${oculto ? '❔' : c.icone}</button>`; }).join('')}</div>`).join('');
+        <div class="grade-conq">${l.map(c => { const tem = E.conq.has(c.id); const oculto = c.secreta && !tem; return `<button class="conq ${tem ? 'tem' : ''}" data-conq="${c.id}">${oculto ? '❔' : fig(c)}</button>`; }).join('')}</div>`).join('');
     const comprados = [...E.upg].map(id => UPG[id]).sort((a, b) => a.custo - b.custo);
     $('melh-resumo').textContent = `${comprados.length} de ${MELHORIAS.length}`;
     $('melh-compradas').innerHTML = comprados.map(u => `<button class="upg comprado" data-comprado="${u.id}">${iconeHtml(u)}</button>`).join('');
@@ -643,7 +646,7 @@ function abrirConquistas() {
 function htmlConq(c) {
     const tem = E.conq.has(c.id);
     if (c.secreta && !tem) return `<div class="tip-cab"><span class="ico" style="--cor:#555"><b>❔</b></span><div><strong>???</strong><small>Conquista secreta</small></div></div><p>${temArr('ce7') ? `Dica: ${c.dica}` : 'Ainda é segredo.'}</p>`;
-    return `<div class="tip-cab"><span class="ico" style="--cor:${tem ? '#f2c94c' : '#555'}"><b>${c.icone}</b></span><div><strong>${c.nome}</strong><small>${c.grupo}</small></div></div><p>${c.desc}</p>${tem ? '<p class="tip-ok">✔ Conquistada</p>' : ''}`;
+    return `<div class="tip-cab"><span class="ico" style="--cor:${tem ? '#f2c94c' : '#555'}">${c.img && (tem || !c.secreta) ? fig(c) : `<b>${c.secreta && !tem ? '❔' : c.icone}</b>`}</span><div><strong>${c.nome}</strong><small>${c.grupo}</small></div></div><p>${c.desc}</p>${tem ? '<p class="tip-ok">✔ Conquistada</p>' : ''}`;
 }
 
 // --- Estatísticas ---

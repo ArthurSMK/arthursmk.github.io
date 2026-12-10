@@ -335,3 +335,12 @@ body.renascendo .jogo, body.renascendo .barra { filter: blur(3px) grayscale(.6);
 ::-webkit-scrollbar-thumb:hover { background: var(--laranja); background-clip: padding-box; border: 3px solid transparent; }
 ::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
 ::-webkit-scrollbar-corner { background: transparent; }
+
+/* Ícones desenhados (sticker) */
+img.mini { width: 22px; height: 22px; vertical-align: -5px; object-fit: contain; }
+.andar-gatos i img { width: 22px; height: 22px; display: block; object-fit: contain; }
+.toast-ico img { width: 44px; height: 44px; object-fit: contain; display: block; }
+.conq img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.conq:has(img) { padding: 2px; }
+.no img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; display: block; pointer-events: none; }
+.no:has(img) { padding: 1px; }
