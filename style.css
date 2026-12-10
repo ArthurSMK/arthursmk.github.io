@@ -222,13 +222,13 @@ a.card-jogo:hover .card-jogar { transform: translateX(4px); }
 @keyframes revelar { 0%,15% { transform: rotateX(90deg); } 25%,100% { transform: rotateX(0); } }
 
 /* --- SMKlicker: pixel art, borboleta pulsando, "+1" subindo --- */
-[data-jogo="smklicker"] { background: linear-gradient(180deg, #121212 0%, #1a0006 100%); }
-[data-jogo="smklicker"] .card-arte { background: radial-gradient(circle at 50% 55%, rgba(253,0,65,0.3), transparent 55%); }
-[data-jogo="smklicker"] .card-nome { font-family: 'Silkscreen', monospace; font-weight: 400; font-size: 1.4rem; text-transform: uppercase; color: #fd0041; }
+[data-jogo="smklicker"] { background: linear-gradient(180deg, #121a33 0%, #0e1428 100%); }
+[data-jogo="smklicker"] .card-arte { background: radial-gradient(circle at 50% 55%, rgba(242,162,92,0.32), transparent 55%); }
+[data-jogo="smklicker"] .card-nome { font-weight: 800; font-size: 1.4rem; color: #ffc58f; }
 .arte-clicker { position: relative; }
-.arte-clicker img { width: 112px; height: 112px; image-rendering: pixelated; mix-blend-mode: screen; border-radius: 18px; filter: drop-shadow(0 0 18px rgba(253,0,65,0.7)); animation: clique 1.2s ease-in-out infinite; }
+.arte-clicker img { width: 124px; height: 124px; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.5)) drop-shadow(0 0 16px rgba(242,162,92,0.45)); animation: clique 1.2s ease-in-out infinite; }
 @keyframes clique { 0%,100% { transform: scale(1); } 10% { transform: scale(.88); } 25% { transform: scale(1.06); } }
-.mais { position: absolute; font-family: 'Silkscreen', monospace; font-size: 1rem; color: #ff3366; opacity: 0; animation: subir 2.4s ease-out infinite; }
+.mais { position: absolute; font-family: 'Silkscreen', monospace; font-size: 1rem; color: #ffc58f; opacity: 0; animation: subir 2.4s ease-out infinite; }
 .m1 { left: -14px; top: 20px; } .m2 { right: -22px; top: 6px; animation-delay: .8s; color: gold; } .m3 { right: -4px; top: 60px; animation-delay: 1.6s; }
 @keyframes subir { 0% { opacity: 0; transform: translateY(10px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
 

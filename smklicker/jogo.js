@@ -1,655 +1,864 @@
 'use strict';
 /* =====================================================================
-   SMKlicker · MOTOR DO JOGO
-   O conteúdo (produtores, melhorias, etc.) fica em dados.js.
+   SMKlicker 4.0 · MOTOR DO JOGO
    ===================================================================== */
-const VERSAO = '3.0';
-const CHAVE_SAVE = 'smklicker_save';
-const FATOR_PRECO = 1.15;
+const CHAVE_SAVE = 'smklicker_v4';
+const CHAVE_ANTIGA = 'smklicker_save';
+const DEBUG = /[?&]debug/.test(location.search);
 
-// ---------------- Estado ----------------
-const E = {
-    smkoins: 0, totalSessao: 0, totalGeral: 0,
-    cliques: 0, ganhosClique: 0, compradosTotal: 0,
-    inicioSessao: Date.now(), inicioTotal: Date.now(),
-    editzBanco: 0, editzTotais: 0, ascensoes: 0, douradas: 0, miojo: 0,
-    vendas: 0, aberturas: 0, segundos: 0, perdidas: 0, virais: 0, comboMax: 0, quebrado: 0,
-    qtd: {}, melhorias: new Set(), conquistas: new Set(), habilidades: new Set(),
-    ultimoSave: Date.now()
-};
-PRODUTORES.forEach(p => E.qtd[p.id] = 0);
-const buffs = [];              // { id, titulo, alvo, mult, fim, dur }
-let modoCompra = 1;            // 1, 10, 100 ou 'max'
-let vendendo = false;          // modo de venda da loja
-let combo = 0, ultimoClique = 0; // combo de cliques (0 a 100)
-let C = {};                    // cache dos cálculos
 const $ = id => document.getElementById(id);
-const PROD = Object.fromEntries(PRODUTORES.map(p => [p.id, p]));
-const MELH = Object.fromEntries(MELHORIAS.map(m => [m.id, m]));
-const HAB = Object.fromEntries(HABILIDADES.map(h => [h.id, h]));
-const ehToque = () => window.matchMedia('(hover: none)').matches;
-function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function iconeHtml(ic, cls = '') {
-    return /\.(png|gif|jpe?g|webp)$/i.test(ic) ? `<span class="ic ${cls}" style="background-image:url('${esc(ic)}')"></span>` : `<span class="ic emoji ${cls}">${esc(ic)}</span>`;
-}
+const esc = s => String(s).replace(/"/g, '&quot;');
+const UPG = Object.fromEntries(MELHORIAS.map(m => [m.id, m]));
+const CONQ = Object.fromEntries(CONQUISTAS.map(c => [c.id, c]));
+const ARR = Object.fromEntries(ARRANHADOR.map(a => [a.id, a]));
 
-// ---------------- Números ----------------
-const NOMES_GRANDES = ['milhão', 'bilhão', 'trilhão', 'quatrilhão', 'quintilhão', 'sextilhão', 'septilhão', 'octilhão', 'nonilhão', 'decilhão', 'undecilhão', 'duodecilhão', 'tredecilhão', 'quatuordecilhão', 'quindecilhão', 'sexdecilhão', 'septendecilhão', 'octodecilhão', 'novendecilhão', 'vigintilhão'];
-const ABREV = ['mi', 'bi', 'tri', 'quatri', 'quint', 'sext', 'sept', 'oct', 'non', 'dec', 'undec', 'duodec', 'tredec', 'quatuord', 'quind', 'sexd', 'septend', 'octod', 'novend', 'vigint'];
-function fmt(n, casas = 0) {
-    if (!Number.isFinite(n)) return '∞';
-    if (n < 1e6) return n.toLocaleString('pt-BR', { maximumFractionDigits: n < 100 ? casas : 0 });
-    const ex = Math.min(Math.floor(Math.log10(n) / 3) - 2, NOMES_GRANDES.length - 1);
-    const v = n / Math.pow(10, (ex + 2) * 3);
-    const nome = v < 2 ? NOMES_GRANDES[ex] : NOMES_GRANDES[ex].replace('ão', 'ões');
-    return `${v.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${nome}`;
+// ---------------------------------------------------------------------
+// ESTADO
+// ---------------------------------------------------------------------
+function estadoNovo() {
+    return {
+        nome: 'Padaria do Gatinho',
+        paes: 0, run: 0, totalAntes: 0,
+        paesClique: 0, paesCliqueTotal: 0, cliques: 0, cliquesTotal: 0,
+        qtd: Object.fromEntries(CARGOS.map(c => [c.id, 0])),
+        maxQtd: Object.fromEntries(CARGOS.map(c => [c.id, 0])),
+        upg: new Set(), liberados: new Set(), conq: new Set(), arr: new Set(),
+        bigodesTotal: 0, bigodesGastos: 0, vidas: 0, ppsUltimaVida: 0,
+        borboletas: 0, borbFugiu: 0, revoadaPegas: 0, noveloRecorde: 0, comboMaxAtingido: 0,
+        vendas: 0, segundos: 0, segundosVida: 0,
+        inicioTotal: Date.now(), inicioVida: Date.now(),
+        flags: {},
+        opcoes: { notacao: 'curta', animacoes: true, negra: true },
+        ultimoSave: Date.now()
+    };
 }
-function fmtC(n) { // curto, para preços
-    if (n < 1e6) return Math.ceil(n).toLocaleString('pt-BR');
-    const ex = Math.min(Math.floor(Math.log10(n) / 3) - 2, ABREV.length - 1);
-    return `${(n / Math.pow(10, (ex + 2) * 3)).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ${ABREV[ex]}`;
+let E = estadoNovo();
+const total = () => E.totalAntes + E.run;
+const bigodesBanco = () => E.bigodesTotal - E.bigodesGastos;
+
+// estado que não é salvo
+let efeitos = [];             // buffs ativos {id, titulo, icone, fim, dur, pps, clique, cargo}
+let combo = 0;                // 0..1
+let modoVenda = false, modoQtd = 1;
+let proxBorb = 0, novelo = null, revoada = null;
+let ultimoClique = Date.now();
+let pausado = false;          // na tela de renascimento
+let precisaLoja = true, precisaCasa = true;
+
+// ---------------------------------------------------------------------
+// NÚMEROS
+// ---------------------------------------------------------------------
+const CURTOS = ['', 'mil', 'mi', 'bi', 'tri', 'qa', 'qi', 'sx', 'sp', 'oc', 'no', 'dc', 'ud', 'dd', 'td', 'qad', 'qid', 'sxd', 'spd', 'ocd', 'nod', 'vg'];
+const LONGOS = ['', 'mil', 'milhões', 'bilhões', 'trilhões', 'quatrilhões', 'quintilhões', 'sextilhões', 'septilhões', 'octilhões', 'nonilhões', 'decilhões', 'undecilhões', 'duodecilhões', 'tredecilhões', 'quatuordecilhões', 'quindecilhões', 'sexdecilhões', 'septendecilhões', 'octodecilhões', 'novendecilhões', 'vigintilhões'];
+function fmt(n, dec = 0, longo = false) {
+    if (!isFinite(n)) return '∞';
+    if (n < 0) return '-' + fmt(-n, dec, longo);
+    if (n < 1e6) {
+        const d = n < 10 ? Math.max(dec, n % 1 ? 1 : 0) : n < 1000 ? dec : 0;
+        return n.toLocaleString('pt-BR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+    }
+    if (E.opcoes.notacao === 'cientifica') { const ex = Math.floor(Math.log10(n)); return `${(n / Math.pow(10, ex)).toFixed(3).replace('.', ',')}e${ex}`; }
+    const ex = Math.floor(Math.log10(n) / 3);
+    if (ex >= CURTOS.length) { const e2 = Math.floor(Math.log10(n)); return `${(n / Math.pow(10, e2)).toFixed(3).replace('.', ',')}e${e2}`; }
+    const v = n / Math.pow(10, ex * 3);
+    const txt = v.toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    let nome = (longo ? LONGOS : CURTOS)[ex];
+    if (longo && v < 2 && ex >= 2) nome = nome.replace('lhões', 'lhão');
+    return `${txt} ${nome}`;
 }
 function fmtTempo(ms) {
-    const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-    if (d) return `${d}d ${h}h`; if (h) return `${h}h ${m}min`; if (m) return `${m}min ${s % 60}s`; return `${s}s`;
+    let s = Math.floor(ms / 1000);
+    const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600); s %= 3600; const m = Math.floor(s / 60); s %= 60;
+    if (d) return `${d}d ${h}h`; if (h) return `${h}h ${m}min`; if (m) return `${m}min ${s}s`; return `${s}s`;
 }
 
-// ---------------- Habilidades (Tabuleiro) ----------------
-function temHab(id) { return E.habilidades.has(id); }
-function somaHab(efeito) { return HABILIDADES.filter(h => h.efeito === efeito && temHab(h.id)).reduce((a, h) => a + h.valor, 0); }
-function maxHab(efeito, padrao) { return HABILIDADES.filter(h => h.efeito === efeito && temHab(h.id)).reduce((a, h) => Math.max(a, h.valor), padrao); }
+// ---------------------------------------------------------------------
+// EFEITOS DO ARRANHADOR E DOS UPGRADES
+// ---------------------------------------------------------------------
+const temArr = id => E.arr.has(id);
+const arrMax = (ef, padrao) => ARRANHADOR.reduce((v, a) => E.arr.has(a.id) && a.efeito === ef ? Math.max(v, a.valor) : v, padrao);
+const arrSoma = ef => ARRANHADOR.reduce((v, a) => E.arr.has(a.id) && a.efeito === ef ? v + a.valor : v, 0);
+const arrProd = ef => ARRANHADOR.reduce((v, a) => E.arr.has(a.id) && a.efeito === ef ? v * a.valor : v, 1);
+const borbProd = ef => [...E.upg].reduce((v, id) => { const u = UPG[id]; return u.efeito.borb === ef || (ef !== 'freqvida' && u.efeito.borb === 'freqvida' && (ef === 'freq' || ef === 'vida')) ? v * u.efeito.valor : v; }, 1);
 
-// ---------------- Cálculos ----------------
-function recalcular() {
-    const multProd = {}; PRODUTORES.forEach(p => multProd[p.id] = 1);
-    let multGlobal = 1, multClique = 1, cliqueSpsPct = 0, hypePct = 0, cliquePorProd = 0;
-    const sinergias = [];
-    E.melhorias.forEach(id => {
-        const m = MELH[id]; if (!m) return;
-        const forca = m.poder || 2;
-        if (m.tipo === 'global') multGlobal *= forca;
-        else if (m.tipo === 'estrutura' && multProd[m.alvo] !== undefined) multProd[m.alvo] *= forca;
-        else if (m.tipo === 'clique') { if (m.poder) multClique *= m.poder; else cliqueSpsPct += 0.01; }
-        else if (m.tipo === 'hype') hypePct += m.poder;
-        else if (m.tipo === 'cliqueProd') cliquePorProd += m.poder;
-        else if (m.tipo === 'sinergia') sinergias.push(m);
+const descCargo = () => arrMax('descCargo', 0);
+const descUpg = () => arrMax('descUpg', 0);
+const pctVenda = () => arrMax('venda', VENDA_BASE);
+const comboMax = () => arrMax('combo', 2);
+const pctOffline = () => arrMax('offline', 0.10);
+const horasOffline = () => arrMax('offlineHoras', 24);
+const porBigode = () => arrMax('bigode', 0.01) * (temArr('tr5') ? 2 : 1);
+const freqBorb = () => borbProd('freq') * arrProd('freq');
+const vidaBorb = () => borbProd('vida') * arrProd('vida');
+const durBorb = () => borbProd('dur') * arrProd('dur');
+
+// ---------------------------------------------------------------------
+// CÁLCULO DA PRODUÇÃO
+// ---------------------------------------------------------------------
+let C = {};
+function calcular() {
+    const multCargo = {}, bonusCargo = {};
+    CARGOS.forEach(c => { multCargo[c.id] = 1; bonusCargo[c.id] = 0; });
+    let receitas = 1, globalMom = 1, multClique = 1, cliquePps = 0, coleira = 0;
+    const recMult = arrMax('receitas', 1);
+    E.upg.forEach(id => {
+        const u = UPG[id], ef = u.efeito;
+        if (ef.cargo) multCargo[ef.cargo] *= ef.mult;
+        if (ef.treino) bonusCargo[ef.treino] += 0.01 * Math.floor(E.qtd.amassador / 5);
+        if (ef.parceria) { const [a, b] = ef.parceria; bonusCargo[a] += 0.01 * E.qtd[b]; bonusCargo[b] += 0.0002 * E.qtd[a]; }
+        if (ef.receita) receitas *= 1 + ef.receita * recMult;
+        if (ef.global) globalMom *= ef.global;
+        if (ef.clique) multClique *= ef.clique;
+        if (ef.cliquePps) cliquePps += ef.cliquePps;
+        if (ef.coleira) coleira += ef.coleira;
     });
-    sinergias.forEach(m => { if (multProd[m.alvo] !== undefined) multProd[m.alvo] *= 1 + m.poder / 100 * (E.qtd[m.fonte] || 0); });
-    PRODUTORES.forEach(p => multProd[p.id] *= multBuffProd(p.id));
-    const hypeFator = 1 + E.conquistas.size * hypePct / 100 * maxHab('hype', 1);
-    const editzFator = 1 + E.editzTotais * maxHab('editz', 0.01);
-    const habFator = 1 + somaHab('sps');
-    const porProd = {}; let base = 0;
-    PRODUTORES.forEach(p => { porProd[p.id] = E.qtd[p.id] * p.sps * multProd[p.id]; base += porProd[p.id]; });
-    const fatorFinal = multGlobal * hypeFator * editzFator * habFator;
-    PRODUTORES.forEach(p => porProd[p.id] *= fatorFinal);
-    const sps = base * fatorFinal;
-    const totalProd = PRODUTORES.reduce((a, p) => a + E.qtd[p.id], 0);
-    C = { multProd, multGlobal, multClique, cliquePorProd, totalProd, cliqueSpsPct: cliqueSpsPct + somaHab('cliqueSps'), hypeFator, editzFator, habFator, porProd, spsBase: base, sps, fatorFinal };
+    // efeitos ativos
+    let buffPps = 1, buffClique = 1;
+    efeitos.forEach(b => {
+        if (b.pps) buffPps *= b.pps;
+        if (b.clique) buffClique *= b.clique;
+        if (b.cargo) multCargo[b.cargo] *= 1 + 0.08 * E.qtd[b.cargo];
+    });
+    const porCargo = {};
+    let base = 0;
+    CARGOS.forEach(c => {
+        const v = c.pps * E.qtd[c.id] * multCargo[c.id] * (1 + bonusCargo[c.id]);
+        porCargo[c.id] = v; base += v;
+    });
+    const fBigode = 1 + E.bigodesTotal * porBigode();
+    const ronrom = E.conq.size;
+    const fRonrom = 1 + ronrom * coleira * arrProd('ronrom');
+    const fArr = 1 + arrSoma('pps') + arrSoma('ppsClique');
+    const fixo = receitas * globalMom * fBigode * fRonrom * fArr;
+    const ppsSemBuff = base * fixo;
+    const pps = ppsSemBuff * buffPps;
+    cliquePps += arrSoma('cliquePps');
+    const cliqueBase = (1 * multClique * arrProd('cliqueMult') * (1 + arrSoma('clique') + arrSoma('ppsClique')) + pps * cliquePps) * buffClique;
+    C = { porCargo, multCargo, bonusCargo, base, receitas, globalMom, fBigode, fRonrom, fArr, fixo, ppsSemBuff, pps, buffPps, buffClique, cliqueBase, cliquePps, ronrom, coleira, multClique };
 }
-function multBuff(alvo) { return buffs.filter(b => b.alvo === alvo).reduce((a, b) => a * b.mult, 1); }
-function multBuffProd(id) { return buffs.filter(b => b.alvo === 'prod:' + id).reduce((a, b) => a * b.mult, 1); }
-function comboMaximo() { return maxHab('combo', 2); }
-function multCombo() { return 1 + combo / 100 * (comboMaximo() - 1); }
-function spsAtual() { return C.sps * multBuff('sps'); }
-function valorClique() {
-    return ((1 + C.cliquePorProd * C.totalProd) * C.multClique + spsAtual() * C.cliqueSpsPct) * (1 + somaHab('clique')) * multBuff('clique') * multCombo();
-}
-function descontoProd() { return 1 - somaHab('desconto'); }
-function custoProd(p, n = 1, q = E.qtd[p.id]) {
-    return p.custo * Math.pow(FATOR_PRECO, q) * (Math.pow(FATOR_PRECO, n) - 1) / (FATOR_PRECO - 1) * descontoProd();
-}
-function maxCompravel(p) {
-    const c0 = p.custo * Math.pow(FATOR_PRECO, E.qtd[p.id]) * descontoProd();
-    return Math.max(0, Math.floor(Math.log(1 + E.smkoins * (FATOR_PRECO - 1) / c0) / Math.log(FATOR_PRECO)));
-}
-function qtdDaCompra(p) {
-    if (vendendo) return modoCompra === 'max' ? E.qtd[p.id] : Math.min(modoCompra, E.qtd[p.id]);
-    return modoCompra === 'max' ? Math.max(1, maxCompravel(p)) : modoCompra;
-}
-function pctVenda() { return maxHab('venda', 0.25); }
-function valorVenda(p, n) { return n > 0 ? custoProd(p, n, E.qtd[p.id] - n) * pctVenda() : 0; }
-function custoMelhoria(m) { return m.custo * (1 - somaHab('descontoMelhoria')); }
+const valorClique = () => C.cliqueBase * (1 + (comboMax() - 1) * combo);
 
-function ganhar(v, deClique) {
-    E.smkoins += v; E.totalSessao += v; E.totalGeral += v;
-    if (deClique) E.ganhosClique += v;
+// ---------------------------------------------------------------------
+// PREÇOS, COMPRA E VENDA
+// ---------------------------------------------------------------------
+function precoCargo(c, n = 1, q = E.qtd[c.id]) {
+    const F = FATOR_PRECO;
+    return c.custo * Math.pow(F, q) * (Math.pow(F, n) - 1) / (F - 1) * (1 - descCargo());
 }
-
-// ---------------- Desbloqueios ----------------
-function melhoriaDisponivel(m) {
-    if (E.melhorias.has(m.id)) return false;
-    if (m.reqUpg && !E.melhorias.has(m.reqUpg)) return false;
-    if (m.tipo === 'estrutura') return E.qtd[m.alvo] >= (m.reqQtd || 1);
-    if (m.tipo === 'sinergia') return E.qtd[m.alvo] >= (m.reqQtd || 1) && E.qtd[m.fonte] >= (m.reqQtd || 1);
-    if (m.reqTotal && E.totalSessao < m.reqTotal) return false;
-    if (m.reqCliques && E.cliques < m.reqCliques) return false;
-    if (m.reqCliqueGanhos && E.ganhosClique < m.reqCliqueGanhos) return false;
-    if (m.reqConquistas && E.conquistas.size < m.reqConquistas) return false;
-    if (m.reqDouradas && E.douradas < m.reqDouradas) return false;
+function maxCompravel(c) {
+    const F = FATOR_PRECO, p0 = c.custo * Math.pow(F, E.qtd[c.id]) * (1 - descCargo());
+    return Math.max(0, Math.floor(Math.log(E.paes * (F - 1) / p0 + 1) / Math.log(F)));
+}
+function valorVenda(c, n) {
+    const F = FATOR_PRECO, q = E.qtd[c.id]; n = Math.min(n, q); if (n <= 0) return 0;
+    return c.custo * (1 - descCargo()) * (Math.pow(F, q) - Math.pow(F, q - n)) / (F - 1) * pctVenda();
+}
+function qtdDoModo(c) {
+    if (modoVenda) return modoQtd === 'max' ? E.qtd[c.id] : Math.min(modoQtd, E.qtd[c.id]);
+    return modoQtd === 'max' ? Math.max(1, maxCompravel(c)) : modoQtd;
+}
+function comprarCargo(id) {
+    const c = CARGO[id], n = qtdDoModo(c);
+    if (modoVenda) {
+        if (n <= 0) return;
+        const tinha = Object.values(E.qtd).reduce((a, b) => a + b, 0);
+        E.paes += valorVenda(c, n); E.qtd[id] -= n; E.vendas += n;
+        if (tinha >= 50 && Object.values(E.qtd).every(v => v === 0)) especial('vendeu_tudo');
+    } else {
+        const p = precoCargo(c, n); if (E.paes < p || n <= 0) return;
+        E.paes -= p; E.qtd[id] += n; E.maxQtd[id] = Math.max(E.maxQtd[id], E.qtd[id]);
+        som('compra');
+    }
+    calcular(); precisaLoja = true; precisaCasa = true; atualizarLoja();
+}
+const precoUpg = u => u.custo * (1 - descUpg());
+function reqOk(u) {
+    const r = u.req;
+    if (r.cargo && E.qtd[r.cargo] < r.qtd) return false;
+    if (r.cargo2 && E.qtd[r.cargo2] < r.qtd2) return false;
+    if (r.cliques && E.cliques < r.cliques) return false;
+    if (r.paesClique && E.paesClique < r.paesClique) return false;
+    if (r.run && E.run < r.run) return false;
+    if (r.conquistas && E.conq.size < r.conquistas) return false;
+    if (r.borboletas && E.borboletas < r.borboletas) return false;
     return true;
 }
-function produtorVisivel(i) { return i === 0 || E.qtd[PRODUTORES[i].id] > 0 || E.qtd[PRODUTORES[i - 1].id] > 0; }
-
-function condicaoConquista(c) {
-    const [tipo, v] = c.req || [];
-    if (!tipo) return false;
-    if (tipo.startsWith('est:')) return (E.qtd[tipo.slice(4)] || 0) >= v;
-    const valores = {
-        cliques: E.cliques, sps: spsAtual(), spsEst: C.sps, douradas: E.douradas, ascensoes: E.ascensoes, total: E.totalGeral, miojo: E.miojo,
-        combo: E.comboMax, vendas: E.vendas, aberturas: E.aberturas, tempo: E.segundos, quebrado: E.quebrado, perdidas: E.perdidas, virais: E.virais,
-        comboBuff: buffs.some(b => b.id === 'raid') && buffs.some(b => b.id === 'hypetrain') ? 1 : 0,
-        todos: PRODUTORES.every(p => E.qtd[p.id] > 0) ? 1 : 0
-    };
-    return (valores[tipo] || 0) >= v;
-}
-function checarConquistas() {
-    let nova = false;
-    CONQUISTAS.forEach(c => {
-        if (E.conquistas.has(c.id) || !condicaoConquista(c)) return;
-        E.conquistas.add(c.id); nova = true;
-        toast(`${iconeHtml(c.icone, 'mini')}<div><small>Conquista desbloqueada!</small><strong>${esc(c.nome)}</strong></div>`, 'conquista');
-    });
-    if (nova) { recalcular(); renderLoja(); }
-}
-
-// ---------------- Ações ----------------
-function clicar(ev) {
-    const agora = performance.now();
-    combo = Math.min(100, combo + (agora - ultimoClique < 600 ? 3 : 1)); ultimoClique = agora;
-    if (combo >= 100 && !E.comboMax) { E.comboMax = 1; checarConquistas(); }
-    const v = valorClique();
-    ganhar(v, true); E.cliques++;
-    const btn = $('borboleta');
-    btn.classList.remove('pulso'); void btn.offsetWidth; btn.classList.add('pulso');
-    const r = btn.getBoundingClientRect();
-    const x = ev && ev.clientX ? ev.clientX : r.left + r.width / 2, y = ev && ev.clientY ? ev.clientY : r.top + r.height / 2;
-    numeroFlutuante(`+${fmtC(v)}`, x, y, combo >= 100 ? 'flut-combo' : '');
-    if (Math.random() < 0.004) reacaoChat('clique');
-    if (E.cliques % 25 === 0) checarConquistas();
-    atualizarContador();
-}
-function numeroFlutuante(txt, x, y, cls = '') {
-    const box = $('flutuantes');
-    if (box.childElementCount > 40) box.firstElementChild.remove();
-    const el = document.createElement('span');
-    el.className = 'flut ' + cls; el.textContent = txt;
-    el.style.left = (x + (Math.random() * 30 - 15)) + 'px'; el.style.top = (y - 10) + 'px';
-    box.appendChild(el);
-    setTimeout(() => el.remove(), 1000);
-}
-function comprarProdutor(id) {
-    if (vendendo) return venderProdutor(id);
-    const p = PROD[id]; const n = qtdDaCompra(p); const custo = custoProd(p, n);
-    if (E.smkoins < custo) return;
-    E.smkoins -= custo; E.qtd[id] += n; E.compradosTotal += n;
-    recalcular(); checarConquistas(); renderLoja(); renderSala(); atualizarContador();
-}
-function venderProdutor(id) {
-    const p = PROD[id]; const n = qtdDaCompra(p); if (n <= 0) return;
-    const valor = valorVenda(p, n);
-    E.qtd[id] -= n; E.smkoins += valor; E.vendas += n;
-    recalcular(); checarConquistas(); renderLoja(); renderSala(); atualizarContador();
-}
-function comprarTodasMelhorias() {
-    let n = 0;
-    for (;;) {
-        const m = MELHORIAS.filter(melhoriaDisponivel).sort((a, b) => custoMelhoria(a) - custoMelhoria(b))[0];
-        if (!m || E.smkoins < custoMelhoria(m)) break;
-        E.smkoins -= custoMelhoria(m); E.melhorias.add(m.id); n++; recalcular();
-    }
-    if (!n) return toast('Nenhuma melhoria cabe no bolso agora.');
-    toast(`✨<div><small>Compra em massa</small><strong>${n} melhoria${n > 1 ? 's' : ''} comprada${n > 1 ? 's' : ''}</strong></div>`);
-    checarConquistas(); renderLoja(); renderSala(); atualizarContador();
-}
-function mudarVenda(v) {
-    vendendo = v;
-    document.querySelectorAll('.modo-acao button').forEach(b => b.classList.toggle('ativo', (b.dataset.v === '1') === v));
-    $('col-loja').classList.toggle('vendendo', v);
-    renderLoja();
-}
-function comprarMelhoria(id) {
-    const m = MELH[id]; if (!m || !melhoriaDisponivel(m)) return;
-    const custo = custoMelhoria(m); if (E.smkoins < custo) return;
-    E.smkoins -= custo; E.melhorias.add(id);
-    recalcular(); fecharDetalhe(); esconderTooltip();
-    toast(`${iconeHtml(m.icone, 'mini')}<div><small>Melhoria comprada</small><strong>${esc(m.nome)}</strong></div>`);
-    checarConquistas(); renderLoja(); renderSala(); atualizarContador();
-}
-function mudarModoCompra(m) {
-    modoCompra = m;
-    document.querySelectorAll('.modo-qtd button').forEach(b => b.classList.toggle('ativo', String(b.dataset.m) === String(m)));
-    renderLoja();
-}
-
-// ---------------- Borboleta Dourada ----------------
-let proximaDourada = Date.now() + (150 + Math.random() * 150) * 1000;
-function intervaloDourada() {
-    const freq = (E.melhorias.has('notificacao') ? 2 : 1) * (1 + somaHab('freqDourada'));
-    return (300 + Math.random() * 600) * 1000 / freq;  // 5 a 15 minutos
-}
-function surgirDourada() {
-    const el = document.createElement('button');
-    el.className = 'dourada'; el.title = 'Borboleta Dourada! Clique!'; el.setAttribute('aria-label', 'Borboleta Dourada');
-    el.style.left = (8 + Math.random() * 80) + 'vw'; el.style.top = (12 + Math.random() * 65) + 'vh';
-    el.addEventListener('click', e => { e.stopPropagation(); pegarDourada(el); });
-    document.body.appendChild(el);
-    setTimeout(() => { if (el.isConnected) { el.classList.add('sumindo'); E.perdidas++; reacaoChat('perdeu'); setTimeout(() => el.remove(), 600); } }, 13000 * maxHab('vidaDourada', 1));
-}
-function sortearEvento() {
-    const total = EVENTOS_DOURADOS.reduce((a, e) => a + e.chance, 0);
-    let r = Math.random() * total;
-    for (const e of EVENTOS_DOURADOS) { if ((r -= e.chance) <= 0) return e; }
-    return EVENTOS_DOURADOS[0];
-}
-function pegarDourada(el, forcar) {
-    const r = el.getBoundingClientRect(); el.remove();
-    if (!forcar) E.douradas++;
-    const ev = forcar ? EVENTOS_DOURADOS.find(e => e.id === forcar) : sortearEvento();
-    reacaoChat(ev.id);
-    if (ev.tipo === 'especial') {
-        const donos = PRODUTORES.filter(p => E.qtd[p.id] >= 10);
-        if (!donos.length) return pegarDourada.call(null, el, 'raid');
-        const p = donos[Math.floor(Math.random() * donos.length)];
-        const mult = 1 + E.qtd[p.id] * 0.1;
-        const dur = ev.dur * (E.melhorias.has('clipador') ? 2 : 1) * (1 + somaHab('durDourada'));
-        buffs.push({ id: 'especial', titulo: `${p.icone} ${p.nome} em alta`, alvo: 'prod:' + p.id, mult, fim: Date.now() + dur * 1000, dur: dur * 1000 });
-        banner(`📈 ${p.nome} em alta!`, `${ev.texto} (${E.qtd[p.id]}): ${p.nome} produz x${fmt(mult, 1)} por ${Math.round(dur)}s.`);
-        recalcular();
-    } else if (ev.tipo === 'ganho') {
-        E.virais++;
-        const valor = (Math.min(E.smkoins * ev.percBanco, spsAtual() * 60 * ev.minutosSps) + 13) * maxHab('sorte', 1) * (E.melhorias.has('top1_semana') ? 1.5 : 1);
-        ganhar(valor);
-        banner(ev.titulo, `${ev.texto} +${fmt(valor)} SMKoins`);
-        numeroFlutuante(`+${fmtC(valor)}`, r.left + r.width / 2, r.top, 'dourado');
-    } else {
-        const dur = ev.dur * (E.melhorias.has('clipador') ? 2 : 1) * (1 + somaHab('durDourada'));
-        const existente = buffs.find(b => b.id === ev.id);
-        if (existente) existente.fim = Date.now() + dur * 1000;
-        else buffs.push({ id: ev.id, titulo: ev.titulo, alvo: ev.alvo, mult: ev.mult, fim: Date.now() + dur * 1000, dur: dur * 1000, ruim: !!ev.ruim });
-        if (ev.id === 'miojo') E.miojo++;
-        banner(ev.titulo, ev.texto, ev.ruim ? 'ruim' : '');
-    }
-    checarConquistas(); renderBuffs(); atualizarContador();
-}
-function renderBuffs() {
-    const agora = Date.now();
+function verificarLiberacoes() {
     let mudou = false;
-    for (let i = buffs.length - 1; i >= 0; i--) if (buffs[i].fim <= agora) { buffs.splice(i, 1); mudou = true; }
-    if (mudou) recalcular();
-    $('buffs').innerHTML = buffs.map(b => {
-        const pct = Math.max(0, (b.fim - agora) / b.dur * 100);
-        return `<div class="buff ${b.ruim ? 'ruim' : ''}" title="${esc(b.titulo)}"><span>${esc(b.titulo)} <b>x${fmt(b.mult, 1)}</b></span><small>${Math.ceil((b.fim - agora) / 1000)}s</small><i style="width:${pct}%"></i></div>`;
-    }).join('');
+    MELHORIAS.forEach(u => { if (!E.upg.has(u.id) && !E.liberados.has(u.id) && reqOk(u)) { E.liberados.add(u.id); mudou = true; } });
+    if (mudou) precisaLoja = true;
+}
+function comprarUpg(id) {
+    const u = UPG[id]; if (!u || E.upg.has(id) || !E.liberados.has(id)) return;
+    const p = precoUpg(u); if (E.paes < p) return;
+    E.paes -= p; E.upg.add(id); E.liberados.delete(id);
+    som('upgrade'); esconderTooltip();
+    if (['m_miojo1', 'm_miojo2', 'm_miojo3', 'm_miojo4', 'm_miojo5'].every(x => E.upg.has(x))) especial('miojo_buy');
+    calcular(); precisaLoja = true; atualizarLoja();
+}
+function comprarTudo() {
+    const lista = [...E.liberados].map(id => UPG[id]).sort((a, b) => precoUpg(a) - precoUpg(b));
+    for (const u of lista) { if (E.paes >= precoUpg(u)) { E.paes -= precoUpg(u); E.upg.add(u.id); E.liberados.delete(u.id); } else break; }
+    calcular(); precisaLoja = true; atualizarLoja(); som('upgrade');
 }
 
-// ---------------- O Tabuleiro (reset / prestígio) ----------------
-function editzPossiveis(total = E.totalGeral) { return Math.floor(Math.cbrt(total / 1e12)); }
-function editzParaGanhar() { return Math.max(0, editzPossiveis() - E.editzTotais); }
-function faltaProximoEditz() { return Math.pow(editzPossiveis() + 1, 3) * 1e12 - E.totalGeral; }
-function abrirTabuleiro() { renderTabuleiro(); abrirModal('modal-tabuleiro'); }
-function renderTabuleiro() {
-    const ganho = editzParaGanhar();
-    $('tab-editz').textContent = fmt(E.editzBanco);
-    $('tab-bonus').textContent = `+${fmt(E.editzTotais * maxHab('editz', 0.01) * 100, 1)}% de SPS (${fmt(E.editzTotais)} Editz no total)`;
-    $('tab-ganho').innerHTML = ganho > 0
-        ? `Se desligar a live agora você ganha <strong>+${fmt(ganho)} Editz</strong>.`
-        : `Ainda não dá Editz. Faltam <strong>${fmt(faltaProximoEditz())}</strong> SMKoins produzidos (no total) para o próximo.`;
-    $('btn-ascender').disabled = ganho <= 0;
-    $('arvore').innerHTML = HABILIDADES.map(h => {
-        const comprado = temHab(h.id);
-        const liberado = !h.req || h.req.every(r => temHab(r));
-        const pode = !comprado && liberado && E.editzBanco >= h.custo;
-        const reqTxt = !liberado ? `Requer: ${h.req.filter(r => !temHab(r)).map(r => HAB[r].nome).join(' + ')}` : '';
-        return `<button class="hab ${comprado ? 'comprada' : ''} ${pode ? 'pode' : ''} ${!liberado ? 'travada' : ''}" ${comprado || !pode ? 'disabled' : ''} onclick="comprarHabilidade('${h.id}')">
-            <span class="hab-ic">${liberado ? esc(h.icone) : '🔒'}</span>
-            <strong>${esc(h.nome)}</strong><small>${esc(h.desc)}</small>
-            <em>${comprado ? '✔ Comprada' : reqTxt || `${fmt(h.custo)} Editz`}</em></button>`;
-    }).join('');
+// ---------------------------------------------------------------------
+// CLIQUE NO GATINHO
+// ---------------------------------------------------------------------
+function clicarGatinho(ev) {
+    let vezes = 1;
+    const chDupla = arrMax('dupla', 0);
+    if (chDupla && Math.random() < chDupla) vezes = temArr('pa7') && Math.random() < 0.3 ? 3 : 2;
+    combo = Math.min(1, combo + 0.025);
+    if (combo >= 1 && !E.flags.combo_max) especial('combo_max');
+    const v = valorClique() * vezes;
+    E.paes += v; E.run += v; E.paesClique += v; E.paesCliqueTotal += v;
+    E.cliques++; E.cliquesTotal++; ultimoClique = Date.now();
+    const g = $('gatinho'); g.classList.remove('amassou'); void g.offsetWidth; g.classList.add('amassou');
+    const x = ev && ev.clientX ? ev.clientX : innerWidth / 2, y = ev && ev.clientY ? ev.clientY : innerHeight / 2;
+    flutuar(`+${fmt(v, 1)}${vezes > 1 ? ` ×${vezes}` : ''}`, x, y, vezes > 1 ? 'dupla' : '');
+    if (E.opcoes.animacoes) migalha(x, y);
+    som('clique');
+    if (E.cliques % 150 === 0) chatReacao('clique');
 }
-function comprarHabilidade(id) {
-    const h = HAB[id]; if (!h || temHab(id) || E.editzBanco < h.custo || (h.req && !h.req.every(r => temHab(r)))) return;
-    E.editzBanco -= h.custo; E.habilidades.add(id);
-    recalcular(); renderTabuleiro(); renderLoja(); atualizarContador(); salvar();
-    toast(`<span class="ic emoji mini">${esc(h.icone)}</span><div><small>Habilidade do Tabuleiro</small><strong>${esc(h.nome)}</strong></div>`, 'conquista');
+function flutuar(txt, x, y, cls = '') {
+    const d = document.createElement('div'); d.className = `flutua ${cls}`; d.textContent = txt;
+    d.style.left = `${x + (Math.random() * 40 - 20)}px`; d.style.top = `${y - 20}px`;
+    $('flutuantes').appendChild(d); setTimeout(() => d.remove(), 1000);
 }
-async function ascender() {
-    const ganho = editzParaGanhar(); if (ganho <= 0) return;
-    const ok = await confirmar('🌌 Desligar a live e ascender?', `Você perde os SMKoins, produtores e melhorias desta live, mas ganha <strong>+${fmt(ganho)} Editz</strong> (cada um dá +1% de SPS para sempre). Conquistas e habilidades ficam.`, 'Desligar a live');
-    if (!ok) return;
-    fecharModal('modal-tabuleiro');
-    document.body.classList.add('desligando');
-    setTimeout(() => {
-        E.editzBanco += ganho; E.editzTotais += ganho; E.ascensoes++;
-        E.smkoins = 0; E.totalSessao = 0; E.inicioSessao = Date.now();
-        PRODUTORES.forEach(p => E.qtd[p.id] = 0);
-        E.melhorias.clear(); buffs.length = 0; combo = 0;
-        if (temHab('p_8')) { E.qtd.lurkers = 10; E.qtd.mods = 5; }
-        recalcular(); checarConquistas(); salvar();
-        document.body.classList.remove('desligando'); document.body.classList.add('ligando');
-        setTimeout(() => document.body.classList.remove('ligando'), 700);
-        renderTudo(); abrirTabuleiro();
-        banner('🌌 Nova live!', `+${fmt(ganho)} Editz. Use-os nas habilidades do Tabuleiro.`);
-    }, 1100);
+function migalha(x, y) {
+    const d = document.createElement('div'); d.className = 'migalha'; d.textContent = Math.random() < 0.15 ? '🥐' : '🍞';
+    const ang = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 70;
+    d.style.left = `${x}px`; d.style.top = `${y}px`;
+    d.style.setProperty('--dx', `${Math.cos(ang) * dist}px`); d.style.setProperty('--dy', `${Math.sin(ang) * dist - 40}px`);
+    $('flutuantes').appendChild(d); setTimeout(() => d.remove(), 800);
 }
 
-// ---------------- Salvar / carregar ----------------
-function dadosSave() {
-    return {
-        versao: 2, smkoins: E.smkoins, totalSessao: E.totalSessao, totalGeral: E.totalGeral, cliques: E.cliques, ganhosClique: E.ganhosClique,
-        compradosTotal: E.compradosTotal, inicioSessao: E.inicioSessao, inicioTotal: E.inicioTotal, editzBanco: E.editzBanco, editzTotais: E.editzTotais,
-        ascensoes: E.ascensoes, douradas: E.douradas, miojo: E.miojo, vendas: E.vendas, aberturas: E.aberturas, segundos: E.segundos,
-        perdidas: E.perdidas, virais: E.virais, comboMax: E.comboMax, quebrado: E.quebrado, qtd: E.qtd, melhorias: [...E.melhorias], conquistas: [...E.conquistas],
-        habilidades: [...E.habilidades], ultimoSave: Date.now()
+// ---------------------------------------------------------------------
+// BORBOLETA DOURADA
+// ---------------------------------------------------------------------
+function agendarBorboleta() {
+    const s = (240 + Math.random() * 480) / freqBorb();
+    proxBorb = Date.now() + (DEBUG ? 4000 : s * 1000);
+}
+function criarBorboleta(opc = {}) {
+    const negra = !opc.elo && UPG.b_negra && E.upg.has('b_negra') && E.opcoes.negra && Math.random() < 0.3;
+    const b = document.createElement('button');
+    b.className = `borboleta-dourada${negra ? ' negra' : ''}${opc.elo ? ' elo' : ''}`;
+    b.setAttribute('aria-label', negra ? 'Borboleta Negra' : 'Borboleta Dourada');
+    b.innerHTML = `<span>${negra ? '🖤' : '🦋'}</span>`;
+    const area = document.body.getBoundingClientRect();
+    b.style.left = `${8 + Math.random() * (area.width - 110)}px`;
+    b.style.top = `${80 + Math.random() * (innerHeight - 200)}px`;
+    const vida = (opc.elo ? 3 : 12) * vidaBorb() * 1000;
+    const timer = setTimeout(() => { b.classList.add('fugindo'); setTimeout(() => b.remove(), 600); if (opc.elo) fimNovelo(); else { E.borbFugiu++; if (E.borbFugiu >= 7) especial('perdeu7'); chatReacao('perdeu'); } }, vida);
+    b.onclick = ev => { clearTimeout(timer); b.remove(); if (opc.elo) eloNovelo(ev); else pegarBorboleta(negra, ev); };
+    $('borboletas').appendChild(b);
+}
+function sortearEfeito(negra) {
+    const sorte = E.upg.has('b_sorte') ? 0.5 : 1;
+    const lista = EFEITOS_BORBOLETA.map(e => {
+        let p = negra ? e.pesoNegra : e.peso;
+        if (e.ruim) p *= sorte;
+        if (e.id === 'revoada') p *= arrMax('revoada', 1);
+        if (e.id === 'zoomies' && !CARGOS.some(c => E.qtd[c.id] > 0)) p = 0;
+        if (e.id === 'novelo' && novelo) p = 0;
+        if (e.id === 'revoada' && revoada) p = 0;
+        return [e, p];
+    }).filter(([, p]) => p > 0);
+    let r = Math.random() * lista.reduce((s, [, p]) => s + p, 0);
+    for (const [e, p] of lista) { r -= p; if (r <= 0) return e; }
+    return lista[0][0];
+}
+function pegarBorboleta(negra, ev) {
+    E.borboletas++;
+    const e = sortearEfeito(negra);
+    const forte = temArr('bo8');
+    const x = ev.clientX, y = ev.clientY;
+    let texto = e.texto;
+    if (e.tipo === 'buff') {
+        let pps = e.pps; if (e.id === 'ronronada' && forte) pps = 8;
+        addEfeito({ id: e.id, titulo: e.titulo, dur: e.dur * (e.ruim ? 1 : durBorb()), pps, clique: e.clique });
+        if (e.id === 'ronronada' && pps !== 6) texto = `Produção x${pps} por ${Math.round(e.dur * durBorb())} segundos.`;
+    } else if (e.tipo === 'fornada') {
+        const m = borbProd('fornada') * (forte ? 1.5 : 1);
+        const ganho = Math.min(E.paes * 0.12 * m, C.ppsSemBuff * 720 * m * C.buffPps) + 13;
+        ganhar(ganho); texto = `+${fmt(ganho)} pãezinhos!`; flutuar(`+${fmt(ganho)}`, x, y, 'ouro');
+        E.flags.fornadas = (E.flags.fornadas || 0) + 1;
+    } else if (e.tipo === 'zoomies') {
+        const donos = CARGOS.filter(c => E.qtd[c.id] > 0); const c = donos[Math.floor(Math.random() * donos.length)];
+        addEfeito({ id: 'zoomies', titulo: `💨 Zoomies: ${c.plural}`, dur: e.dur * durBorb(), cargo: c.id });
+        texto = `${c.plural} enlouqueceram! +${fmt(8 * E.qtd[c.id])}% de produção deles por ${Math.round(e.dur * durBorb())} s.`;
+    } else if (e.tipo === 'novelo') {
+        novelo = { elos: 0, total: 0 }; setTimeout(() => criarBorboleta({ elo: true }), 700);
+    } else if (e.tipo === 'revoada') {
+        iniciarRevoada(e.dur * durBorb());
+    } else if (e.tipo === 'perda') {
+        const perda = Math.min(E.paes * 0.05, C.ppsSemBuff * 900); E.paes -= perda; texto = `Perdeu ${fmt(perda)} pãezinhos.`;
+        flutuar(`-${fmt(perda)}`, x, y, 'ruim');
+    }
+    if (e.id === 'boladepelo') especial('bola_pelo');
+    banner(e.titulo, texto, e.ruim ? 'ruim' : negra ? 'negra' : '');
+    chatReacao(e.id);
+    som(e.ruim ? 'ruim' : 'borboleta');
+    if (efeitos.some(b => b.id === 'ronronada') && efeitos.some(b => b.id === 'patada')) especial('ronronada_patada');
+    if (!opcEloAtivo() && Math.random() < arrMax('gemea', 0)) setTimeout(() => criarBorboleta(), 1500);
+    calcular(); verificarLiberacoes();
+}
+const opcEloAtivo = () => !!novelo;
+function addEfeito(b) {
+    efeitos = efeitos.filter(x => x.id !== b.id);
+    b.fim = Date.now() + b.dur * 1000; efeitos.push(b); calcular();
+}
+function ganhar(v) { E.paes += v; E.run += v; }
+function eloNovelo(ev) {
+    if (!novelo) return;
+    novelo.elos++;
+    const v = Math.min(C.ppsSemBuff * 60 * Math.pow(3, novelo.elos - 1) + 7 * Math.pow(7, novelo.elos), E.paes * 0.5 + 1e3, C.ppsSemBuff * 6 * 3600 + 1e4);
+    ganhar(v); novelo.total += v; E.noveloRecorde = Math.max(E.noveloRecorde, novelo.elos);
+    flutuar(`🧶 +${fmt(v)}`, ev.clientX, ev.clientY, 'ouro');
+    if (novelo.elos >= 10) especial('novelo10');
+    som('borboleta');
+    if (Math.random() < 0.1 + 0.04 * novelo.elos) return fimNovelo();
+    setTimeout(() => criarBorboleta({ elo: true }), 400);
+}
+function fimNovelo() {
+    if (!novelo) return;
+    banner('🧶 O novelo acabou!', `${novelo.elos} elos · +${fmt(novelo.total)} pãezinhos no total.`);
+    novelo = null;
+}
+function iniciarRevoada(dur) {
+    revoada = { fim: Date.now() + dur * 1000, pegas: 0 };
+    const gerar = () => {
+        if (!revoada || Date.now() > revoada.fim) { if (revoada) banner('🦋 Fim da Revoada', `Você pegou ${revoada.pegas} borboletinhas.`); revoada = null; return; }
+        const b = document.createElement('button'); b.className = 'borboletinha'; b.textContent = '🦋';
+        b.style.left = `${Math.random() * (innerWidth - 40)}px`; b.style.setProperty('--dur', `${2.5 + Math.random() * 2}s`);
+        b.onclick = ev => { b.remove(); const v = C.ppsSemBuff * (2 + Math.random() * 6) + 5; ganhar(v); revoada.pegas++; E.revoadaPegas++; flutuar(`+${fmt(v)}`, ev.clientX, ev.clientY, 'ouro'); if (revoada.pegas >= 30) especial('revoada30'); };
+        $('borboletas').appendChild(b); setTimeout(() => b.remove(), 4800);
+        setTimeout(gerar, 180 + Math.random() * 250);
     };
+    gerar();
 }
-function salvar(manual) {
-    try { localStorage.setItem(CHAVE_SAVE, JSON.stringify(dadosSave())); E.ultimoSave = Date.now(); if (manual) toast('💾 Jogo salvo!'); }
-    catch (e) { console.warn('Falha ao salvar', e); }
+
+// ---------------------------------------------------------------------
+// CONQUISTAS
+// ---------------------------------------------------------------------
+function especial(id) { E.flags[id] = true; verificarConquistas(); }
+function condOk(c) {
+    const k = c.cond;
+    if (k.total) return total() >= k.total;
+    if (k.pps) return C.pps >= k.pps;
+    if (k.cargo) return E.qtd[k.cargo] >= k.qtd;
+    if (k.cliques) return E.cliquesTotal >= k.cliques;
+    if (k.paesClique) return E.paesCliqueTotal >= k.paesClique;
+    if (k.borboletas) return E.borboletas >= k.borboletas;
+    if (k.upgrades) return E.upg.size >= k.upgrades;
+    if (k.cargosTotal) return Object.values(E.qtd).reduce((a, b) => a + b, 0) >= k.cargosTotal;
+    if (k.umDeCada) return CARGOS.every(c => E.qtd[c.id] > 0);
+    if (k.vidas) return E.vidas >= k.vidas;
+    if (k.bigodes) return E.bigodesTotal >= k.bigodes;
+    if (k.especial) return !!E.flags[k.especial];
+    return false;
 }
-function aplicarSave(s) {
-    const num = v => Number.isFinite(+v) ? +v : 0;
-    if (s.versao === 2) {
-        Object.assign(E, {
-            smkoins: num(s.smkoins), totalSessao: num(s.totalSessao), totalGeral: num(s.totalGeral), cliques: num(s.cliques), ganhosClique: num(s.ganhosClique),
-            compradosTotal: num(s.compradosTotal), inicioSessao: num(s.inicioSessao) || Date.now(), inicioTotal: num(s.inicioTotal) || Date.now(),
-            editzBanco: num(s.editzBanco), editzTotais: num(s.editzTotais), ascensoes: num(s.ascensoes), douradas: num(s.douradas), miojo: num(s.miojo),
-            vendas: num(s.vendas), aberturas: num(s.aberturas), segundos: num(s.segundos), perdidas: num(s.perdidas), virais: num(s.virais),
-            comboMax: num(s.comboMax), quebrado: num(s.quebrado),
-            ultimoSave: num(s.ultimoSave) || Date.now()
-        });
-        PRODUTORES.forEach(p => E.qtd[p.id] = Math.max(0, Math.floor(num(s.qtd && s.qtd[p.id]))));
-        E.melhorias = new Set((s.melhorias || []).filter(id => MELH[id]));
-        E.conquistas = new Set((s.conquistas || []).filter(id => CONQUISTAS.some(c => c.id === id)));
-        E.habilidades = new Set((s.habilidades || []).filter(id => HAB[id]));
-        return;
-    }
-    // Save da versão antiga (1.x)
-    Object.assign(E, {
-        smkoins: num(s.smkoins), totalSessao: num(s.smkoinsGanhosSessao), totalGeral: num(s.smkoinsDesdeOInicio) || num(s.smkoins),
-        cliques: num(s.cliquesTotais), ganhosClique: num(s.smkoinsPorCliqueTotais), compradosTotal: num(s.estruturasCompradasTotais),
-        inicioSessao: num(s.tempoDeJogoSessao) || Date.now(), inicioTotal: num(s.tempoDeJogoTotal) || Date.now(),
-        editzBanco: num(s.editzBanco), editzTotais: num(s.editzTotais), ultimoSave: Date.now()
-    });
-    (s.estruturas || []).forEach(x => { if (x && PROD[x.id]) E.qtd[x.id] = Math.max(0, Math.floor(num(x.qtd))); });
-    (s.upgrades || []).forEach(x => { if (x && x.comprado && MELH[x.id]) E.melhorias.add(x.id); });
-    (s.conquistas || []).forEach(x => { if (x && x.atingido) E.conquistas.add(x.id); });
-    (s.prestigeUpgrades || []).forEach(x => { if (x && x.comprado && HAB[x.id]) E.habilidades.add(x.id); });
+function verificarConquistas() {
+    // condições especiais que dependem do estado
+    if (Date.now() - ultimoClique > 3600e3) E.flags.parado = true;
+    if (new Date().getHours() === 0) E.flags.meia_noite = true;
+    if (E.run >= 1e6 && CARGOS.every(c => c.id === 'amassador' || E.qtd[c.id] === 0) && E.qtd.amassador > 0) E.flags.um_so = true;
+    if (E.run >= 1e9 && E.cliques <= 15) E.flags.sem_clique = true;
+    if (ARRANHADOR.every(a => E.arr.has(a.id))) E.flags.arranhador_tudo = true;
+    let nova = null;
+    CONQUISTAS.forEach(c => { if (!E.conq.has(c.id) && condOk(c)) { E.conq.add(c.id); nova = c; toast(c); } });
+    if (nova) { calcular(); verificarLiberacoes(); }
 }
-function carregar() {
-    let s = null;
-    try { s = JSON.parse(localStorage.getItem(CHAVE_SAVE)); } catch (e) { }
-    if (s && typeof s === 'object') aplicarSave(s);
-    E.aberturas++;
-    recalcular();
-    // Ganhos enquanto estava fora
-    const fora = (Date.now() - E.ultimoSave) / 1000;
-    if (s && fora > 60 && C.sps > 0) {
-        const pct = maxHab('offline', 0.10);
-        const seg = Math.min(fora, 7 * 86400);
-        const ganho = C.sps * seg * pct;
-        ganhar(ganho);
-        $('offline-texto').innerHTML = `Você ficou fora por <strong>${fmtTempo(fora * 1000)}</strong>. A live seguiu rodando no VOD e rendeu <strong>+${fmt(ganho)} SMKoins</strong> (${Math.round(pct * 100)}% da produção).`;
-        $('offline-dica').style.display = pct < 0.35 ? '' : 'none';
-        setTimeout(() => abrirModal('modal-offline'), 400);
-    }
+function toast(c) {
+    const t = document.createElement('div'); t.className = 'toast';
+    t.innerHTML = `<span class="toast-ico">${c.icone}</span><div><small>Conquista${c.secreta ? ' secreta' : ''}! +1 Ronrom</small><strong>${c.nome}</strong></div>`;
+    $('toasts').appendChild(t); setTimeout(() => t.classList.add('sai'), 4200); setTimeout(() => t.remove(), 4800);
+    som('conquista');
 }
-function exportarSave() {
+
+// ---------------------------------------------------------------------
+// SETE VIDAS (prestígio)
+// ---------------------------------------------------------------------
+const bigodesPossiveis = (t = total()) => Math.floor(Math.pow(t / 1e12, 0.3));
+const bigodesParaGanhar = () => Math.max(0, bigodesPossiveis() - E.bigodesTotal);
+function faltaProximoBigode() { return Math.pow(bigodesPossiveis() + 1, 1 / 0.3) * 1e12 - total(); }
+
+async function renascer() {
+    const ganho = bigodesParaGanhar();
+    if (ganho <= 0) return;
+    const ok = await confirmar('🐈‍⬛ Gastar uma vida?',
+        `Você perde os pãezinhos, cargos e upgrades desta vida, mas ganha <strong class="ouro">+${fmt(ganho)} Bigodes</strong>. Cada Bigode dá +${fmt(porBigode() * 100, 1)}% de produção para sempre e pode ser gasto no Arranhador Celestial.<br><br>Conquistas, Bigodes e o Arranhador ficam.`, 'Renascer');
+    if (!ok) return;
+    E.ppsUltimaVida = C.ppsSemBuff;
+    E.bigodesTotal += ganho; E.vidas++;
+    E.totalAntes += E.run; E.run = 0; E.paes = 0; E.paesClique = 0; E.cliques = 0;
+    CARGOS.forEach(c => { E.qtd[c.id] = 0; });
+    E.upg = new Set(); E.liberados = new Set(); efeitos = []; combo = 0; novelo = null; revoada = null;
+    E.inicioVida = Date.now(); E.segundosVida = 0;
+    document.querySelectorAll('.borboleta-dourada,.borboletinha').forEach(b => b.remove());
+    pausado = true;
+    calcular(); verificarConquistas();
+    document.body.classList.add("renascendo"); atualizarTopo(); precisaLoja = true; precisaCasa = true;
+    abrirArranhador(true);
     salvar();
-    const txt = btoa(unescape(encodeURIComponent(JSON.stringify(dadosSave()))));
-    $('save-texto').value = txt; $('save-texto').select();
-    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('📋 Código do save copiado!'), () => { });
 }
-async function importarSave() {
-    const txt = $('save-texto').value.trim(); if (!txt) return toast('Cole o código do save na caixa.');
-    let s; try { s = JSON.parse(decodeURIComponent(escape(atob(txt)))); } catch (e) { return toast('Código de save inválido.'); }
-    if (!(await confirmar('Importar save?', 'O progresso atual será substituído.', 'Importar'))) return;
-    localStorage.setItem(CHAVE_SAVE, JSON.stringify(s)); location.reload();
+function comecarVida() {
+    // bônus de começo de vida
+    const n = Math.max(0, ...ARRANHADOR.filter(a => a.efeito === 'cesta' && E.arr.has(a.id)).map(a => a.valor));
+    const dar = (ids, q) => ids.forEach(id => { E.qtd[id] = Math.max(E.qtd[id], q); E.maxQtd[id] = Math.max(E.maxQtd[id], E.qtd[id]); });
+    const ids = CARGOS.map(c => c.id);
+    if (n >= 1) dar(['amassador'], 10);
+    if (n >= 2) { dar(['ronronador'], 10); dar(['derrubador'], 5); }
+    if (n >= 3) dar(ids.slice(0, 5), 25);
+    if (n >= 4) dar(ids.slice(0, 8), 50);
+    if (temArr('ce3')) PATINHAS.forEach(p => E.upg.add(p.id));
+    if (temArr('ce5')) CARGOS.forEach(c => E.upg.add(`${c.id}_1`));
+    if (temArr('pr5') && E.ppsUltimaVida > 0) { E.paes += E.ppsUltimaVida * 420; }
+    pausado = false; document.body.classList.remove('renascendo');
+    E.ultimoSave = Date.now();
+    calcular(); verificarLiberacoes(); precisaLoja = true; precisaCasa = true;
+    fecharModal('modal-arranhador');
+    banner('🐱 Nova vida!', `Vida nº ${E.vidas + 1}. ${E.bigodesTotal ? `${fmt(E.bigodesTotal)} Bigodes dando +${fmt(E.bigodesTotal * porBigode() * 100, 1)}% de produção.` : ''}`);
+    salvar();
 }
-async function apagarTudo() {
-    if (!(await confirmar('🗑️ Apagar TODO o progresso?', 'Isso apaga tudo, inclusive Editz, conquistas e habilidades. Não dá para desfazer!', 'Apagar tudo'))) return;
-    salvarAoSair = false; localStorage.removeItem(CHAVE_SAVE); location.reload();
+function nosLiberados(a) { return !a.req || a.req.every(r => E.arr.has(r)); }
+function comprarNo(id) {
+    const a = ARR[id]; if (!a || E.arr.has(id) || !nosLiberados(a) || bigodesBanco() < a.custo) return;
+    E.bigodesGastos += a.custo; E.arr.add(id); som('upgrade');
+    calcular(); verificarConquistas(); desenharArranhador(); precisaLoja = true; salvar();
 }
 
-// ---------------- Interface ----------------
-function atualizarContador() {
-    $('smkoins').textContent = fmt(Math.floor(E.smkoins));
-    const s = spsAtual();
-    $('sps').textContent = fmt(s, 1);
-    $('sps').parentElement.classList.toggle('turbo', multBuff('sps') > 1);
-    $('sps').parentElement.classList.toggle('lento', multBuff('sps') < 1);
+// ---------------------------------------------------------------------
+// LOOP PRINCIPAL
+// ---------------------------------------------------------------------
+let ultimoTick = Date.now(), acumSeg = 0, acumSave = 0, acumChat = 0, acumNoticia = 0;
+function tick() {
+    const agora = Date.now();
+    const dt = Math.min((agora - ultimoTick) / 1000, 3600); ultimoTick = agora;
+    if (pausado) return;
+    // efeitos que acabaram
+    const antes = efeitos.length; efeitos = efeitos.filter(b => b.fim > agora); if (efeitos.length !== antes) calcular();
+    ganhar(C.pps * dt);
+    // combo esfria
+    combo = Math.max(0, combo - dt * (0.12 / arrMax('comboLento', 1)));
+    // borboleta
+    if (agora >= proxBorb) { criarBorboleta(); agendarBorboleta(); }
+    acumSeg += dt; acumSave += dt; acumChat += dt; acumNoticia += dt;
+    if (acumSeg >= 1) { E.segundos += Math.floor(acumSeg); E.segundosVida += Math.floor(acumSeg); acumSeg %= 1; verificarLiberacoes(); verificarConquistas(); }
+    if (acumSave >= 30) { acumSave = 0; salvar(); }
+    if (acumChat >= 3.5 + Math.random() * 3) { acumChat = 0; chatAleatorio(); }
+    if (acumNoticia >= 11) { acumNoticia = 0; trocarNoticia(); }
+    atualizarTopo();
+}
+let ultimaLoja = 0;
+function frame() {
+    if (Date.now() - ultimaLoja > 250) { ultimaLoja = Date.now(); atualizarLoja(); if (precisaCasa) desenharCasa(); else atualizarCasa(); }
+    requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------------
+// INTERFACE
+// ---------------------------------------------------------------------
+function atualizarTopo() {
+    $('paes').textContent = fmt(Math.floor(E.paes), 0, true);
+    $('pps').textContent = fmt(C.pps, 1);
     $('por-clique').textContent = fmt(valorClique(), 1);
-    const mc = multCombo();
-    $('combo-barra').style.width = combo + '%';
-    $('combo-txt').textContent = `Combo x${mc.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    $('combo').classList.toggle('ativo', combo > 0); $('combo').classList.toggle('cheio', combo >= 100);
-    document.title = `${fmtC(E.smkoins)} SMKoins · SMKlicker`;
-    // disponibilidade na loja
-    document.querySelectorAll('#lista-produtores .produtor').forEach(el => {
-        const p = PROD[el.dataset.id]; if (!p) return;
-        const n = qtdDaCompra(p), custo = vendendo ? valorVenda(p, n) : custoProd(p, n);
-        el.classList.toggle('pode', vendendo ? n > 0 : E.smkoins >= custo);
-        const pr = el.querySelector('.preco'); const novo = fmtC(custo);
-        if (pr && pr.textContent !== novo) pr.textContent = novo;
-        if (modoCompra === 'max' || vendendo) { const q = el.querySelector('.qtd-compra'); if (q) q.textContent = `x${n}`; }
-        const bar = el.querySelector('.prod-progresso'); if (bar) bar.style.width = (vendendo ? 0 : Math.min(100, E.smkoins / custo * 100)) + '%';
+    $('nome-padaria').textContent = E.nome;
+    document.title = `${fmt(Math.floor(E.paes))} pãezinhos · SMKlicker`;
+    // combo
+    $('combo-barra').style.width = `${combo * 100}%`;
+    $('combo-txt').textContent = `Combo x${(1 + (comboMax() - 1) * combo).toFixed(2).replace('.', ',')}`;
+    // efeitos
+    const agora = Date.now();
+    $('efeitos').innerHTML = efeitos.map(b => {
+        const rest = Math.max(0, (b.fim - agora) / 1000), pct = rest / b.dur * 100;
+        const val = b.pps ? `×${fmt(b.pps, 1)} produção` : b.clique ? `×${b.clique} clique` : b.cargo ? `+${fmt(8 * E.qtd[b.cargo])}%` : '';
+        return `<div class="efeito${b.pps && b.pps < 1 ? ' ruim' : ''}"><strong>${b.titulo}</strong><small>${val} · ${Math.ceil(rest)}s</small><i style="width:${pct}%"></i></div>`;
+    }).join('');
+    // aviso de bigodes
+    const g = bigodesParaGanhar();
+    $('aviso-vidas').hidden = g <= 0;
+    if (g > 0) $('aviso-vidas').textContent = `+${fmt(g)}`;
+}
+
+function iconeHtml(u, extra = '') {
+    if (u.img) return `<span class="ico ${extra}" style="--cor:${u.cor || '#888'}"><img src="${u.img}" alt="" loading="lazy"></span>`;
+    const marca = u.marca ? `<em>${u.marca}</em>` : u.icone2 ? `<em>${u.icone2}</em>` : u.nivel ? `<em class="num">${u.nivel}</em>` : '';
+    return `<span class="ico ${extra}" style="--cor:${u.cor || '#888'}"><b>${u.icone}</b>${marca}</span>`;
+}
+
+function visivelCargo(c, i) {
+    if (i === 0 || E.maxQtd[c.id] > 0 || E.qtd[c.id] > 0) return 'sim';
+    if (total() >= c.custo * 0.6) return 'sim';
+    const ant = CARGOS[i - 1];
+    if (!ant || E.qtd[ant.id] > 0 || E.maxQtd[ant.id] > 0 || total() >= ant.custo * 0.6) return 'misterio';
+    return 'nao';
+}
+let estruturaLoja = '';
+function atualizarLoja() {
+    // --- upgrades disponíveis ---
+    const lista = [...E.liberados].map(id => UPG[id]).sort((a, b) => precoUpg(a) - precoUpg(b));
+    const chave = lista.map(u => u.id).join(',') + '|' + CARGOS.map((c, i) => visivelCargo(c, i)).join('');
+    if (precisaLoja || chave !== estruturaLoja) {
+        estruturaLoja = chave; precisaLoja = false;
+        $('grade-upgrades').innerHTML = lista.length ? lista.map(u => `<button class="upg" data-id="${u.id}" aria-label="${esc(u.nome)}">${iconeHtml(u)}</button>`).join('')
+            : '<p class="vazio">Nenhum upgrade disponível ainda. Continue amassando!</p>';
+        $('qtd-upgrades').textContent = lista.length || '';
+        $('btn-comprar-tudo').hidden = lista.length < 2;
+        $('lista-cargos').innerHTML = CARGOS.map((c, i) => {
+            const v = visivelCargo(c, i); if (v === 'nao') return '';
+            if (v === 'misterio') return `<div class="cargo misterio"><span class="cargo-ico">❓</span><div class="cargo-info"><strong>???</strong><small class="preco">🍞 ${fmt(c.custo * (1 - descCargo()))}</small></div></div>`;
+            return `<button class="cargo" data-id="${c.id}"><span class="cargo-ico">${c.img ? `<img src="${c.img}" alt="">` : c.icone}</span><div class="cargo-info"><strong>${c.nome}</strong><small class="preco"></small></div><span class="cargo-qtd"></span></button>`;
+        }).join('');
+    }
+    document.querySelectorAll('#grade-upgrades .upg').forEach(b => b.classList.toggle('caro', E.paes < precoUpg(UPG[b.dataset.id])));
+    document.querySelectorAll('#lista-cargos .cargo[data-id]').forEach(b => {
+        const c = CARGO[b.dataset.id], n = qtdDoModo(c);
+        const preco = modoVenda ? valorVenda(c, n) : precoCargo(c, n);
+        b.classList.toggle('caro', modoVenda ? n <= 0 : E.paes < preco);
+        b.classList.toggle('vendendo', modoVenda);
+        b.querySelector('.preco').textContent = `${modoVenda ? '💰 +' : '🍞 '}${fmt(preco)}${n > 1 ? ` (×${n})` : ''}`;
+        b.querySelector('.cargo-qtd').textContent = E.qtd[c.id] || '';
     });
-    document.querySelectorAll('#grade-melhorias .melhoria').forEach(el => {
-        const m = MELH[el.dataset.id]; if (m) el.classList.toggle('pode', E.smkoins >= custoMelhoria(m));
+    $('btn-comprar-tudo').disabled = !lista.length || E.paes < precoUpg(lista[0]);
+}
+
+function desenharCasa() {
+    precisaCasa = false;
+    const donos = CARGOS.filter(c => E.qtd[c.id] > 0);
+    $('casa').innerHTML = donos.length ? donos.map(c => `
+        <div class="andar" data-id="${c.id}" style="--i:${c.ordem}">
+            <div class="andar-cab"><span>${c.icone} ${c.plural}</span><small></small></div>
+            <div class="andar-gatos">${`<i>${c.icone}</i>`.repeat(Math.min(E.qtd[c.id], 40))}</div>
+        </div>`).join('') : '<div class="casa-vazia"><img src="img/gatinho.png" alt=""><p>O servidor ainda está vazio.<br>Amasse pãozinho e contrate o primeiro <strong>Amassador</strong>!</p></div>';
+    atualizarCasa();
+}
+const pctTxt = v => { const p = C.pps ? v / C.pps * 100 : 0; return p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`; };
+function atualizarCasa() {
+    document.querySelectorAll('#casa .andar').forEach(a => {
+        const id = a.dataset.id, v = C.porCargo[id] * C.fixo * C.buffPps;
+        a.querySelector('small').textContent = `${E.qtd[id]} · ${fmt(v, 1)}/s · ${pctTxt(v)}`;
     });
-    if (modalAberto('modal-tabuleiro')) $('btn-ascender').disabled = editzParaGanhar() <= 0;
-    $('aviso-editz').hidden = editzParaGanhar() <= 0;
 }
 
-function renderLoja() {
-    // Melhorias disponíveis (mais baratas primeiro)
-    const disp = MELHORIAS.filter(melhoriaDisponivel).sort((a, b) => custoMelhoria(a) - custoMelhoria(b));
-    $('qtd-melhorias').textContent = disp.length ? `${disp.length}` : '';
-    $('btn-comprar-todas').hidden = disp.length < 2;
-    $('grade-melhorias').innerHTML = disp.length
-        ? disp.map(m => `<button class="melhoria ${m.clipe ? 'clipe' : ''}" data-id="${m.id}" onclick="tocarMelhoria('${m.id}')" onmouseenter="tooltipMelhoria('${m.id}', event)" onmouseleave="esconderTooltip()" aria-label="${esc(m.nome)}">${iconeHtml(m.icone)}</button>`).join('')
-        : '<p class="vazio">Nenhuma melhoria por enquanto. Continue comprando produtores!</p>';
-    // Produtores
-    let html = '', mostrouMisterio = false;
-    PRODUTORES.forEach((p, i) => {
-        if (produtorVisivel(i)) {
-            const n = qtdDaCompra(p), preco = vendendo ? valorVenda(p, n) : custoProd(p, n);
-            const rende = E.qtd[p.id] ? `${fmtC(C.porProd[p.id])}/s` : '';
-            html += `<button class="produtor" data-id="${p.id}" onclick="comprarProdutor('${p.id}')" onmouseenter="tooltipProdutor('${p.id}', event)" onmouseleave="esconderTooltip()">
-                <span class="prod-ic">${esc(p.icone)}</span>
-                <span class="prod-info"><strong>${esc(p.nome)}</strong><span class="prod-preco">${vendendo ? '💰 +' : '🦋 '}<span class="preco">${fmtC(preco)}</span>${n > 1 || modoCompra === 'max' || vendendo ? ` <span class="qtd-compra">x${n}</span>` : ''}${rende ? `<span class="prod-rende">${rende}</span>` : ''}</span><small class="prod-desc">${esc(p.desc)}</small></span>
-                <span class="prod-qtd">${E.qtd[p.id]}</span><i class="prod-progresso"></i></button>`;
-        } else if (!mostrouMisterio) {
-            mostrouMisterio = true;
-            html += `<div class="produtor misterio"><span class="prod-ic">❔</span><span class="prod-info"><strong>???</strong><span class="prod-preco">🦋 ${fmtC(custoProd(p, 1))}</span></span></div>`;
-        }
-    });
-    $('lista-produtores').innerHTML = html;
-    atualizarContador();
+// tooltip
+let tipAtual = null;
+function mostrarTooltip(el, html) {
+    const t = $('tooltip'); t.innerHTML = html; t.style.display = 'block';
+    const r = el.getBoundingClientRect(), tw = t.offsetWidth, th = t.offsetHeight;
+    let x = r.left - tw - 12, y = r.top;
+    if (x < 8) x = Math.min(innerWidth - tw - 8, r.right + 12);
+    if (innerWidth < 760) { x = (innerWidth - tw) / 2; y = r.bottom + 10; if (y + th > innerHeight - 70) y = r.top - th - 10; }
+    y = Math.max(8, Math.min(y, innerHeight - th - 8));
+    t.style.left = `${x}px`; t.style.top = `${y}px`;
+}
+function esconderTooltip() { $('tooltip').style.display = 'none'; tipAtual = null; }
+function htmlUpg(u, comprado = false) {
+    const p = precoUpg(u);
+    return `<div class="tip-cab">${iconeHtml(u)}<div><strong>${u.nome}</strong><small>${{ cargo: `Nível ${u.nivel} · ${CARGO[u.efeito.cargo]?.nome || ''}`, treino: 'Treinamento', parceria: 'Parceria entre cargos', patinha: 'Patinha (clique)', receita: 'Receita de Pãozinho', coleira: 'Coleira (Ronrom)', borboleta: 'Borboleta Dourada', momento: '🎬 Momento da Live' }[u.grupo]}</small></div></div>
+        <p>${u.desc}</p>${comprado ? '<p class="tip-ok">✔ Comprado</p>' : `<p class="tip-preco ${E.paes >= p ? 'ok' : ''}">🍞 ${fmt(p)}</p>`}`;
+}
+function htmlCargo(c) {
+    const q = E.qtd[c.id], cada = q ? C.porCargo[c.id] / q * C.fixo * C.buffPps : c.pps * C.fixo * C.buffPps;
+    const tot = C.porCargo[c.id] * C.fixo * C.buffPps;
+    return `<div class="tip-cab"><span class="ico" style="--cor:#6b7cff"><b>${c.icone}</b></span><div><strong>${c.nome}</strong><small>Você tem ${q}</small></div></div>
+        <p class="tip-desc">"${c.desc}"</p>
+        <ul class="tip-lista"><li>Cada um produz <b>${fmt(cada, 1)}</b>/s</li>${q ? `<li>Todos produzem <b>${fmt(tot, 1)}</b>/s (${C.pps ? Math.round(tot / C.pps * 100) : 0}% do total)</li>` : ''}
+        ${C.bonusCargo[c.id] ? `<li>Bônus de treino e parcerias: <b>+${fmt(C.bonusCargo[c.id] * 100, 1)}%</b></li>` : ''}</ul>`;
 }
 
-function renderSala() {
-    const total = C.sps || 1;
-    const linhas = PRODUTORES.filter(p => E.qtd[p.id] > 0).map(p => {
-        const q = E.qtd[p.id], pct = C.porProd[p.id] / total * 100;
-        return `<div class="sala-linha"><div class="sala-topo"><span>${esc(p.icone)} <strong>${esc(p.nome)}</strong> · ${q}</span><span>${fmtC(C.porProd[p.id])}/s · ${pct.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</span></div>
-            <div class="sala-faixa">${esc(p.icone).repeat(Math.min(q, 36))}${q > 36 ? `<em>+${q - 36}</em>` : ''}</div><i class="sala-barra" style="width:${Math.max(1, pct)}%"></i></div>`;
-    });
-    $('sala-lista').innerHTML = linhas.length ? linhas.join('') : '<p class="vazio">A live ainda está vazia. Clique na borboleta e contrate seus primeiros Lurkers!</p>';
-    const hype = (C.hypeFator - 1) * 100;
-    $('sala-hype').innerHTML = `🏆 ${E.conquistas.size}/${CONQUISTAS.length} conquistas${hype > 0 ? ` · Hype do chat <b>+${fmt(hype, 1)}%</b>` : ''}${E.editzTotais ? ` · 🌌 Editz <b>+${fmt((C.editzFator - 1) * 100, 1)}%</b>` : ''}`;
-}
-
-function renderTudo() { recalcular(); renderLoja(); renderSala(); renderBuffs(); atualizarContador(); }
-
-// ---------------- Tooltip / detalhe ----------------
-function textoMelhoria(m) {
-    const custo = custoMelhoria(m);
-    return `<div class="tt-cab">${iconeHtml(m.icone)}<div><strong>${esc(m.nome)}</strong><small>${m.clipe ? '🎬 Momento clássico · ' : ''}${{ global: 'Global', estrutura: PROD[m.alvo] ? PROD[m.alvo].nome : 'Produtor', clique: 'Clique', cliqueProd: 'Clique', hype: 'Hype', dourada: 'Borboleta Dourada', sinergia: 'Sinergia' }[m.tipo] || ''}</small></div></div>
-        <p>${esc(m.desc)}</p><div class="tt-preco ${E.smkoins >= custo ? 'ok' : ''}">🦋 ${fmt(custo)}</div>`;
-}
-function textoProdutor(p) {
-    const q = E.qtd[p.id], cada = q ? C.porProd[p.id] / q : p.sps * C.multProd[p.id] * C.fatorFinal;
-    return `<div class="tt-cab"><span class="ic emoji">${esc(p.icone)}</span><div><strong>${esc(p.nome)}</strong><small>Você tem ${q}</small></div></div>
-        <p>${esc(p.desc)}</p><ul><li>Cada um produz <b>${fmt(cada, 1)}</b>/s</li>${q ? `<li>Total: <b>${fmt(C.porProd[p.id], 1)}</b>/s (${(C.porProd[p.id] / (C.sps || 1) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% da live)</li>` : ''}</ul>`;
-}
-function posicionarTooltip(ev) {
-    const t = $('tooltip'), w = t.offsetWidth, h = t.offsetHeight;
-    let x = ev.clientX - w - 16, y = ev.clientY - 10;
-    if (x < 8) x = ev.clientX + 16;
-    y = Math.min(Math.max(8, y), innerHeight - h - 8);
-    t.style.left = x + 'px'; t.style.top = y + 'px';
-}
-function tooltipMelhoria(id, ev) { if (ehToque()) return; const t = $('tooltip'); t.innerHTML = textoMelhoria(MELH[id]); t.style.display = 'block'; posicionarTooltip(ev); }
-function tooltipProdutor(id, ev) { if (ehToque()) return; const t = $('tooltip'); t.innerHTML = textoProdutor(PROD[id]); t.style.display = 'block'; posicionarTooltip(ev); }
-function esconderTooltip() { $('tooltip').style.display = 'none'; }
-function tocarMelhoria(id) {
-    if (!ehToque()) return comprarMelhoria(id);
-    const m = MELH[id];
-    $('detalhe-corpo').innerHTML = textoMelhoria(m);
-    $('detalhe-comprar').onclick = () => comprarMelhoria(id);
-    $('detalhe-comprar').disabled = E.smkoins < custoMelhoria(m);
-    abrirModal('modal-detalhe');
-}
-function fecharDetalhe() { fecharModal('modal-detalhe'); }
-
-// ---------------- Modais / avisos ----------------
+// modais
 function abrirModal(id) { $(id).classList.add('aberto'); esconderTooltip(); }
-function fecharModal(id) { $(id).classList.remove('aberto'); }
-function modalAberto(id) { return $(id).classList.contains('aberto'); }
+function fecharModal(id) { if (id === 'modal-arranhador' && pausado) return; $(id).classList.remove('aberto'); }
 let resolverConfirmacao = null;
-function confirmar(titulo, html, botao = 'Confirmar') {
-    $('confirm-titulo').textContent = titulo; $('confirm-texto').innerHTML = html; $('confirm-ok').textContent = botao;
+function confirmar(titulo, texto, botao = 'Confirmar') {
+    $('confirm-titulo').innerHTML = titulo; $('confirm-texto').innerHTML = texto; $('confirm-ok').textContent = botao;
     abrirModal('modal-confirmacao');
-    return new Promise(r => resolverConfirmacao = r);
+    return new Promise(r => { resolverConfirmacao = r; });
 }
 function responderConfirmacao(v) { fecharModal('modal-confirmacao'); if (resolverConfirmacao) resolverConfirmacao(v); resolverConfirmacao = null; }
-function toast(html, tipo = '') {
-    const box = $('toasts'); const el = document.createElement('div');
-    el.className = 'toast ' + tipo; el.innerHTML = html; box.appendChild(el);
-    while (box.children.length > 4) box.firstElementChild.remove();
-    setTimeout(() => { el.classList.add('saindo'); setTimeout(() => el.remove(), 400); }, 3800);
-}
-function banner(titulo, texto, tipo = '') {
-    const b = $('banner'); b.className = 'banner mostrar ' + tipo;
-    b.innerHTML = `<strong>${esc(titulo)}</strong><span>${esc(texto)}</span>`;
-    clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('mostrar'), 4200);
+function banner(titulo, texto, cls = '') {
+    const b = $('banner'); b.className = `banner mostra ${cls}`; b.innerHTML = `<strong>${titulo}</strong><span>${texto}</span>`;
+    clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('mostra'), 4500);
 }
 
-function abrirConquistas() {
-    const grupos = [['🖱️ Cliques', c => c.req[0] === 'cliques'], ['⚡ Produção', c => c.req[0] === 'sps' || c.req[0] === 'spsEst' || c.req[0] === 'total'],
-        ['🏗️ Produtores', c => c.req[0].startsWith('est:')], ['✨ Especiais', c => !['cliques', 'sps', 'spsEst', 'total'].includes(c.req[0]) && !c.req[0].startsWith('est:')]];
-    $('conq-resumo').textContent = `${E.conquistas.size} de ${CONQUISTAS.length} (${Math.floor(E.conquistas.size / CONQUISTAS.length * 100)}%) · cada uma aumenta o Hype do chat`;
-    $('conq-grupos').innerHTML = grupos.map(([nome, f]) => {
-        const lista = CONQUISTAS.filter(f);
-        return `<h4>${nome} <small>${lista.filter(c => E.conquistas.has(c.id)).length}/${lista.length}</small></h4><div class="grade-conq">${lista.map(c => {
-            const ok = E.conquistas.has(c.id);
-            return `<div class="conq ${ok ? 'ok' : ''}" tabindex="0" title="${ok ? esc(c.nome + ' — ' + c.desc) : '??? — ' + esc(c.desc)}" onclick="mostrarConquista('${c.id}')">${ok ? iconeHtml(c.icone) : '<span class="ic emoji">❔</span>'}</div>`;
-        }).join('')}</div>`;
+// --- Arranhador ---
+function abrirArranhador(renascendo = false) {
+    $('arr-renascer').hidden = renascendo;
+    $('arr-comecar').hidden = !renascendo;
+    $('modal-arranhador').classList.toggle('renascendo', renascendo);
+    desenharArranhador();
+    abrirModal('modal-arranhador');
+}
+function desenharArranhador() {
+    const g = bigodesParaGanhar();
+    $('arr-banco').textContent = fmt(bigodesBanco());
+    $('arr-total').textContent = `${fmt(E.bigodesTotal)} Bigodes no total · +${fmt(E.bigodesTotal * porBigode() * 100, 1)}% de produção · ${E.vidas} vida${E.vidas === 1 ? '' : 's'} gasta${E.vidas === 1 ? '' : 's'}`;
+    $('arr-ganho').innerHTML = g > 0 ? `Se renascer agora: <strong class="ouro">+${fmt(g)} Bigodes</strong>`
+        : `Próximo Bigode em <strong>${fmt(faltaProximoBigode())}</strong> pãezinhos produzidos.${E.bigodesTotal === 0 ? ' (O primeiro vem com 1 trilhão no total.)' : ''}`;
+    $('btn-renascer').disabled = g <= 0;
+    // árvore: 7 colunas, até 11 linhas (de baixo pra cima)
+    const W = 7, H = 11, cw = 100 / W, lh = 100 / H;
+    const pos = a => [(a.col + 0.5) * cw, 100 - (a.lin + 0.5) * lh];
+    let linhas = '';
+    ARRANHADOR.forEach(a => (a.req || []).forEach(r => {
+        const [x1, y1] = pos(a), [x2, y2] = pos(ARR[r]);
+        const ativo = E.arr.has(a.id) && E.arr.has(r);
+        linhas += `<line x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%" class="${ativo ? 'ativa' : E.arr.has(r) ? 'meia' : ''}"/>`;
+    }));
+    const nos = ARRANHADOR.map(a => {
+        const [x, y] = pos(a), tem = E.arr.has(a.id), lib = nosLiberados(a), pode = !tem && lib && bigodesBanco() >= a.custo;
+        return `<button class="no ${tem ? 'tem' : lib ? (pode ? 'pode' : 'lib') : 'trancado'}${a.id === 'tr5' ? ' lendario' : ''}" data-no="${a.id}" style="left:${x}%;top:${y}%" aria-label="${esc(a.nome)}">${a.icone}</button>`;
     }).join('');
-    const compradas = MELHORIAS.filter(m => E.melhorias.has(m.id));
-    $('melh-resumo').textContent = `${compradas.length} de ${MELHORIAS.length} melhorias compradas nesta live`;
-    $('melh-compradas').innerHTML = compradas.map(m => `<div class="conq ok" title="${esc(m.nome + ' — ' + m.desc)}">${iconeHtml(m.icone)}</div>`).join('') || '<p class="vazio">Nenhuma ainda.</p>';
-    $('conq-detalhe').textContent = 'Toque numa conquista para ver o que ela pede.';
+    const cab = GALHOS.map((gl, i) => gl.nome ? `<span style="left:${(i + 0.5) * cw}%">${gl.icone} ${gl.nome}</span>` : '').join('');
+    $('arvore').innerHTML = `<div class="galhos">${cab}</div><svg class="linhas" preserveAspectRatio="none">${linhas}</svg>${nos}`;
+}
+function htmlNo(a) {
+    const tem = E.arr.has(a.id), lib = nosLiberados(a);
+    const reqTxt = !lib ? `<p class="tip-trava">🔒 Precisa de: ${a.req.filter(r => !E.arr.has(r)).map(r => ARR[r].nome).join(', ')}</p>` : '';
+    return `<div class="tip-cab"><span class="ico" style="--cor:#f2c94c"><b>${a.icone}</b></span><div><strong>${a.nome}</strong><small>Arranhador Celestial</small></div></div>
+        <p>${a.desc}</p>${reqTxt}${tem ? '<p class="tip-ok">✔ Comprado</p>' : `<p class="tip-preco ${bigodesBanco() >= a.custo && lib ? 'ok' : ''}">〰️ ${fmt(a.custo)} Bigode${a.custo > 1 ? 's' : ''}</p>`}`;
+}
+
+// --- Conquistas ---
+function abrirConquistas() {
+    const grupos = {};
+    CONQUISTAS.forEach(c => (grupos[c.grupo] = grupos[c.grupo] || []).push(c));
+    const dica = temArr('ce7');
+    $('conq-resumo').innerHTML = `<strong>${E.conq.size}</strong> de ${CONQUISTAS.length} conquistas · <strong>${E.conq.size} Ronrom</strong>${C.coleira ? ` = +${fmt(C.ronrom * C.coleira * arrProd('ronrom') * 100, 1)}% de produção` : ' (compre Coleiras para transformar Ronrom em produção)'}`;
+    $('conq-grupos').innerHTML = Object.entries(grupos).map(([g, l]) => `<h4>${g} <small>${l.filter(c => E.conq.has(c.id)).length}/${l.length}</small></h4>
+        <div class="grade-conq">${l.map(c => { const tem = E.conq.has(c.id); const oculto = c.secreta && !tem; return `<button class="conq ${tem ? 'tem' : ''}" data-conq="${c.id}">${oculto ? '❔' : c.icone}</button>`; }).join('')}</div>`).join('');
+    const comprados = [...E.upg].map(id => UPG[id]).sort((a, b) => a.custo - b.custo);
+    $('melh-resumo').textContent = `${comprados.length} de ${MELHORIAS.length}`;
+    $('melh-compradas').innerHTML = comprados.map(u => `<button class="upg comprado" data-comprado="${u.id}">${iconeHtml(u)}</button>`).join('');
     abrirModal('modal-conquistas');
+    abrirConquistas.dica = dica;
 }
-function mostrarConquista(id) {
-    const c = CONQUISTAS.find(x => x.id === id), ok = E.conquistas.has(id);
-    $('conq-detalhe').innerHTML = `<strong>${ok ? esc(c.nome) : '???'}</strong> · ${esc(c.desc)} ${ok ? '✅' : '🔒'}`;
+function htmlConq(c) {
+    const tem = E.conq.has(c.id);
+    if (c.secreta && !tem) return `<div class="tip-cab"><span class="ico" style="--cor:#555"><b>❔</b></span><div><strong>???</strong><small>Conquista secreta</small></div></div><p>${temArr('ce7') ? `Dica: ${c.dica}` : 'Ainda é segredo.'}</p>`;
+    return `<div class="tip-cab"><span class="ico" style="--cor:${tem ? '#f2c94c' : '#555'}"><b>${c.icone}</b></span><div><strong>${c.nome}</strong><small>${c.grupo}</small></div></div><p>${c.desc}</p>${tem ? '<p class="tip-ok">✔ Conquistada</p>' : ''}`;
 }
+
+// --- Estatísticas ---
 function abrirEstatisticas() {
+    calcular();
     const linhas = [
-        ['SMKoins no banco', fmt(E.smkoins)], ['Produzidos nesta live', fmt(E.totalSessao)], ['Produzidos desde sempre', fmt(E.totalGeral)],
-        ['SMKoins por segundo', fmt(spsAtual(), 1)], ['SMKoins por clique', fmt(valorClique(), 1)], ['Cliques na borboleta', fmt(E.cliques)],
-        ['Ganhos com cliques', fmt(E.ganhosClique)], ['Produtores comprados', fmt(E.compradosTotal)], ['Borboletas Douradas pegas', fmt(E.douradas)],
-        ['Borboletas que fugiram', fmt(E.perdidas)], ['Produtores vendidos', fmt(E.vendas)], ['Vezes que abriu o jogo', fmt(E.aberturas)],
-        ['Lives encerradas (resets)', fmt(E.ascensoes)], ['Editz (total)', fmt(E.editzTotais)], ['Duração desta live', fmtTempo(Date.now() - E.inicioSessao)],
-        ['Tempo jogando (com a aba aberta)', fmtTempo(E.segundos * 1000)], ['Versão', VERSAO]
+        ['Pãezinhos no banco', fmt(E.paes, 0, true)],
+        ['Produzidos nesta vida', fmt(E.run, 0, true)],
+        ['Produzidos em todas as vidas', fmt(total(), 0, true)],
+        ['Produção por segundo', `${fmt(C.pps, 1)} (sem efeitos: ${fmt(C.ppsSemBuff, 1)})`],
+        ['Valor do clique', fmt(valorClique(), 1)],
+        ['Cliques (vida / total)', `${fmt(E.cliques)} / ${fmt(E.cliquesTotal)}`],
+        ['Feitos clicando (vida / total)', `${fmt(E.paesClique)} / ${fmt(E.paesCliqueTotal)}`],
+        ['Cargos', fmt(Object.values(E.qtd).reduce((a, b) => a + b, 0))],
+        ['Upgrades comprados', `${E.upg.size} de ${MELHORIAS.length}`],
+        ['Conquistas (Ronrom)', `${E.conq.size} de ${CONQUISTAS.length}`],
+        ['Borboletas pegas / fugiram', `${fmt(E.borboletas)} / ${fmt(E.borbFugiu)}`],
+        ['Maior Novelo', `${E.noveloRecorde} elos`],
+        ['Vidas gastas', fmt(E.vidas)],
+        ['Bigodes (total / no banco)', `${fmt(E.bigodesTotal)} / ${fmt(bigodesBanco())}`],
+        ['Tempo nesta vida', fmtTempo(E.segundosVida * 1000)],
+        ['Tempo jogado no total', fmtTempo(E.segundos * 1000)],
+        ['Cargos vendidos', fmt(E.vendas)]
     ];
-    $('stats-lista').innerHTML = linhas.map(([k, v]) => `<div><span>${k}</span><strong>${v}</strong></div>`).join('');
+    const mult = [
+        ['Receitas de Pãozinho', C.receitas], ['Momentos da Live', C.globalMom], ['Bigodes', C.fBigode], ['Ronrom (conquistas)', C.fRonrom], ['Arranhador Celestial', C.fArr], ['Efeitos ativos', C.buffPps]
+    ];
+    $('stats-lista').innerHTML = `<dl>${linhas.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+        <h4>Multiplicadores de produção</h4><dl>${mult.map(([k, v]) => `<dt>${k}</dt><dd>×${fmt(v, 2)}</dd>`).join('')}</dl>
+        <button class="foto-real" onclick="especial('clicou_real')" title="Quem é esse?"><img src="img/gatinho-real.jpg" alt="O Gatinho de Terno original"><small>O Gatinho de Terno original 🎩</small></button>`;
     abrirModal('modal-stats');
 }
 
-// ---------------- Plantão (notícias) ----------------
-let ultimaNoticia = -1;
-function proximaNoticia() {
-    const pool = NOTICIAS.map((n, i) => [n, i]).filter(([n]) => !n.min || E.totalGeral >= n.min);
-    let escolha; do { escolha = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && escolha[1] === ultimaNoticia);
-    ultimaNoticia = escolha[1];
-    const el = $('noticia'), caixa = el.parentElement;
-    el.textContent = escolha[0].t;
-    const dist = el.scrollWidth + caixa.clientWidth;
-    el.style.setProperty('--de', caixa.clientWidth + 'px');
-    el.style.setProperty('--ate', -el.scrollWidth + 'px');
-    el.style.animation = 'none'; void el.offsetWidth;
-    el.style.animation = `letreiro ${Math.max(14, dist / 45)}s linear 1`;
+// --- Opções ---
+function abrirOpcoes() {
+    $('op-nome').value = E.nome;
+    $('op-notacao').value = E.opcoes.notacao;
+    $('op-animacoes').checked = E.opcoes.animacoes;
+    $('op-negra').checked = E.opcoes.negra;
+    $('op-negra-linha').hidden = !E.upg.has('b_negra') && !E.flags.negraVista;
+    $('op-som').checked = !!E.opcoes.som;
+    abrirModal('modal-opcoes');
+}
+function salvarOpcoes() {
+    const nome = $('op-nome').value.trim().slice(0, 40);
+    if (nome && nome !== E.nome) { E.nome = nome; especial('nome_gato'); }
+    E.opcoes.notacao = $('op-notacao').value;
+    E.opcoes.animacoes = $('op-animacoes').checked;
+    E.opcoes.negra = $('op-negra').checked;
+    E.opcoes.som = $('op-som').checked;
+    document.body.classList.toggle('sem-animacao', !E.opcoes.animacoes);
+    precisaLoja = true; salvar();
 }
 
-// ---------------- Chat da live (simulado) ----------------
-let proximoChat = 0;
-function reacaoChat(tipo) {
-    const lista = (tipo && CHAT.reacoes[tipo]) || CHAT.geral;
-    const autor = CHAT.nomes[Math.floor(Math.random() * CHAT.nomes.length)];
-    let txt = lista[Math.floor(Math.random() * lista.length)];
-    if (!tipo && Math.random() < 0.25 && E.qtd) {
-        const meus = PRODUTORES.filter(p => E.qtd[p.id] > 0);
-        if (meus.length) { const p = meus[Math.floor(Math.random() * meus.length)]; txt = CHAT.sobre[Math.floor(Math.random() * CHAT.sobre.length)].replace('{p}', p.nome).replace('{n}', E.qtd[p.id]); }
-    }
-    const box = $('chat'); if (!box) return;
-    const el = document.createElement('div'); el.className = 'chat-msg' + (tipo ? ' destaque' : '');
-    el.innerHTML = `<b style="color:${autor[1]}">${esc(autor[0])}</b>${autor[2] ? `<span class="selo">${autor[2]}</span>` : ''}<span>${esc(txt)}</span>`;
-    box.appendChild(el);
-    while (box.children.length > 40) box.firstElementChild.remove();
-    box.scrollTop = box.scrollHeight;
+// --- Chat e notícias ---
+function chatMsg(nome, cor, selo, txt) {
+    const ch = $('chat'); const d = document.createElement('div'); d.className = 'msg';
+    d.innerHTML = `${selo ? `<span class="selo">${selo}</span>` : ''}<b style="color:${cor}">${nome}</b>: ${txt}`;
+    ch.appendChild(d); while (ch.children.length > 40) ch.firstChild.remove(); ch.scrollTop = ch.scrollHeight;
+}
+const sorteio = l => l[Math.floor(Math.random() * l.length)];
+function chatAleatorio() {
+    const [n, cor, selo] = sorteio(CHAT.nomes);
+    const donos = CARGOS.filter(c => E.qtd[c.id] > 0);
+    let txt = sorteio(CHAT.geral);
+    if (donos.length && Math.random() < 0.3) { const c = sorteio(donos); txt = sorteio(CHAT.sobre).replace('{n}', E.qtd[c.id]).replace('{p}', c.plural); }
+    chatMsg(n, cor, selo, txt);
+}
+function chatReacao(tipo) {
+    const l = CHAT.reacoes[tipo]; if (!l) return;
+    for (let i = 0; i < 3; i++) setTimeout(() => { const [n, cor, selo] = sorteio(CHAT.nomes); chatMsg(n, cor, selo, sorteio(l)); }, i * 450);
+}
+function trocarNoticia() {
+    const l = NOTICIAS.filter(n => !n.min || total() >= n.min);
+    const el = $('noticia'); el.classList.remove('entra'); void el.offsetWidth;
+    el.textContent = sorteio(l).t; el.classList.add('entra');
 }
 
-// ---------------- Navegação (celular) ----------------
-function mudarAba(aba) {
-    document.body.dataset.aba = aba;
-    document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('ativo', b.dataset.aba === aba));
-    if (aba !== 'sala') scrollTo(0, 0);
-    if (aba === 'sala') { renderSala(); $('chat').scrollTop = 1e9; }
+// --- Sons (bem simples, desligados por padrão) ---
+let audio = null;
+function som(tipo) {
+    if (!E.opcoes.som) return;
+    try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        const o = audio.createOscillator(), g = audio.createGain();
+        const f = { clique: 520 + Math.random() * 80, compra: 660, upgrade: 880, borboleta: 990, conquista: 1175, ruim: 220 }[tipo] || 600;
+        o.frequency.value = f; o.type = tipo === 'ruim' ? 'sawtooth' : 'triangle';
+        g.gain.setValueAtTime(tipo === 'clique' ? 0.03 : 0.06, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.18);
+        o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.2);
+    } catch (e) { /* sem som */ }
 }
 
-// ---------------- Loop principal ----------------
-let ultimoTick = performance.now(), contaTick = 0, salvarAoSair = true;
-function tick() {
-    const agora = performance.now();
-    const dt = Math.min(1, (agora - ultimoTick) / 1000); ultimoTick = agora;
-    ganhar(spsAtual() * dt);
-    if (!document.hidden) E.segundos += dt;
-    if (agora - ultimoClique > 1200 && combo > 0) combo = Math.max(0, combo - 40 * dt);
-    if (E.totalSessao >= 1e6 && E.smkoins < 1 && !E.quebrado) { E.quebrado = 1; checarConquistas(); }
-    contaTick++;
-    atualizarContador();
-    if (contaTick % 10 === 0) {
-        const antes = buffs.length; renderBuffs();
-        if (buffs.length !== antes) atualizarContador();
-        if (Date.now() >= proximaDourada) { surgirDourada(); proximaDourada = Date.now() + intervaloDourada(); }
-        checarConquistas();
-        if (contaTick % 50 === 0) { renderLoja(); if (document.body.dataset.aba === 'sala' || innerWidth > 900) renderSala(); }
-        if (contaTick % 300 === 0) salvar();
-        if (Date.now() >= proximoChat) { reacaoChat(); proximoChat = Date.now() + 2500 + Math.random() * 4500; }
-    }
+// --- Abas no celular ---
+function mudarAba(a) {
+    document.body.dataset.aba = a;
+    document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('ativo', b.dataset.aba === a));
+    esconderTooltip();
+}
+function mudarModo(venda) { modoVenda = venda; document.querySelectorAll('.modo-acao button').forEach(b => b.classList.toggle('ativo', (b.dataset.v === '1') === venda)); precisaLoja = true; atualizarLoja(); }
+function mudarQtd(q) { modoQtd = q; document.querySelectorAll('.modo-qtd button').forEach(b => b.classList.toggle('ativo', b.dataset.m === String(q))); atualizarLoja(); }
+
+// ---------------------------------------------------------------------
+// SAVE
+// ---------------------------------------------------------------------
+function serializar() {
+    return JSON.stringify(Object.assign({}, E, {
+        upg: [...E.upg], liberados: [...E.liberados], conq: [...E.conq], arr: [...E.arr], versao: 4, ultimoSave: Date.now(),
+        efeitos: efeitos.map(b => Object.assign({}, b)), proxBorb
+    }));
+}
+function salvar(aviso = false) {
+    try { localStorage.setItem(CHAVE_SAVE, serializar()); E.ultimoSave = Date.now(); if (aviso) banner('💾 Jogo salvo!', 'Tudo guardado neste navegador.'); }
+    catch (e) { console.warn('Não deu para salvar', e); }
+}
+function aplicarSave(s) {
+    const n = estadoNovo();
+    const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
+    Object.keys(n).forEach(k => {
+        if (s[k] === undefined) return;
+        if (n[k] instanceof Set) n[k] = new Set((s[k] || []).filter(id => (k === 'arr' ? ARR[id] : k === 'conq' ? CONQ[id] : UPG[id])));
+        else if (typeof n[k] === 'number') n[k] = num(s[k]);
+        else if (k === 'qtd' || k === 'maxQtd') CARGOS.forEach(c => { n[k][c.id] = Math.max(0, Math.floor(num((s[k] || {})[c.id]))); });
+        else if (typeof n[k] === 'object') n[k] = Object.assign(n[k], s[k]);
+        else n[k] = s[k];
+    });
+    E = n;
+    const agora = Date.now();
+    efeitos = (s.efeitos || []).filter(b => b && b.fim > agora);
+    proxBorb = num(s.proxBorb) > agora ? s.proxBorb : 0;
+}
+function carregar() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(CHAVE_SAVE)); } catch (e) { s = null; }
+    if (s) { aplicarSave(s); return 'ok'; }
+    // conversão do SMKlicker antigo
+    try {
+        const antigo = JSON.parse(localStorage.getItem(CHAVE_ANTIGA));
+        if (antigo) {
+            const editz = Math.floor(Number(antigo.editzTotais) || 0);
+            E.bigodesTotal = editz;
+            E.totalAntes = Number(antigo.totalGeral) || 0;
+            E.flags.migrado = true;
+            return { editz };
+        }
+    } catch (e) { /* sem save antigo */ }
+    return 'novo';
+}
+function exportarSave() {
+    const txt = btoa(unescape(encodeURIComponent(serializar())));
+    $('save-texto').value = txt; $('save-texto').select();
+    try { navigator.clipboard.writeText(txt); banner('📤 Save copiado!', 'Cole em outro aparelho em Opções → Importar.'); } catch (e) { /* ok */ }
+}
+async function importarSave() {
+    const txt = $('save-texto').value.trim(); if (!txt) return;
+    let s; try { s = JSON.parse(decodeURIComponent(escape(atob(txt)))); } catch (e) { banner('❌ Código inválido', 'Confira se copiou o código inteiro.', 'ruim'); return; }
+    if (!(await confirmar('📥 Importar save?', 'O progresso atual deste navegador será substituído.', 'Importar'))) return;
+    aplicarSave(s); calcular(); precisaLoja = true; precisaCasa = true; salvar(); fecharModal('modal-opcoes'); banner('📥 Save importado!', `Bem-vindo de volta, ${E.nome}!`);
+}
+async function apagarTudo() {
+    if (!(await confirmar('🗑️ Apagar tudo?', 'Isso apaga <strong>todo</strong> o progresso: vidas, Bigodes, conquistas e o Arranhador. Não dá para desfazer.', 'Apagar tudo'))) return;
+    localStorage.removeItem(CHAVE_SAVE); localStorage.removeItem(CHAVE_ANTIGA); location.reload();
+}
+
+// ---------------------------------------------------------------------
+// INÍCIO
+// ---------------------------------------------------------------------
+function ligarEventos() {
+    $('gatinho').addEventListener('click', clicarGatinho);
+    $('gatinho').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); clicarGatinho(); } });
+    // loja: clique e tooltip
+    const toque = matchMedia('(hover: none)').matches;
+    const alvoTip = e => e.target.closest('[data-id],[data-no],[data-conq],[data-comprado]');
+    const tipDe = el => el.dataset.no ? htmlNo(ARR[el.dataset.no]) : el.dataset.conq ? htmlConq(CONQ[el.dataset.conq]) : el.dataset.comprado ? htmlUpg(UPG[el.dataset.comprado], true)
+        : CARGO[el.dataset.id] ? htmlCargo(CARGO[el.dataset.id]) : UPG[el.dataset.id] ? htmlUpg(UPG[el.dataset.id]) : '';
+    document.addEventListener('mouseover', e => { if (toque) return; const el = alvoTip(e); if (!el) return; if (el !== tipAtual) { tipAtual = el; mostrarTooltip(el, tipDe(el)); } });
+    document.addEventListener('mouseout', e => { if (toque) return; const el = alvoTip(e); if (el && !el.contains(e.relatedTarget)) esconderTooltip(); });
+    document.addEventListener('click', e => {
+        const el = alvoTip(e);
+        if (!el) { if (!e.target.closest('#tooltip')) esconderTooltip(); return; }
+        const precisaConfirmar = toque && (el.dataset.id && UPG[el.dataset.id] || el.dataset.no);
+        if (el.dataset.conq || el.dataset.comprado || (precisaConfirmar && tipAtual !== el)) { tipAtual = el; mostrarTooltip(el, tipDe(el)); return; }
+        if (el.dataset.no) { comprarNo(el.dataset.no); if (tipAtual) mostrarTooltip(el, tipDe(el)); return; }
+        if (UPG[el.dataset.id]) comprarUpg(el.dataset.id);
+        else if (CARGO[el.dataset.id]) { comprarCargo(el.dataset.id); if (!toque) { tipAtual = el; mostrarTooltip(el, tipDe(el)); } }
+    });
+    window.addEventListener('beforeunload', () => salvar());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
+    document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); salvar(true); } if (e.key === 'Escape') { document.querySelectorAll('.modal.aberto').forEach(m => fecharModal(m.id)); esconderTooltip(); } });
+    document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m && m.id !== 'modal-confirmacao') fecharModal(m.id); }));
 }
 
 function iniciar() {
-    carregar();
-    renderTudo(); checarConquistas(); proximaNoticia();
-    mudarAba('live');
-    const b = $('borboleta');
-    b.addEventListener('pointerdown', e => { if (e.button === 0) { e.preventDefault(); clicar(e); } });
-    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clicar(); } });
-    document.querySelectorAll('.modal').forEach(m => m.addEventListener('mousedown', e => { if (e.target === m && m.id !== 'modal-confirmacao') fecharModal(m.id); }));
-    document.addEventListener('mousemove', e => { if ($('tooltip').style.display === 'block') posicionarTooltip(e); });
-    document.addEventListener('keydown', e => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); salvar(true); }
-        if (e.key === 'Escape') document.querySelectorAll('.modal.aberto').forEach(m => m.id !== 'modal-confirmacao' && fecharModal(m.id));
-    });
-    window.addEventListener('pagehide', () => { if (salvarAoSair) salvar(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && salvarAoSair) salvar(); });
+    const r = carregar();
+    document.body.classList.toggle('sem-animacao', !E.opcoes.animacoes);
+    calcular(); verificarLiberacoes();
+    // ganho offline
+    if (r === 'ok') {
+        const fora = Math.min((Date.now() - E.ultimoSave) / 1000, horasOffline() * 3600);
+        if (fora > 60 && C.ppsSemBuff > 0) {
+            const ganho = C.ppsSemBuff * fora * pctOffline();
+            ganhar(ganho);
+            $('offline-texto').innerHTML = `Você ficou fora por <strong>${fmtTempo(fora * 1000)}</strong>. Os gatinhos continuaram amassando e fizeram <strong>+${fmt(ganho)} pãezinhos</strong> (${Math.round(pctOffline() * 100)}% da produção).`;
+            $('offline-dica').hidden = pctOffline() > 0.1;
+            setTimeout(() => abrirModal('modal-offline'), 300);
+        }
+    } else if (r !== 'novo') {
+        setTimeout(() => {
+            $('boasvindas-texto').innerHTML = `O SMKlicker virou a padaria do <strong>Gatinho de Terno</strong>! Seus <strong>${fmt(r.editz)} Editz</strong> viraram <strong class="ouro">${fmt(r.editz)} Bigodes</strong> (+1% de produção cada) e os pãezinhos que você já produziu contam para os próximos Bigodes.`;
+            abrirModal('modal-boasvindas');
+        }, 300);
+    } else setTimeout(() => abrirModal('modal-boasvindas'), 300);
+    if (E.bigodesTotal > 0 && E.vidas === 0 && !E.flags.migradoVida) { E.flags.migradoVida = true; }
+    if (!proxBorb) agendarBorboleta();
+    ligarEventos();
+    trocarNoticia();
+    for (let i = 0; i < 4; i++) chatAleatorio();
+    calcular(); verificarConquistas(); atualizarTopo(); atualizarLoja(); desenharCasa();
     setInterval(tick, 100);
-    $('noticia').addEventListener('animationend', () => setTimeout(proximaNoticia, 1500));
-    for (let i = 0; i < 4; i++) reacaoChat();
+    requestAnimationFrame(frame);
+    if (DEBUG) window.E_ = () => E;
 }
-document.addEventListener('DOMContentLoaded', iniciar);
+iniciar();

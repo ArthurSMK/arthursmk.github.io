@@ -20,7 +20,7 @@
 | 🎲 **[O Tabuleiro](https://arthursmk.fun/tabuleiro/)** | Board game em que os próprios jogadores criam o mapa, as regras e os itens. Sobreviva até o fim. | 👥 Com amigos · 📺 Na live. Modo **Online**: cada amigo entra pelo celular com um código ou QR Code. |
 | 💯 **[Jogo dos 100](https://arthursmk.fun/jogodos100/)** | Adivinhe o que 100 pessoas responderam a uma pergunta. Um desafio novo todo dia até 31/12/2027. | 📅 Diário · 🎮 Solo. Aceita respostas sem acento e com pequenos erros de digitação. Tem dicas, sequência de dias e resultado para compartilhar. |
 | 🔍 **[Caça-Erro](https://arthursmk.fun/caca-erro/)** | Três respostas certas, uma errada. Ache o erro antes do tempo acabar. Mais de 400 perguntas em categorias. | 🎮 Solo · 📺 Na live. Modos **Normal** e **Hardcore**, tempo ajustável (ou sem tempo) e votação pelo chat da Twitch. |
-| 🖱️ **[SMKlicker](https://arthursmk.fun/smklicker/)** | O clicker da live: clique, contrate a comunidade e construa o império, com conteúdo tirado dos clipes. | 🎮 Solo · 🚧 Em desenvolvimento. |
+| 🐱 **[SMKlicker](https://arthursmk.fun/smklicker/)** | O Gatinho de Terno amassa pãozinho e contrata os cargos do servidor Amassa Pãozinho: 20 cargos, mais de 400 upgrades, Borboleta Dourada e prestígio "Sete Vidas" com o Arranhador Celestial. | 🎮 Solo. Progresso salvo, ganho offline e exportar/importar save. |
 
 O progresso de cada jogo fica salvo no próprio navegador (`localStorage`). Não precisa de conta.
 
@@ -63,7 +63,7 @@ O progresso de cada jogo fica salvo no próprio navegador (`localStorage`). Não
 ├── tabuleiro/                         → O Tabuleiro (rede.js = modo online)
 ├── jogodos100/                        → Jogo dos 100 (fases.js = desafios diários)
 ├── caca-erro/                         → Caça-Erro (perguntas.js = banco de perguntas)
-├── smklicker/                         → SMKlicker (dados.js = conteúdo do jogo)
+├── smklicker/                         → SMKlicker (dados.js = cargos, upgrades, conquistas e árvore)
 └── CNAME                              → domínio arthursmk.fun
 ```
 

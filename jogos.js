@@ -66,17 +66,18 @@ const JOGOS = [
     {
         id: 'smklicker',
         nome: 'SMKlicker',
-        descricao: 'O clicker da live: clique, contrate a comunidade e construa o império.',
+        descricao: 'Amasse pãozinho com o Gatinho de Terno, contrate o servidor e gaste suas sete vidas.',
         url: 'smklicker/',
-        cor: '#fd0041',
-        fundo: '#140006',
+        cor: '#f2a25c',
+        fundo: '#0e1428',
         tags: ['solo'],
-        status: 'dev',
-        save: 'smklicker_save',
+        status: 'novo',
+        novidade: 'Versão 4.0: o Gatinho de Terno chegou',
+        save: 'smklicker_v4',
         arte: `
             <div class="arte-clicker">
-                <img src="smklicker/clicker/clicker-11.png" alt="" loading="lazy">
-                <span class="mais m1">+1</span><span class="mais m2">+5</span><span class="mais m3">+1</span>
+                <img src="smklicker/img/gatinho.png" alt="" loading="lazy">
+                <span class="mais m1">+1</span><span class="mais m2">🍞</span><span class="mais m3">+5</span>
             </div>`
     },
     {

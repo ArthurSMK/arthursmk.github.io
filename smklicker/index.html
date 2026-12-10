@@ -4,116 +4,110 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SMKlicker</title>
-    <meta name="description" content="SMKlicker: o jogo de clicar da live do ArthurSMK. Clique na borboleta, contrate a comunidade e construa o império da live.">
-    <meta name="theme-color" content="#120006">
-    <link rel="icon" type="image/png" href="clicker/clicker-11.png">
+    <meta name="description" content="SMKlicker: amasse pãozinho com o Gatinho de Terno, contrate os cargos do servidor Amassa Pãozinho e gaste suas sete vidas.">
+    <meta name="theme-color" content="#121a33">
+    <link rel="icon" type="image/png" href="img/favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Silkscreen&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=5">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=6">
 </head>
-<body data-aba="live">
+<body data-aba="gato">
     <div class="fundo" aria-hidden="true"></div>
 
+    <header class="barra">
+        <a href="../" class="voltar" title="Voltar para arthursmk.fun" aria-label="Voltar">←</a>
+        <div class="marca"><img src="img/gatinho.png" alt=""><div><h1>SMKlicker</h1><small id="nome-padaria">Padaria do Gatinho</small></div></div>
+        <div class="plantao"><span class="plantao-tag">🐾 PLANTÃO</span><div class="plantao-texto"><span id="noticia"></span></div></div>
+        <nav class="menu" aria-label="Menu do jogo">
+            <button onclick="abrirEstatisticas()" title="Estatísticas"><span>📊</span><em>Estatísticas</em></button>
+            <button onclick="abrirConquistas()" title="Conquistas"><span>🏆</span><em>Conquistas</em></button>
+            <button class="vidas" onclick="abrirArranhador()" title="Sete Vidas"><span>🐈‍⬛</span><em>Sete Vidas</em><i id="aviso-vidas" class="aviso" hidden></i></button>
+            <button onclick="abrirOpcoes()" title="Opções"><span>⚙️</span><em>Opções</em></button>
+        </nav>
+    </header>
+
     <main class="jogo">
-        <!-- ===== Coluna 1: a borboleta ===== -->
-        <section class="col col-live">
-            <header class="topo">
-                <a href="../" class="voltar" title="Voltar para arthursmk.fun" aria-label="Voltar">←</a>
-                <div class="marca"><h1>SMKlicker</h1><span class="subtitulo">O Império da Live</span></div>
-                <nav class="menu" aria-label="Menu do jogo">
-                    <button onclick="abrirConquistas()" title="Conquistas" aria-label="Conquistas">🏆</button>
-                    <button onclick="abrirEstatisticas()" title="Status" aria-label="Status">📊</button>
-                    <button class="dourado" onclick="abrirTabuleiro()" title="O Tabuleiro (reset)" aria-label="O Tabuleiro">🌌<i id="aviso-editz" class="aviso" hidden></i></button>
-                    <button onclick="abrirModal('modal-opcoes')" title="Opções" aria-label="Opções">⚙️</button>
-                </nav>
-            </header>
-
+        <!-- ===== O Gatinho ===== -->
+        <section class="col col-gato">
             <div class="placar">
-                <div class="saldo"><span id="smkoins">0</span><small>SMKoins</small></div>
-                <div class="por-segundo"><span id="sps">0</span> por segundo</div>
+                <div class="saldo"><span id="paes">0</span><small>pãezinhos</small></div>
+                <div class="por-segundo">🍞 <span id="pps">0</span> por segundo</div>
             </div>
-
-            <div id="buffs" class="buffs"></div>
-
+            <div id="efeitos" class="efeitos"></div>
             <div class="area-clique">
                 <div class="aura" aria-hidden="true"></div>
-                <button id="borboleta" class="borboleta" aria-label="Clicar na borboleta">
-                    <span class="borboleta-img" aria-hidden="true"></span>
-                </button>
+                <div class="coberta" aria-hidden="true"></div>
+                <button id="gatinho" class="gatinho" aria-label="Amassar pãozinho"><img src="img/gatinho.png" alt="Gatinho de Terno" draggable="false"></button>
             </div>
             <div class="rodape-clique">
-                <div class="valor-clique">🖱️ <span id="por-clique">1</span> por clique</div>
-                <div id="combo" class="combo" title="Clique rápido para encher o combo"><i id="combo-barra"></i><span id="combo-txt">Combo x1,00</span></div>
+                <div class="valor-clique">🐾 <span id="por-clique">1</span> por amassada</div>
+                <div class="combo" title="Clique rápido para encher o combo"><i id="combo-barra"></i><span id="combo-txt">Combo x1,00</span></div>
             </div>
         </section>
 
-        <!-- ===== Coluna 2: a sala da live ===== -->
-        <section class="col col-sala">
-            <div class="plantao"><span class="plantao-tag">🔴 PLANTÃO</span><div class="plantao-texto"><span id="noticia"></span></div></div>
-            <div class="sala-cab">
-                <h2>📺 Sala da Live</h2>
-                <small id="sala-hype"></small>
-            </div>
-            <div class="sala-grade">
-                <div id="sala-lista" class="sala-lista"></div>
-                <aside class="chat-caixa" aria-label="Chat da live">
-                    <div class="chat-cab"><span class="ponto-vivo"></span> Chat da live</div>
+        <!-- ===== O servidor ===== -->
+        <section class="col col-casa">
+            <div class="casa-cab"><h2>🏠 Servidor Amassa Pãozinho</h2></div>
+            <div class="casa-grade">
+                <div id="casa" class="casa"></div>
+                <aside class="chat-caixa" aria-label="Chat do servidor">
+                    <div class="chat-cab"><span class="ponto-vivo"></span> #geral</div>
                     <div id="chat" class="chat"></div>
                 </aside>
             </div>
         </section>
 
-        <!-- ===== Coluna 3: a loja ===== -->
-        <section class="col col-loja" id="col-loja">
+        <!-- ===== Loja ===== -->
+        <section class="col col-loja">
             <div class="loja-bloco">
-                <div class="loja-cab"><h2>✨ Melhorias <span id="qtd-melhorias" class="badge"></span></h2><button id="btn-comprar-todas" class="mini-btn" onclick="comprarTodasMelhorias()" hidden>Comprar tudo</button></div>
-                <div id="grade-melhorias" class="grade-melhorias"></div>
+                <div class="loja-cab"><h2>⬆️ Upgrades <span id="qtd-upgrades" class="badge"></span></h2><button id="btn-comprar-tudo" class="mini-btn" onclick="comprarTudo()" hidden>Comprar tudo</button></div>
+                <div id="grade-upgrades" class="grade-upgrades"></div>
             </div>
-            <div class="loja-bloco">
-                <div class="loja-cab">
-                    <h2>🏗️ Produtores</h2>
-                </div>
+            <div class="loja-bloco loja-cargos">
+                <div class="loja-cab"><h2>🐱 Cargos</h2></div>
                 <div class="loja-controles">
-                    <div class="modo-acao modo-compra" role="group" aria-label="Comprar ou vender">
-                        <button class="ativo" data-v="0" onclick="mudarVenda(false)">Comprar</button>
-                        <button data-v="1" onclick="mudarVenda(true)">Vender</button>
+                    <div class="seg modo-acao" role="group" aria-label="Comprar ou vender">
+                        <button class="ativo" data-v="0" onclick="mudarModo(false)">Comprar</button>
+                        <button data-v="1" onclick="mudarModo(true)">Vender</button>
                     </div>
-                    <div class="modo-compra modo-qtd" role="group" aria-label="Quantidade por compra">
-                        <button class="ativo" data-m="1" onclick="mudarModoCompra(1)">1</button>
-                        <button data-m="10" onclick="mudarModoCompra(10)">10</button>
-                        <button data-m="100" onclick="mudarModoCompra(100)">100</button>
-                        <button data-m="max" onclick="mudarModoCompra('max')">Máx</button>
+                    <div class="seg modo-qtd" role="group" aria-label="Quantidade">
+                        <button class="ativo" data-m="1" onclick="mudarQtd(1)">1</button>
+                        <button data-m="10" onclick="mudarQtd(10)">10</button>
+                        <button data-m="100" onclick="mudarQtd(100)">100</button>
+                        <button data-m="max" onclick="mudarQtd('max')">Máx</button>
                     </div>
                 </div>
-                <div id="lista-produtores" class="lista-produtores"></div>
+                <div id="lista-cargos" class="lista-cargos"></div>
             </div>
         </section>
     </main>
 
-    <!-- Navegação no celular -->
     <nav id="nav">
-        <button data-aba="live" class="ativo" onclick="mudarAba('live')"><span>🦋</span>Live</button>
+        <button data-aba="gato" class="ativo" onclick="mudarAba('gato')"><span>🐱</span>Gatinho</button>
         <button data-aba="loja" onclick="mudarAba('loja')"><span>🛒</span>Loja</button>
-        <button data-aba="sala" onclick="mudarAba('sala')"><span>📺</span>Sala</button>
+        <button data-aba="casa" onclick="mudarAba('casa')"><span>🏠</span>Servidor</button>
     </nav>
 
+    <div id="borboletas"></div>
     <div id="flutuantes" aria-hidden="true"></div>
-    <div id="tooltip" class="tooltip" style="display: none;"></div>
+    <div id="tooltip" class="tooltip" style="display:none"></div>
     <div id="toasts" class="toasts"></div>
     <div id="banner" class="banner"></div>
 
-    <!-- ===== O Tabuleiro (reset) ===== -->
-    <div id="modal-tabuleiro" class="modal">
-        <div class="caixa caixa-larga tabuleiro">
-            <button class="fechar" onclick="fecharModal('modal-tabuleiro')" aria-label="Fechar">✕</button>
-            <h2>🌌 O Tabuleiro</h2>
-            <p class="texto-2">Quando a live fica grande demais, dá para <strong>desligar e começar de novo</strong> mais forte. Você perde SMKoins, produtores e melhorias, mas ganha <strong class="ouro">Editz</strong>: cada um dá <strong>+1% de SPS para sempre</strong> e compra habilidades abaixo.</p>
-            <div class="tab-topo">
-                <div><small>Editz para gastar</small><strong id="tab-editz" class="ouro">0</strong><span id="tab-bonus" class="texto-2"></span></div>
-                <div class="tab-acao"><p id="tab-ganho"></p><button id="btn-ascender" class="btn btn-ouro" onclick="ascender()">📴 Desligar a live e ascender</button></div>
+    <!-- ===== Sete Vidas / Arranhador Celestial ===== -->
+    <div id="modal-arranhador" class="modal">
+        <div class="caixa caixa-arranhador">
+            <button class="fechar" onclick="fecharModal('modal-arranhador')" aria-label="Fechar">✕</button>
+            <h2>🐈‍⬛ Sete Vidas · Arranhador Celestial</h2>
+            <div class="arr-topo">
+                <div class="arr-banco"><small>Bigodes para gastar</small><strong><span>〰️</span> <span id="arr-banco">0</span></strong><span id="arr-total" class="texto-2"></span></div>
+                <div class="arr-acao">
+                    <div id="arr-renascer"><p id="arr-ganho"></p><button id="btn-renascer" class="btn btn-ouro" onclick="renascer()">🐈‍⬛ Gastar uma vida (renascer)</button></div>
+                    <div id="arr-comecar" hidden><p>Escolha os nós com calma. Quando terminar:</p><button class="btn btn-ouro" onclick="comecarVida()">🐱 Começar nova vida</button></div>
+                </div>
             </div>
-            <h3>Habilidades</h3>
+            <p class="texto-2 arr-explica">Renascer troca os pãezinhos, cargos e upgrades desta vida por <strong>Bigodes</strong>. Cada Bigode dá produção para sempre (gastar não tira esse bônus). Compre os nós de baixo para cima.</p>
             <div id="arvore" class="arvore"></div>
         </div>
     </div>
@@ -124,18 +118,17 @@
             <button class="fechar" onclick="fecharModal('modal-conquistas')" aria-label="Fechar">✕</button>
             <h2>🏆 Conquistas</h2>
             <p id="conq-resumo" class="texto-2"></p>
-            <p id="conq-detalhe" class="conq-detalhe"></p>
             <div id="conq-grupos"></div>
-            <h4>✨ Melhorias compradas <small id="melh-resumo"></small></h4>
+            <h4>⬆️ Upgrades comprados <small id="melh-resumo"></small></h4>
             <div id="melh-compradas" class="grade-conq"></div>
         </div>
     </div>
 
-    <!-- ===== Status ===== -->
+    <!-- ===== Estatísticas ===== -->
     <div id="modal-stats" class="modal">
         <div class="caixa">
             <button class="fechar" onclick="fecharModal('modal-stats')" aria-label="Fechar">✕</button>
-            <h2>📊 Status</h2>
+            <h2>📊 Estatísticas</h2>
             <div id="stats-lista" class="stats-lista"></div>
         </div>
     </div>
@@ -145,45 +138,53 @@
         <div class="caixa">
             <button class="fechar" onclick="fecharModal('modal-opcoes')" aria-label="Fechar">✕</button>
             <h2>⚙️ Opções</h2>
-            <p class="texto-2">O jogo salva sozinho a cada 30 segundos e quando você fecha a página. Atalho: <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>
-            <button class="btn" onclick="salvar(true)">💾 Salvar agora</button>
-            <h3>Levar o save para outro aparelho</h3>
-            <textarea id="save-texto" rows="3" placeholder="O código do save aparece aqui. Para importar, cole o código e clique em Importar."></textarea>
+            <label class="campo">Nome da padaria<input id="op-nome" maxlength="40" onchange="salvarOpcoes()"></label>
+            <label class="campo">Números grandes
+                <select id="op-notacao" onchange="salvarOpcoes()"><option value="curta">Curtos (1,234 mi)</option><option value="cientifica">Científicos (1,234e6)</option></select>
+            </label>
+            <label class="chave"><input type="checkbox" id="op-animacoes" onchange="salvarOpcoes()"> Animações e migalhas</label>
+            <label class="chave"><input type="checkbox" id="op-som" onchange="salvarOpcoes()"> Sons</label>
+            <label class="chave" id="op-negra-linha"><input type="checkbox" id="op-negra" onchange="salvarOpcoes()"> Borboleta Negra aparece</label>
+            <h3>Save</h3>
+            <p class="texto-2">O jogo salva sozinho a cada 30 segundos e quando você sai. Atalho: <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>
+            <textarea id="save-texto" rows="3" placeholder="Clique em Exportar para gerar o código. Para importar, cole o código aqui."></textarea>
             <div class="linha-botoes">
-                <button class="btn" onclick="exportarSave()">📤 Exportar (copiar)</button>
+                <button class="btn" onclick="salvar(true)">💾 Salvar</button>
+                <button class="btn" onclick="exportarSave()">📤 Exportar</button>
                 <button class="btn" onclick="importarSave()">📥 Importar</button>
             </div>
             <h3>Como jogar</h3>
             <ul class="como-jogar">
-                <li>🦋 Clique na borboleta para ganhar SMKoins. Clicando rápido você enche o <strong>combo</strong> (até x2).</li>
-                <li>🏗️ Compre <strong>produtores</strong>: eles geram SMKoins sozinhos, por segundo. No modo <strong>Vender</strong> você recebe 25% do preço de volta.</li>
-                <li>✨ <strong>Melhorias</strong> multiplicam a produção. As 🎬 com borda rosa são momentos clássicos dos clipes.</li>
-                <li>✨ Fique de olho na <strong>Borboleta Dourada</strong>: ela aparece a cada 5 a 15 minutos e dá Raid, Clipe Viral, Hype Train... ou o Miojo da Nikk.</li>
-                <li>🏆 Conquistas aumentam o <strong>Hype do chat</strong> quando você compra os emotes.</li>
-                <li>🌌 Depois de 1 trilhão produzido, o <strong>Tabuleiro</strong> deixa você recomeçar mais forte.</li>
+                <li>🐾 Clique no <strong>Gatinho de Terno</strong> para amassar pãozinho. Clicando rápido você enche o <strong>combo</strong>.</li>
+                <li>🐱 Contrate <strong>cargos</strong>: eles produzem sozinhos. Cada um fica 14% mais caro. Vender devolve 35%.</li>
+                <li>⬆️ <strong>Upgrades</strong> aparecem conforme você cresce. Os de cargo dobram a produção dele.</li>
+                <li>🦋 A <strong>Borboleta Dourada</strong> aparece a cada 4 a 12 minutos. Clique nela!</li>
+                <li>🏆 Cada conquista vale <strong>1 Ronrom</strong>. As <strong>Coleiras</strong> transformam Ronrom em produção.</li>
+                <li>🐈‍⬛ Depois de 1 trilhão produzido, gaste uma <strong>vida</strong> para ganhar <strong>Bigodes</strong> e subir no Arranhador Celestial.</li>
             </ul>
             <button class="btn btn-perigo" onclick="apagarTudo()">🗑️ Apagar todo o progresso</button>
-            <p class="creditos">SMKlicker v3 · <a href="https://twitch.tv/gatinhodeterno18" target="_blank" rel="noopener">twitch.tv/gatinhodeterno18</a> · <a href="../">arthursmk.fun</a></p>
+            <p class="creditos">SMKlicker 4.0 · <a href="https://twitch.tv/gatinhodeterno18" target="_blank" rel="noopener">twitch.tv/gatinhodeterno18</a> · <a href="../">arthursmk.fun</a></p>
         </div>
     </div>
 
-    <!-- ===== Enquanto você estava fora ===== -->
+    <!-- ===== Boas-vindas ===== -->
+    <div id="modal-boasvindas" class="modal">
+        <div class="caixa caixa-centro">
+            <img class="boasvindas-img" src="img/gatinho.png" alt="">
+            <h2>Bem-vindo ao Amassa Pãozinho!</h2>
+            <p id="boasvindas-texto">O <strong>Gatinho de Terno</strong> precisa de ajuda para amassar pãozinho. Clique nele, contrate os cargos do servidor e construa a maior padaria felina do universo.</p>
+            <button class="btn btn-primario" onclick="fecharModal('modal-boasvindas')">Bora amassar! 🐾</button>
+        </div>
+    </div>
+
+    <!-- ===== Offline ===== -->
     <div id="modal-offline" class="modal">
         <div class="caixa caixa-centro">
-            <div class="grande">📼</div>
+            <div class="grande">💤</div>
             <h2>Bem-vindo de volta!</h2>
             <p id="offline-texto"></p>
-            <p id="offline-dica" class="texto-2">Dica: a habilidade <strong>Live Gravada (VOD)</strong> do Tabuleiro aumenta esse ganho.</p>
+            <p id="offline-dica" class="texto-2">Dica: o galho <strong>Soneca</strong> do Arranhador Celestial aumenta esse ganho.</p>
             <button class="btn btn-primario" onclick="fecharModal('modal-offline')">Bora!</button>
-        </div>
-    </div>
-
-    <!-- ===== Detalhe da melhoria (celular) ===== -->
-    <div id="modal-detalhe" class="modal">
-        <div class="caixa">
-            <button class="fechar" onclick="fecharDetalhe()" aria-label="Fechar">✕</button>
-            <div id="detalhe-corpo" class="detalhe-corpo"></div>
-            <button id="detalhe-comprar" class="btn btn-primario">Comprar</button>
         </div>
     </div>
 
@@ -199,7 +200,7 @@
         </div>
     </div>
 
-    <script src="dados.js?v=5"></script>
-    <script src="jogo.js?v=5"></script>
+    <script src="dados.js?v=6"></script>
+    <script src="jogo.js?v=6"></script>
 </body>
 </html>
