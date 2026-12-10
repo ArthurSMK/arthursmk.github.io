@@ -398,7 +398,7 @@ async function renascer() {
     E.upg = new Set(); E.liberados = new Set(); efeitos = []; combo = 0; novelo = null; revoada = null;
     E.inicioVida = Date.now(); E.segundosVida = 0;
     document.querySelectorAll('.borboleta-dourada,.borboletinha').forEach(b => b.remove());
-    pausado = true;
+    pausado = true; E.flags.renascendo = true;
     calcular(); verificarConquistas();
     document.body.classList.add("renascendo"); atualizarTopo(); precisaLoja = true; precisaCasa = true;
     abrirArranhador(true);
@@ -416,7 +416,7 @@ function comecarVida() {
     if (temArr('ce3')) PATINHAS.forEach(p => E.upg.add(p.id));
     if (temArr('ce5')) CARGOS.forEach(c => E.upg.add(`${c.id}_1`));
     if (temArr('pr5') && E.ppsUltimaVida > 0) { E.paes += E.ppsUltimaVida * 420; }
-    pausado = false; document.body.classList.remove('renascendo');
+    pausado = false; E.flags.renascendo = false; document.body.classList.remove('renascendo');
     E.ultimoSave = Date.now();
     calcular(); verificarLiberacoes(); precisaLoja = true; precisaCasa = true;
     fecharModal('modal-arranhador');
@@ -425,7 +425,7 @@ function comecarVida() {
 }
 function nosLiberados(a) { return !a.req || a.req.every(r => E.arr.has(r)); }
 function comprarNo(id) {
-    const a = ARR[id]; if (!a || E.arr.has(id) || !nosLiberados(a) || bigodesBanco() < a.custo) return;
+    const a = ARR[id]; if (!pausado || !a || E.arr.has(id) || !nosLiberados(a) || bigodesBanco() < a.custo) return;
     E.bigodesGastos += a.custo; E.arr.add(id); som('upgrade');
     calcular(); verificarConquistas(); desenharArranhador(); precisaLoja = true; salvar();
 }
@@ -595,6 +595,9 @@ function abrirArranhador(renascendo = false) {
 function desenharArranhador() {
     const g = bigodesParaGanhar();
     $('arr-banco').textContent = fmt(bigodesBanco());
+    $('arr-banco-rotulo').textContent = pausado ? 'Bigodes para gastar' : 'Bigodes guardados';
+    $('arr-explica').innerHTML = pausado ? 'Gaste seus Bigodes nos nós abaixo, de baixo para cima. Quando terminar, comece a nova vida.'
+        : 'Os nós só podem ser comprados <strong>ao renascer</strong>. Renascer troca os pãezinhos, cargos e upgrades desta vida por <strong>Bigodes</strong>: cada um dá produção para sempre, mesmo depois de gasto.';
     $('arr-total').textContent = `${fmt(E.bigodesTotal)} Bigodes no total · +${fmt(E.bigodesTotal * porBigode() * 100, 1)}% de produção · ${E.vidas} vida${E.vidas === 1 ? '' : 's'} gasta${E.vidas === 1 ? '' : 's'}`;
     $('arr-ganho').innerHTML = g > 0 ? `Se renascer agora: <strong class="ouro">+${fmt(g)} Bigodes</strong>`
         : `Próximo Bigode em <strong>${fmt(faltaProximoBigode())}</strong> pãezinhos produzidos.${E.bigodesTotal === 0 ? ' (O primeiro vem com 1 trilhão no total.)' : ''}`;
@@ -609,7 +612,7 @@ function desenharArranhador() {
         linhas += `<line x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%" class="${ativo ? 'ativa' : E.arr.has(r) ? 'meia' : ''}"/>`;
     }));
     const nos = ARRANHADOR.map(a => {
-        const [x, y] = pos(a), tem = E.arr.has(a.id), lib = nosLiberados(a), pode = !tem && lib && bigodesBanco() >= a.custo;
+        const [x, y] = pos(a), tem = E.arr.has(a.id), lib = nosLiberados(a), pode = pausado && !tem && lib && bigodesBanco() >= a.custo;
         return `<button class="no ${tem ? 'tem' : lib ? (pode ? 'pode' : 'lib') : 'trancado'}${a.id === 'tr5' ? ' lendario' : ''}" data-no="${a.id}" style="left:${x}%;top:${y}%" aria-label="${esc(a.nome)}">${a.icone}</button>`;
     }).join('');
     const cab = GALHOS.map((gl, i) => gl.nome ? `<span style="left:${(i + 0.5) * cw}%">${gl.icone} ${gl.nome}</span>` : '').join('');
@@ -619,7 +622,7 @@ function htmlNo(a) {
     const tem = E.arr.has(a.id), lib = nosLiberados(a);
     const reqTxt = !lib ? `<p class="tip-trava">🔒 Precisa de: ${a.req.filter(r => !E.arr.has(r)).map(r => ARR[r].nome).join(', ')}</p>` : '';
     return `<div class="tip-cab"><span class="ico" style="--cor:#f2c94c"><b>${a.icone}</b></span><div><strong>${a.nome}</strong><small>Arranhador Celestial</small></div></div>
-        <p>${a.desc}</p>${reqTxt}${tem ? '<p class="tip-ok">✔ Comprado</p>' : `<p class="tip-preco ${bigodesBanco() >= a.custo && lib ? 'ok' : ''}">〰️ ${fmt(a.custo)} Bigode${a.custo > 1 ? 's' : ''}</p>`}`;
+        <p>${a.desc}</p>${reqTxt}${tem ? '<p class="tip-ok">✔ Comprado</p>' : `<p class="tip-preco ${pausado && bigodesBanco() >= a.custo && lib ? 'ok' : ''}">〰️ ${fmt(a.custo)} Bigode${a.custo > 1 ? 's' : ''}</p>${pausado ? '' : '<p class="tip-trava">Só dá para comprar ao renascer.</p>'}`}`;
 }
 
 // --- Conquistas ---
@@ -750,7 +753,9 @@ function serializar() {
         efeitos: efeitos.map(b => Object.assign({}, b)), proxBorb
     }));
 }
+let apagando = false;
 function salvar(aviso = false) {
+    if (apagando) return;
     try { localStorage.setItem(CHAVE_SAVE, serializar()); E.ultimoSave = Date.now(); if (aviso) banner('💾 Jogo salvo!', 'Tudo guardado neste navegador.'); }
     catch (e) { console.warn('Não deu para salvar', e); }
 }
@@ -773,19 +778,11 @@ function aplicarSave(s) {
 function carregar() {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(CHAVE_SAVE)); } catch (e) { s = null; }
+    // saves convertidos da versão antiga vinham com Bigodes demais: recomeçam do zero
+    if (s && s.flags && s.flags.migrado) { localStorage.removeItem(CHAVE_SAVE); s = null; E.flags.recomecou = true; }
     if (s) { aplicarSave(s); return 'ok'; }
-    // conversão do SMKlicker antigo
-    try {
-        const antigo = JSON.parse(localStorage.getItem(CHAVE_ANTIGA));
-        if (antigo) {
-            const editz = Math.floor(Number(antigo.editzTotais) || 0);
-            E.bigodesTotal = editz;
-            E.totalAntes = Number(antigo.totalGeral) || 0;
-            E.flags.migrado = true;
-            return { editz };
-        }
-    } catch (e) { /* sem save antigo */ }
-    return 'novo';
+    if (localStorage.getItem(CHAVE_ANTIGA)) { localStorage.removeItem(CHAVE_ANTIGA); E.flags.recomecou = true; }
+    return E.flags.recomecou ? 'recomeco' : 'novo';
 }
 function exportarSave() {
     const txt = btoa(unescape(encodeURIComponent(serializar())));
@@ -800,7 +797,9 @@ async function importarSave() {
 }
 async function apagarTudo() {
     if (!(await confirmar('🗑️ Apagar tudo?', 'Isso apaga <strong>todo</strong> o progresso: vidas, Bigodes, conquistas e o Arranhador. Não dá para desfazer.', 'Apagar tudo'))) return;
-    localStorage.removeItem(CHAVE_SAVE); localStorage.removeItem(CHAVE_ANTIGA); location.reload();
+    apagando = true; pausado = true;
+    localStorage.removeItem(CHAVE_SAVE); localStorage.removeItem(CHAVE_ANTIGA);
+    location.reload();
 }
 
 // ---------------------------------------------------------------------
@@ -847,13 +846,13 @@ function iniciar() {
         }
     } else if (r !== 'novo') {
         setTimeout(() => {
-            $('boasvindas-texto').innerHTML = `O SMKlicker virou a padaria do <strong>Gatinho de Terno</strong>! Seus <strong>${fmt(r.editz)} Editz</strong> viraram <strong class="ouro">${fmt(r.editz)} Bigodes</strong> (+1% de produção cada) e os pãezinhos que você já produziu contam para os próximos Bigodes.`;
+            $('boasvindas-texto').innerHTML = `O SMKlicker foi refeito do zero e virou a padaria do <strong>Gatinho de Terno</strong>! Como tudo mudou, todo mundo começa a nova versão do começo. Bora amassar pãozinho!`;
             abrirModal('modal-boasvindas');
         }, 300);
     } else setTimeout(() => abrirModal('modal-boasvindas'), 300);
-    if (E.bigodesTotal > 0 && E.vidas === 0 && !E.flags.migradoVida) { E.flags.migradoVida = true; }
     if (!proxBorb) agendarBorboleta();
     ligarEventos();
+    if (E.flags.renascendo) { pausado = true; document.body.classList.add('renascendo'); setTimeout(() => { fecharModal('modal-offline'); abrirArranhador(true); }, 350); }
     trocarNoticia();
     for (let i = 0; i < 4; i++) chatAleatorio();
     calcular(); verificarConquistas(); atualizarTopo(); atualizarLoja(); desenharCasa();

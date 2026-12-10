@@ -171,7 +171,7 @@ kbd { background: var(--painel-2); border: 1px solid var(--linha); border-radius
 .cargo.misterio .cargo-ico { filter: grayscale(1); }
 
 /* ---------- tooltip ---------- */
-.tooltip { position: fixed; z-index: 60; width: 300px; max-width: calc(100vw - 16px); background: #0f1630; border: 1px solid var(--laranja); border-radius: 12px; padding: 10px 12px; box-shadow: 0 12px 30px rgba(0,0,0,.5); pointer-events: none; font-size: 13.5px; }
+.tooltip { position: fixed; z-index: 95; width: 300px; max-width: calc(100vw - 16px); background: #0f1630; border: 1px solid var(--laranja); border-radius: 12px; padding: 10px 12px; box-shadow: 0 12px 30px rgba(0,0,0,.5); pointer-events: none; font-size: 13.5px; }
 .tip-cab { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
 .tip-cab strong { display: block; font-size: 14.5px; }
 .tip-cab small { color: var(--texto-2); }
@@ -288,8 +288,9 @@ textarea { width: 100%; resize: vertical; font-size: 12px; }
 .no:hover { transform: translate(-50%, -50%) scale(1.12); }
 .no.trancado { filter: grayscale(1); opacity: .4; font-size: 16px; }
 .no.lib { border-color: var(--texto-2); }
-.no.pode { border-color: var(--ouro); box-shadow: 0 0 0 4px rgba(255,210,74,.18), 0 0 18px rgba(255,210,74,.5); animation: pulsa 1.6s infinite; }
-.no.pode:hover { animation: none; }
+.no.pode { border-color: var(--ouro); box-shadow: 0 0 0 4px rgba(255,210,74,.18), 0 0 14px rgba(255,210,74,.45); animation: brilhaNo 1.6s ease-in-out infinite; }
+@keyframes brilhaNo { 50% { box-shadow: 0 0 0 6px rgba(255,210,74,.28), 0 0 22px rgba(255,210,74,.7); } }
+.modal:not(.renascendo) .no { cursor: help; }
 .no.tem { background: radial-gradient(circle at 40% 35%, #ffe58f, #f2a25c); border-color: var(--ouro); box-shadow: 0 0 16px rgba(255,210,74,.55); }
 .no.lendario { width: 60px; height: 60px; font-size: 30px; }
 body.renascendo .jogo, body.renascendo .barra { filter: blur(3px) grayscale(.6); }
@@ -325,3 +326,12 @@ body.renascendo .jogo, body.renascendo .barra { filter: blur(3px) grayscale(.6);
     .galhos span { font-size: 0; } .galhos span::first-letter { font-size: 16px; }
     .arr-acao { text-align: left; }
 }
+
+/* ---------- barras de rolagem ---------- */
+* { scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--linha); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--laranja); background-clip: padding-box; border: 3px solid transparent; }
+::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
+::-webkit-scrollbar-corner { background: transparent; }
