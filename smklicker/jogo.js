@@ -214,12 +214,26 @@ function clicarGatinho(ev) {
     const v = valorClique() * vezes;
     E.paes += v; E.run += v; E.paesClique += v; E.paesCliqueTotal += v;
     E.cliques++; E.cliquesTotal++; ultimoClique = Date.now();
-    const g = $('gatinho'); g.classList.remove('amassou'); void g.offsetWidth; g.classList.add('amassou');
-    const x = ev && ev.clientX ? ev.clientX : innerWidth / 2, y = ev && ev.clientY ? ev.clientY : innerHeight / 2;
-    flutuar(`+${fmt(v, 1)}${vezes > 1 ? ` ×${vezes}` : ''}`, x, y, vezes > 1 ? 'dupla' : '');
-    if (E.opcoes.animacoes) migalha(x, y);
+    // aqui só entra conta: o visual é juntado e desenhado em efeitosDoClique(), senão um autoclicker trava a página
+    visual.valor += v; visual.vezes = Math.max(visual.vezes, vezes);
+    visual.x = ev && ev.clientX ? ev.clientX : 0; visual.y = ev && ev.clientY ? ev.clientY : 0;
+    if (E.cliques % 150 === 0 && Date.now() - ultimaReacao > 10000) { ultimaReacao = Date.now(); chatReacao('clique'); }
+}
+const visual = { valor: 0, vezes: 1, x: 0, y: 0, ultimo: 0 };
+const MAX_FLUTUANTES = 24;
+let ultimaReacao = 0, animGatinho = null;
+// chamada uma vez por quadro: no máximo ~12 efeitos por segundo, somando os cliques do intervalo
+function efeitosDoClique() {
+    const agora = performance.now();
+    if (!visual.valor || agora - visual.ultimo < 80) return;
+    const { valor, vezes } = visual, x = visual.x || innerWidth / 2, y = visual.y || innerHeight / 2;
+    visual.valor = 0; visual.vezes = 1; visual.ultimo = agora;
+    if (animGatinho) animGatinho.cancel();
+    animGatinho = $('gatinho').firstElementChild.animate([{ transform: 'none' }, { transform: 'scale(.93, .9) translateY(6px)', offset: 0.4 }, { transform: 'none' }], { duration: 160, easing: 'ease' });
     som('clique');
-    if (E.cliques % 150 === 0) chatReacao('clique');
+    if ($('flutuantes').childElementCount >= MAX_FLUTUANTES) return;
+    flutuar(`+${fmt(valor, 1)}${vezes > 1 ? ` ×${vezes}` : ''}`, x, y, vezes > 1 ? 'dupla' : '');
+    if (E.opcoes.animacoes) migalha(x, y);
 }
 function flutuar(txt, x, y, cls = '') {
     const d = document.createElement('div'); d.className = `flutua ${cls}`; d.textContent = txt;
@@ -454,6 +468,7 @@ function tick() {
 }
 let ultimaLoja = 0;
 function frame() {
+    efeitosDoClique();
     if (Date.now() - ultimaLoja > 250) { ultimaLoja = Date.now(); atualizarLoja(); if (precisaCasa) desenharCasa(); else atualizarCasa(); }
     requestAnimationFrame(frame);
 }
@@ -461,18 +476,20 @@ function frame() {
 // ---------------------------------------------------------------------
 // INTERFACE
 // ---------------------------------------------------------------------
+const txt = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+let ultimoTitulo = 0;
 function atualizarTopo() {
-    $('paes').textContent = fmt(Math.floor(E.paes), 0, true);
-    $('pps').textContent = fmt(C.pps, 1);
-    $('por-clique').textContent = fmt(valorClique(), 1);
-    $('nome-padaria').textContent = E.nome;
-    document.title = `${fmt(Math.floor(E.paes))} pãezinhos · SMKlicker`;
+    txt($('paes'), fmt(Math.floor(E.paes), 0, true));
+    txt($('pps'), fmt(C.pps, 1));
+    txt($('por-clique'), fmt(valorClique(), 1));
+    txt($('nome-padaria'), E.nome);
+    if (Date.now() - ultimoTitulo > 1000) { ultimoTitulo = Date.now(); document.title = `${fmt(Math.floor(E.paes))} pãezinhos · SMKlicker`; }
     // combo
     $('combo-barra').style.width = `${combo * 100}%`;
-    $('combo-txt').textContent = `Combo x${(1 + (comboMax() - 1) * combo).toFixed(2).replace('.', ',')}`;
+    txt($('combo-txt'), `Combo x${(1 + (comboMax() - 1) * combo).toFixed(2).replace('.', ',')}`);
     // efeitos
     const agora = Date.now();
-    $('efeitos').innerHTML = efeitos.map(b => {
+    if (efeitos.length || $('efeitos').childElementCount) $('efeitos').innerHTML = efeitos.map(b => {
         const rest = Math.max(0, (b.fim - agora) / 1000), pct = rest / b.dur * 100;
         const val = b.pps ? `×${fmt(b.pps, 1)} produção` : b.clique ? `×${b.clique} clique` : b.cargo ? `+${fmt(8 * E.qtd[b.cargo])}%` : '';
         return `<div class="efeito${b.pps && b.pps < 1 ? ' ruim' : ''}"><strong>${b.titulo}</strong><small>${val} · ${Math.ceil(rest)}s</small><i style="width:${pct}%"></i></div>`;
@@ -522,8 +539,8 @@ function atualizarLoja() {
         const preco = modoVenda ? valorVenda(c, n) : precoCargo(c, n);
         b.classList.toggle('caro', modoVenda ? n <= 0 : E.paes < preco);
         b.classList.toggle('vendendo', modoVenda);
-        b.querySelector('.preco').textContent = `${modoVenda ? '💰 +' : '🍞 '}${fmt(preco)}${n > 1 ? ` (×${n})` : ''}`;
-        b.querySelector('.cargo-qtd').textContent = E.qtd[c.id] || '';
+        txt(b.querySelector('.preco'), `${modoVenda ? '💰 +' : '🍞 '}${fmt(preco)}${n > 1 ? ` (×${n})` : ''}`);
+        txt(b.querySelector('.cargo-qtd'), String(E.qtd[c.id] || ''));
     });
     $('btn-comprar-tudo').disabled = !lista.length || E.paes < precoUpg(lista[0]);
 }
@@ -531,10 +548,11 @@ function atualizarLoja() {
 function desenharCasa() {
     precisaCasa = false;
     const donos = CARGOS.filter(c => E.qtd[c.id] > 0);
+    const cabem = Math.min(40, Math.ceil(($('casa').clientWidth || 300) / 23));   // cada gato é uma animação: não desenha os que ficam cortados
     $('casa').innerHTML = donos.length ? donos.map(c => `
         <div class="andar" data-id="${c.id}" style="--i:${c.ordem}">
             <div class="andar-cab"><span>${fig(c, 'mini')} ${c.plural}</span><small></small></div>
-            <div class="andar-gatos">${`<i>${fig(c)}</i>`.repeat(Math.min(E.qtd[c.id], 40))}</div>
+            <div class="andar-gatos">${`<i>${fig(c)}</i>`.repeat(Math.min(E.qtd[c.id], cabem))}</div>
         </div>`).join('') : '<div class="casa-vazia"><img src="img/gatinho.png" alt=""><p>O servidor ainda está vazio.<br>Amasse pãozinho e contrate o primeiro <strong>Amassador</strong>!</p></div>';
     atualizarCasa();
 }
@@ -542,7 +560,7 @@ const pctTxt = v => { const p = C.pps ? v / C.pps * 100 : 0; return p > 0 && p <
 function atualizarCasa() {
     document.querySelectorAll('#casa .andar').forEach(a => {
         const id = a.dataset.id, v = C.porCargo[id] * C.fixo * C.buffPps;
-        a.querySelector('small').textContent = `${E.qtd[id]} · ${fmt(v, 1)}/s · ${pctTxt(v)}`;
+        txt(a.querySelector('small'), `${E.qtd[id]} · ${fmt(v, 1)}/s · ${pctTxt(v)}`);
     });
 }
 
@@ -828,6 +846,7 @@ function ligarEventos() {
         if (UPG[el.dataset.id]) comprarUpg(el.dataset.id);
         else if (CARGO[el.dataset.id]) { comprarCargo(el.dataset.id); if (!toque) { tipAtual = el; mostrarTooltip(el, tipDe(el)); } }
     });
+    window.addEventListener('resize', () => { precisaCasa = true; });
     window.addEventListener('beforeunload', () => salvar());
     document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
     document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); salvar(true); } if (e.key === 'Escape') { document.querySelectorAll('.modal.aberto').forEach(m => fecharModal(m.id)); esconderTooltip(); } });
