@@ -397,13 +397,14 @@ function toast(c) {
 // ---------------------------------------------------------------------
 const bigodesPossiveis = (t = total()) => Math.floor(Math.pow(t / 1e12, 0.3));
 const bigodesParaGanhar = () => Math.max(0, bigodesPossiveis() - E.bigodesTotal);
-function faltaProximoBigode() { return Math.pow(bigodesPossiveis() + 1, 1 / 0.3) * 1e12 - total(); }
+const producaoParaBigode = n => Math.pow(n, 1 / 0.3) * 1e12;   // total produzido que rende o n-ésimo Bigode
+const nBigodes = n => `${fmt(n)} Bigode${n === 1 ? '' : 's'}`;
 
 async function renascer() {
     const ganho = bigodesParaGanhar();
     if (ganho <= 0) return;
     const ok = await confirmar('🐈‍⬛ Gastar uma vida?',
-        `Você perde os pãezinhos, cargos e upgrades desta vida, mas ganha <strong class="ouro">+${fmt(ganho)} Bigodes</strong>. Cada Bigode dá +${fmt(porBigode() * 100, 1)}% de produção para sempre e pode ser gasto no Arranhador Celestial.<br><br>Conquistas, Bigodes e o Arranhador ficam.`, 'Renascer');
+        `Você perde os pãezinhos, cargos e upgrades desta vida, mas ganha <strong class="ouro">+${nBigodes(ganho)}</strong>. Cada Bigode dá +${fmt(porBigode() * 100, 1)}% de produção para sempre e pode ser gasto no Arranhador Celestial.<br><br>Conquistas, Bigodes e o Arranhador ficam.`, 'Renascer');
     if (!ok) return;
     E.ppsUltimaVida = C.ppsSemBuff;
     E.bigodesTotal += ganho; E.vidas++;
@@ -434,7 +435,7 @@ function comecarVida() {
     E.ultimoSave = Date.now();
     calcular(); verificarLiberacoes(); precisaLoja = true; precisaCasa = true;
     fecharModal('modal-arranhador');
-    banner('🐱 Nova vida!', `Vida nº ${E.vidas + 1}. ${E.bigodesTotal ? `${fmt(E.bigodesTotal)} Bigodes dando +${fmt(E.bigodesTotal * porBigode() * 100, 1)}% de produção.` : ''}`);
+    banner('🐱 Nova vida!', `Vida nº ${E.vidas + 1}. ${E.bigodesTotal ? `${nBigodes(E.bigodesTotal)} dando +${fmt(E.bigodesTotal * porBigode() * 100, 1)}% de produção.` : ''}`);
     salvar();
 }
 function nosLiberados(a) { return !a.req || a.req.every(r => E.arr.has(r)); }
@@ -494,6 +495,7 @@ function atualizarTopo() {
         const val = b.pps ? `×${fmt(b.pps, 1)} produção` : b.clique ? `×${b.clique} clique` : b.cargo ? `+${fmt(8 * E.qtd[b.cargo])}%` : '';
         return `<div class="efeito${b.pps && b.pps < 1 ? ' ruim' : ''}"><strong>${b.titulo}</strong><small>${val} · ${Math.ceil(rest)}s</small><i style="width:${pct}%"></i></div>`;
     }).join('');
+    if (!pausado && $('modal-arranhador').classList.contains('aberto')) atualizarBigodes();
     // aviso de bigodes
     const g = bigodesParaGanhar();
     $('aviso-vidas').hidden = g <= 0;
@@ -613,17 +615,25 @@ function abrirArranhador(renascendo = false) {
     desenharArranhador();
     abrirModal('modal-arranhador');
 }
+// quanto rende renascer agora e quanto falta para o próximo (roda com a janela aberta)
+function atualizarBigodes() {
+    if (!$('arr-ganho-n')) return;   // página antiga em cache
+    const g = bigodesParaGanhar(), prox = Math.max(bigodesPossiveis(), E.bigodesTotal) + 1;
+    const de = producaoParaBigode(prox - 1), ate = producaoParaBigode(prox);
+    txt($('arr-ganho-n'), `+${nBigodes(g)}`);
+    $('arr-ganho-n').classList.toggle('ouro', g > 0);
+    txt($('arr-falta'), `${fmt(Math.max(0, ate - total()))} pãezinhos`);
+    $('arr-barra').style.width = `${Math.min(100, Math.max(0, (total() - de) / (ate - de) * 100))}%`;
+    $('btn-renascer').disabled = g <= 0;
+}
 function desenharArranhador() {
-    const g = bigodesParaGanhar();
     $('arr-banco').textContent = fmt(bigodesBanco());
     const rot = $('arr-banco-rotulo'), expl = $('arr-explica') || {};
     if (rot) rot.textContent = pausado ? 'Bigodes para gastar' : 'Bigodes guardados';
     expl.innerHTML = pausado ? 'Gaste seus Bigodes nos nós abaixo, de baixo para cima. Quando terminar, comece a nova vida.'
         : 'Os nós só podem ser comprados <strong>ao renascer</strong>. Renascer troca os pãezinhos, cargos e upgrades desta vida por <strong>Bigodes</strong>: cada um dá produção para sempre, mesmo depois de gasto.';
-    $('arr-total').textContent = `${fmt(E.bigodesTotal)} Bigodes no total · +${fmt(E.bigodesTotal * porBigode() * 100, 1)}% de produção · ${E.vidas} vida${E.vidas === 1 ? '' : 's'} gasta${E.vidas === 1 ? '' : 's'}`;
-    $('arr-ganho').innerHTML = g > 0 ? `Se renascer agora: <strong class="ouro">+${fmt(g)} Bigodes</strong>`
-        : `Próximo Bigode em <strong>${fmt(faltaProximoBigode())}</strong> pãezinhos produzidos.${E.bigodesTotal === 0 ? ' (O primeiro vem com 1 trilhão no total.)' : ''}`;
-    $('btn-renascer').disabled = g <= 0;
+    $('arr-total').textContent = `${nBigodes(E.bigodesTotal)} no total · +${fmt(E.bigodesTotal * porBigode() * 100, 1)}% de produção · ${E.vidas} vida${E.vidas === 1 ? '' : 's'} gasta${E.vidas === 1 ? '' : 's'}`;
+    atualizarBigodes();
     // árvore: 7 colunas, até 11 linhas (de baixo pra cima)
     const W = 7, H = 11, cw = 100 / W, lh = 100 / H;
     const pos = a => [(a.col + 0.5) * cw, 100 - (a.lin + 0.5) * lh];

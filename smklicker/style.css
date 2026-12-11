@@ -273,6 +273,10 @@ textarea { width: 100%; resize: vertical; font-size: 12px; }
 .arr-banco .texto-2 { display: block; font-size: 13px; }
 .arr-acao { text-align: right; }
 .arr-acao p { margin: 0 0 6px; font-size: 14px; }
+.arr-acao .arr-prox { font-size: 13px; color: var(--texto-2); }
+.arr-prox strong { color: var(--texto); font-variant-numeric: tabular-nums; }
+.arr-barra { height: 7px; margin: 0 0 10px; border-radius: 9px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.arr-barra i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--ouro); }
 .arr-explica { font-size: 13.5px; }
 .arvore { position: relative; height: clamp(480px, 62vh, 640px); margin-top: 8px; border-radius: 14px; overflow: hidden;
     background: radial-gradient(ellipse at 50% 100%, rgba(255,210,74,.12), transparent 60%), linear-gradient(180deg, #0b1022, #141c38); border: 1px solid var(--linha); }

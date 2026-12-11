@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=9">
+    <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body data-aba="gato">
     <div class="fundo" aria-hidden="true"></div>
@@ -103,7 +103,7 @@
             <div class="arr-topo">
                 <div class="arr-banco"><small id="arr-banco-rotulo">Bigodes guardados</small><strong><span>〰️</span> <span id="arr-banco">0</span></strong><span id="arr-total" class="texto-2"></span></div>
                 <div class="arr-acao">
-                    <div id="arr-renascer"><p id="arr-ganho"></p><button id="btn-renascer" class="btn btn-ouro" onclick="renascer()">🐈‍⬛ Gastar uma vida (renascer)</button></div>
+                    <div id="arr-renascer"><p>Se renascer agora: <strong id="arr-ganho-n"></strong></p><p class="arr-prox">Próximo Bigode em <strong id="arr-falta"></strong></p><div class="arr-barra"><i id="arr-barra"></i></div><button id="btn-renascer" class="btn btn-ouro" onclick="renascer()">🐈‍⬛ Gastar uma vida (renascer)</button></div>
                     <div id="arr-comecar" hidden><p>Escolha os nós com calma. Quando terminar:</p><button class="btn btn-ouro" onclick="comecarVida()">🐱 Começar nova vida</button></div>
                 </div>
             </div>
@@ -202,6 +202,6 @@
 
     <script src="dados.js?v=8"></script>
     <script src="icones.js?v=1"></script>
-    <script src="jogo.js?v=10"></script>
+    <script src="jogo.js?v=11"></script>
 </body>
 </html>
