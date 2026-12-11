@@ -310,7 +310,7 @@ const NOTICIAS = [
 const CHAT = {
     nomes: [
         ['Nikk', '#ff6fa5', '🛍️'], ['Joon', '#6fc3ff', '👑'], ['Shiro', '#d0d0ff', '👑'], ['Lyan', '#8affc1', ''], ['Natzu', '#ffb36b', ''],
-        ['Custer', '#c78bff', ''], ['Jacão', '#ffd86b', '🔨'], ['lurker_misterioso', '#888', ''], ['amassadora_oficial', '#ff4d6d', '🐾'],
+        ['Custer', '#c78bff', ''], ['Talles 60+33', '#4fd6d0', ''], ['Jacão', '#ffd86b', '🔨'], ['lurker_misterioso', '#888', ''], ['amassadora_oficial', '#ff4d6d', '🐾'],
         ['ronrom_master', '#5be37d', '😽'], ['caiu_na_lava', '#ff8a3d', ''], ['berry_alan', '#7ab8ff', ''], ['gato_de_pijama', '#3ee08f', ''],
         ['sub_de_2019', '#f5c542', '👑'], ['miau_miau_miau', '#a0a0a0', '']
     ],
